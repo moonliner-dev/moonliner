@@ -4,6 +4,8 @@
 //! and [EBU Tech 3341](https://tech.ebu.ch/publications/tech3341), and the range follows
 //! [EBU Tech 3342](https://tech.ebu.ch/publications/tech3342).
 
+use crate::statistics::{average, percentile};
+
 /// Samples in one slice of 10 milliseconds. Every window is made of whole slices.
 const SLICE: u16 = 480;
 
@@ -94,11 +96,8 @@ fn integrated(momentary: &[f64]) -> Option<f64> {
 
 /// The average of the powers whose level is above a gate, if there are any.
 fn average_above(powers: &[f64], gate: f64) -> Option<f64> {
-    let (sum, count) = powers
-        .iter()
-        .filter(|&&power| level(power) > gate)
-        .fold((0.0, 0.0), |(sum, count), power| (sum + power, count + 1.0));
-    (count > 0.0).then(|| sum / count)
+    let above = powers.iter().copied().filter(|&power| level(power) > gate);
+    average(&above.collect::<Vec<_>>())
 }
 
 /// The distance between the 10th and the 95th percentile of the short-term levels.
@@ -112,8 +111,7 @@ fn range(short_term: &[f64]) -> Option<f64> {
         .filter(|&level| level > gate.max(SILENCE))
         .collect();
     levels.sort_by(f64::total_cmp);
-    let percentile = |percent| levels[((levels.len() - 1) * percent + 50) / 100];
-    Some(percentile(95) - percentile(10))
+    Some(percentile(&levels, 95)? - percentile(&levels, 10)?)
 }
 
 /// The two filters of BS.1770. The first lifts high sounds, as a listener's head does.

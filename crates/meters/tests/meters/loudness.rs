@@ -3,39 +3,17 @@
 //! Signals that this crate has no use for are left out: the one with five speakers, the
 //! ones for live meters, and the recordings, which can't be made here.
 
-use std::f64::consts::TAU;
-
 use moonliner_meters::{Loudness, loudness};
 
-/// A tone at 1 kHz from both speakers for each pair of seconds and peak level in dB.
-fn tones(parts: &[(f64, f64)]) -> Vec<[f32; 2]> {
-    let mut audio = Vec::new();
-    for &(seconds, db) in parts {
-        audio.extend(tone(1000.0, seconds, db).map(|sample| [sample; 2]));
-    }
-    audio
-}
+use crate::sounds::{assert_near, tone};
 
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "the times are short and positive, and samples are 32-bit"
-)]
-fn tone(hertz: f64, seconds: f64, db: f64) -> impl Iterator<Item = f32> {
-    let gain = 10_f64.powf(db / 20.0);
-    (0..(seconds * 48_000.0).round() as u32)
-        .map(move |i| ((TAU * hertz * f64::from(i) / 48_000.0).sin() * gain) as f32)
+/// Tones at 1 kHz one after the other, each with its seconds and its level in decibels.
+fn tones(parts: &[(f64, f64)]) -> Vec<[f32; 2]> {
+    let parts = parts.iter().map(|&(seconds, db)| tone(1000.0, seconds, db));
+    parts.collect::<Vec<_>>().concat()
 }
 
 const NO_SOUND: f64 = f64::NEG_INFINITY;
-
-#[track_caller]
-fn assert_near(actual: f64, expected: f64, tolerance: f64) {
-    assert!(
-        (actual - expected).abs() <= tolerance,
-        "expected {expected}, got {actual}"
-    );
-}
 
 #[track_caller]
 fn assert_all_near(levels: &[f64], expected: f64) {
@@ -127,9 +105,11 @@ fn weighs_low_and_high_sounds_as_the_ear_does() {
     // Its filters take 6 dB from 38 Hz and add 4 dB to the highest sounds, where they
     // add 0.69 dB to 997 Hz.
     for (hertz, expected) in [(997.0, -3.01), (38.0, -9.7), (15_000.0, 0.3)] {
-        let left: Vec<_> = tone(hertz, 5.0, 0.0).map(|sample| [sample, 0.0]).collect();
-        let right: Vec<_> = left.iter().map(|&[left, right]| [right, left]).collect();
-        for audio in [left, right] {
+        for silent in [0, 1] {
+            let mut audio = tone(hertz, 5.0, 0.0);
+            for frame in &mut audio {
+                frame[silent] = 0.0;
+            }
             assert_near(loudness(&audio).integrated.unwrap(), expected, 0.1);
         }
     }

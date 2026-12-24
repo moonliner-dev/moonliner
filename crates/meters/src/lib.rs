@@ -19,8 +19,19 @@
 //! assert!(true_peak(&square_wave) > -20.0);
 //! ```
 
+mod complex;
 mod loudness;
+mod pitch;
+mod spectrum;
+mod statistics;
+mod timing;
 mod true_peak;
 
 pub use loudness::{Loudness, loudness};
+pub use pitch::{Note, pitch_error};
+pub use statistics::Deviation;
+pub use timing::timing_error;
 pub use true_peak::true_peak;
+
+/// Audio samples in one second.
+const SAMPLE_RATE: u16 = 48_000;
