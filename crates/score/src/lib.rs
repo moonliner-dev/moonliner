@@ -24,10 +24,12 @@
 
 mod model;
 mod problems;
+mod timeline;
 mod valid;
 
 pub use model::{Meter, Note, Score, Section, Tempo, Tick, Track};
 pub use problems::Problem;
+pub use timeline::{Position, Timeline};
 pub use valid::{ScoreError, ValidScore};
 
 /// The version of the format that this crate reads and writes.
