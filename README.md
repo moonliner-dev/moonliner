@@ -38,6 +38,7 @@ Times are counted in ticks, with 960 in a quarter note.
 | ---------------------------------- | ------------------------------------------------- |
 | [`crates/score`](crates/score)     | The score format: the only place it is defined    |
 | [`crates/engine`](crates/engine)   | The engine: turns a score into audio              |
+| [`crates/meters`](crates/meters)   | Meters: measure what a song sounds like           |
 | [`packages/core`](packages/core)   | TypeScript types, generated from the score format |
 | [`docs/decisions`](docs/decisions) | Why things are the way they are                   |
 
