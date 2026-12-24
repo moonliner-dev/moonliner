@@ -84,7 +84,7 @@ fn explains_each_wrong_value() {
         (
             "/tracks/0/id",
             json!("Lead Piano"),
-            "tracks[0].id: must use only lowercase letters, digits and single hyphens",
+            "tracks[0].id: must be lowercase letters and digits, with single hyphens only between them",
         ),
         (
             "/tracks/0/gainDb",
@@ -175,17 +175,46 @@ fn survives_the_largest_possible_values() {
 }
 
 #[test]
-fn names_the_place_of_a_value_with_the_wrong_type() {
-    let json = CHANGES.replacen("\"pitch\": 57", "\"pitch\": \"A3\"", 1);
-    let error = ValidScore::from_json(&json).unwrap_err().to_string();
-    assert!(error.contains("tracks[0].notes[0].pitch"), "{error}");
+fn accepts_hyphens_only_inside_a_track_id() {
+    for id in ["a", "808", "low-bass-2"] {
+        assert!(problems_after("/tracks/0/id", json!(id)).is_empty());
+    }
+    for id in ["", "-a", "a-", "a--b", "a_b"] {
+        assert_eq!(problems_after("/tracks/0/id", json!(id)).len(), 1, "{id}");
+    }
 }
 
 #[test]
-fn rejects_anything_after_the_score() {
-    for extra in ["garbage", "}", CHANGES] {
-        let error = ValidScore::from_json(&format!("{CHANGES}{extra}")).unwrap_err();
-        assert!(error.to_string().contains("trailing characters"), "{error}");
+fn explains_text_that_is_not_a_score() {
+    let cases = [
+        (
+            CHANGES.replacen("\"pitch\": 57", "\"pitch\": \"A3\"", 1),
+            "tracks[0].notes[0].pitch: invalid type: string \"A3\"",
+        ),
+        (
+            CHANGES.replacen("\"length\": 1440", "\"length\": 0.5", 1),
+            "tracks[0].notes[0].length: invalid type: floating point `0.5`, expected a whole number from 0 to 4294967295",
+        ),
+        (
+            CHANGES.replacen("\"length\": 1440", "\"length\": 4294967296", 1),
+            "tracks[0].notes[0].length: invalid value: integer `4294967296`, expected a whole number from 0 to 4294967295",
+        ),
+        (
+            CHANGES.replacen("\"version\": 0", "\"version\": \"0\"", 1),
+            "version: invalid type: string \"0\", expected a whole number from 0 to 4294967295",
+        ),
+        ("null".to_owned(), "invalid type: null, expected a score"),
+        ("{}".to_owned(), "missing field `version`"),
+        (
+            CHANGES.trim_end_matches("\n}\n").to_owned(),
+            "EOF while parsing",
+        ),
+        (format!("{CHANGES}{CHANGES}"), "trailing characters"),
+    ];
+    for (json, expected) in cases {
+        let error = ValidScore::from_json(&json).unwrap_err().to_string();
+        let expected = format!("the score can't be read: {expected}");
+        assert!(error.starts_with(&expected), "{error}");
     }
 }
 
