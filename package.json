@@ -3,17 +3,29 @@
   "private": true,
   "type": "module",
   "packageManager": "bun@1.5.0",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "check": "bun run check:rust && bun run check:repository",
+    "generate": "bun run --cwd packages/core generate",
+    "check": "bun run check:rust && bun run check:typescript && bun run check:repository",
     "check:rust": "cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test && RUSTDOCFLAGS='-D warnings' cargo doc --no-deps",
-    "check:repository": "jscpd && reuse lint"
+    "check:typescript": "biome ci && tsc --build && bun test",
+    "check:generated": "bun run generate --check",
+    "check:repository": "bun run check:generated && knip && jscpd && reuse lint"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
-    "jscpd": "5.4.4"
+    "@types/bun": "1.5.0",
+    "jscpd": "5.4.4",
+    "knip": "6.58.0",
+    "typescript": "7.1.2"
   },
   "commitlint": {
-    "extends": ["@commitlint/config-conventional"]
+    "extends": [
+      "@commitlint/config-conventional"
+    ]
   }
 }

@@ -1,0 +1,15 @@
+{
+  "name": "@moonliner/core",
+  "description": "Types for the score format",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "bun scripts/generate-score-types.ts"
+  },
+  "devDependencies": {
+    "json-schema-to-typescript": "16.0.0"
+  }
+}

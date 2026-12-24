@@ -31,10 +31,11 @@ Times are counted in ticks, with 960 in a quarter note.
 
 ## Where things are
 
-| Folder                             | What it holds                                  |
-| ---------------------------------- | ---------------------------------------------- |
-| [`crates/score`](crates/score)     | The score format: the only place it is defined |
-| [`docs/decisions`](docs/decisions) | Why things are the way they are                |
+| Folder                             | What it holds                                     |
+| ---------------------------------- | ------------------------------------------------- |
+| [`crates/score`](crates/score)     | The score format: the only place it is defined    |
+| [`packages/core`](packages/core)   | TypeScript types, generated from the score format |
+| [`docs/decisions`](docs/decisions) | Why things are the way they are                   |
 
 ## Contributing
 

@@ -32,3 +32,23 @@ fn rejects_fields_it_does_not_know() {
         );
     }
 }
+
+/// TypeScript shows the limits only in the descriptions, so those must be right.
+#[test]
+fn describes_every_range() {
+    let schema = schemars::schema_for!(Score).to_value();
+    let mut ranges = 0;
+    for definition in schema["$defs"].as_object().unwrap().values() {
+        for (name, field) in definition["properties"].as_object().unwrap() {
+            let (Some(min), Some(max)) = (field["minimum"].as_f64(), field["maximum"].as_f64())
+            else {
+                continue;
+            };
+            let description = field["description"].as_str().unwrap();
+            let states = |limit: f64| description.contains(&limit.to_string());
+            assert!(states(min) && states(max), "{name}: {description}");
+            ranges += 1;
+        }
+    }
+    assert_eq!(ranges, 6);
+}
