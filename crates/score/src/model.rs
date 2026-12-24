@@ -20,7 +20,7 @@ pub(crate) const VELOCITY: RangeInclusive<f64> = 0.0..=1.0;
 pub(crate) const TRACK_ID: &str = "^[a-z0-9]+(-[a-z0-9]+)*$";
 pub(crate) const INSTRUMENT: &str = "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*@[1-9][0-9]*$";
 
-/// A whole song.
+/// A whole song. Every time in it is a whole number of ticks.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Score {
@@ -29,7 +29,8 @@ pub struct Score {
     pub version: u32,
     /// The name of the song.
     pub title: String,
-    /// Where the song ends, which is at least 1. Echoes and reverb may ring on after it.
+    /// Where the song ends, in ticks (960 in a quarter note). It is at least 1. Echoes and
+    /// reverb may ring on after it.
     #[schemars(range(min = 1))]
     pub length: Tick,
     /// Every tempo in the song, in order. The first one starts at 0.
@@ -48,7 +49,8 @@ pub struct Score {
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Tempo {
-    /// Where the tempo starts.
+    /// Where the tempo starts, in ticks (960 in a quarter note). This must come before the
+    /// end of the song.
     pub at: Tick,
     /// Quarter notes per minute, from 20 to 400.
     #[schemars(range(min = *BPM.start(), max = *BPM.end()))]
@@ -59,7 +61,8 @@ pub struct Tempo {
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Meter {
-    /// Where the time signature starts. This must be the start of a bar.
+    /// Where the time signature starts, in ticks (960 in a quarter note). This must be the
+    /// start of a bar and come before the end of the song.
     pub at: Tick,
     /// Beats in a bar, from 1 to 32. This is the 6 in 6/8.
     #[schemars(range(min = *METER_BEATS.start(), max = *METER_BEATS.end()))]
@@ -73,9 +76,10 @@ pub struct Meter {
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Section {
-    /// Where the section starts.
+    /// Where the section starts, in ticks (960 in a quarter note). This must come before
+    /// the end of the song.
     pub at: Tick,
-    /// A name that no other section has.
+    /// A name that no other section has. It can't be empty.
     #[schemars(length(min = 1))]
     pub name: String,
 }
@@ -104,9 +108,10 @@ pub struct Track {
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Note {
-    /// Where the note starts.
+    /// Where the note starts, in ticks (960 in a quarter note).
     pub at: Tick,
-    /// How long the note is held, which is at least 1.
+    /// How long the note is held, in ticks (960 in a quarter note). It is at least 1, and
+    /// the note must finish by the end of the song.
     #[schemars(range(min = 1))]
     pub length: Tick,
     /// The MIDI note number from 0 to 127, where 60 is middle C. Fractions fall between

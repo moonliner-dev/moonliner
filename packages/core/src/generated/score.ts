@@ -1,7 +1,7 @@
 // Generated from crates/score by `bun run generate`. Do not edit.
 
 /**
- * A whole song.
+ * A whole song. Every time in it is a whole number of ticks.
  */
 export interface Score {
   /**
@@ -13,7 +13,8 @@ export interface Score {
    */
   title: string;
   /**
-   * Where the song ends, which is at least 1. Echoes and reverb may ring on after it.
+   * Where the song ends, in ticks (960 in a quarter note). It is at least 1. Echoes and
+   * reverb may ring on after it.
    */
   length: number;
   /**
@@ -42,7 +43,8 @@ export interface Score {
  */
 export interface Tempo {
   /**
-   * Where the tempo starts.
+   * Where the tempo starts, in ticks (960 in a quarter note). This must come before the
+   * end of the song.
    */
   at: number;
   /**
@@ -55,7 +57,8 @@ export interface Tempo {
  */
 export interface Meter {
   /**
-   * Where the time signature starts. This must be the start of a bar.
+   * Where the time signature starts, in ticks (960 in a quarter note). This must be the
+   * start of a bar and come before the end of the song.
    */
   at: number;
   /**
@@ -72,11 +75,12 @@ export interface Meter {
  */
 export interface Section {
   /**
-   * Where the section starts.
+   * Where the section starts, in ticks (960 in a quarter note). This must come before
+   * the end of the song.
    */
   at: number;
   /**
-   * A name that no other section has.
+   * A name that no other section has. It can't be empty.
    */
   name: string;
 }
@@ -110,11 +114,12 @@ export interface Track {
  */
 export interface Note {
   /**
-   * Where the note starts.
+   * Where the note starts, in ticks (960 in a quarter note).
    */
   at: number;
   /**
-   * How long the note is held, which is at least 1.
+   * How long the note is held, in ticks (960 in a quarter note). It is at least 1, and
+   * the note must finish by the end of the song.
    */
   length: number;
   /**
