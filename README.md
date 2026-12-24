@@ -2,8 +2,11 @@
 
 Write a song as code, and render the same audio every time.
 
-This project is at the very start. So far it has the **score**: a JSON file that holds
-every note, tempo and section of a song. The engine that plays it comes next.
+This project is at the very start. So far it has two parts:
+
+- The **score** is a JSON file that holds every note, tempo and section of a song.
+- The **engine** turns a score into audio. For now it plays every instrument as the same
+  plain tone.
 
 ## What a score looks like
 
@@ -34,6 +37,7 @@ Times are counted in ticks, with 960 in a quarter note.
 | Folder                             | What it holds                                     |
 | ---------------------------------- | ------------------------------------------------- |
 | [`crates/score`](crates/score)     | The score format: the only place it is defined    |
+| [`crates/engine`](crates/engine)   | The engine: turns a score into audio              |
 | [`packages/core`](packages/core)   | TypeScript types, generated from the score format |
 | [`docs/decisions`](docs/decisions) | Why things are the way they are                   |
 
