@@ -2,7 +2,7 @@
 
 use crate::{
     TICKS_PER_QUARTER, ValidScore,
-    model::{Meter, Tick},
+    model::{Meter, Tempo, Tick},
 };
 
 /// Finds where any tick of a score falls, in seconds and in bars.
@@ -57,16 +57,6 @@ impl Timeline {
     /// Prepares the timeline of a score.
     #[must_use]
     pub fn new(score: &ValidScore) -> Self {
-        let mut tempo: Vec<TempoSpan> = Vec::with_capacity(score.tempo.len());
-        for change in &score.tempo {
-            let seconds = tempo.last().map_or(0.0, |span| span.seconds_at(change.at));
-            tempo.push(TempoSpan {
-                at: change.at,
-                seconds,
-                seconds_per_tick: 60.0 / (change.bpm * f64::from(TICKS_PER_QUARTER)),
-            });
-        }
-
         let mut meter: Vec<MeterSpan> = Vec::with_capacity(score.meter.len());
         for change in &score.meter {
             let bars_before = meter.last().map_or(0, |span| span.bars_until(change.at));
@@ -76,7 +66,10 @@ impl Timeline {
             });
         }
 
-        Self { tempo, meter }
+        Self {
+            tempo: tempo_spans(&score.tempo),
+            meter,
+        }
     }
 
     /// The time of a tick, in seconds from the start of the song.
@@ -98,6 +91,26 @@ impl Timeline {
             tick: in_bar % span.meter.ticks_per_beat(),
         }
     }
+}
+
+/// How long a song of this length lasts, in seconds. The tempo changes must be valid.
+pub(crate) fn duration(tempo: &[Tempo], length: Tick) -> f64 {
+    tempo_spans(tempo)
+        .last()
+        .map_or(0.0, |span| span.seconds_at(length))
+}
+
+fn tempo_spans(tempo: &[Tempo]) -> Vec<TempoSpan> {
+    let mut spans: Vec<TempoSpan> = Vec::with_capacity(tempo.len());
+    for change in tempo {
+        let seconds = spans.last().map_or(0.0, |span| span.seconds_at(change.at));
+        spans.push(TempoSpan {
+            at: change.at,
+            seconds,
+            seconds_per_tick: 60.0 / (change.bpm * f64::from(TICKS_PER_QUARTER)),
+        });
+    }
+    spans
 }
 
 impl TempoSpan {

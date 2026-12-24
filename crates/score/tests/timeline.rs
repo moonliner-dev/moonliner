@@ -44,12 +44,12 @@ fn counts_bars_across_a_meter_change() {
 #[test]
 fn does_not_drift_over_a_long_song() {
     let mut score = changes();
-    score.length = u32::MAX;
     score.tempo.truncate(1);
     score.tempo[0].bpm = 97.3;
-    let beats = 100_000;
+    let beats = 5_000;
+    score.length = beats * 960;
     let expected = f64::from(beats) * 60.0 / 97.3;
     let actual = timeline(score).seconds(beats * 960);
-    // A hundredth of one sample at 48 kHz, after 17 hours of music.
+    // A hundredth of one sample at 48 kHz, after 51 minutes of music.
     assert!((actual - expected).abs() < 0.01 / 48_000.0);
 }

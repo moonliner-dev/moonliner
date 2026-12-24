@@ -128,6 +128,17 @@ fn explains_each_wrong_value() {
 }
 
 #[test]
+fn accepts_songs_of_up_to_an_hour() {
+    // The first 7680 ticks last 4 seconds, and the other 3596 seconds are at 90.
+    let hour = 7680 + 3596 * 90 * 960 / 60;
+    assert!(problems_after("/length", json!(hour)).is_empty());
+    assert_eq!(
+        problems_after("/length", json!(hour + 1)),
+        ["length: makes the song last more than an hour, which is the limit"]
+    );
+}
+
+#[test]
 fn accepts_only_versioned_instrument_names() {
     for name in ["bass/round-low@1", "808/kick@12"] {
         assert!(problems_after("/tracks/0/instrument", json!(name)).is_empty());

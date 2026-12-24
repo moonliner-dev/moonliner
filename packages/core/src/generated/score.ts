@@ -13,8 +13,8 @@ export interface Score {
    */
   title: string;
   /**
-   * Where the song ends, in ticks (960 in a quarter note). It is at least 1. Echoes and
-   * reverb may ring on after it.
+   * Where the song ends, in ticks (960 in a quarter note). It is at least 1, and a song
+   * can last an hour at most. Echoes and reverb may ring on after it.
    */
   length: number;
   /**
