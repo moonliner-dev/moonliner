@@ -1,0 +1,20 @@
+[package]
+name = "moonliner-engine"
+description = "Plays a score"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+libm.workspace = true
+moonliner-score.workspace = true
+
+[dev-dependencies]
+hound.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

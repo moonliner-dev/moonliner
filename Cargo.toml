@@ -11,6 +11,9 @@ repository = "https://github.com/moonliner-dev/moonliner"
 publish = false
 
 [workspace.dependencies]
+hound = "3"
+libm = "0.2"
+moonliner-score = { path = "crates/score" }
 regex-lite = "0.1"
 schemars = { version = "1", features = ["preserve_order"] }
 serde = { version = "1", features = ["derive"] }
