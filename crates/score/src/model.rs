@@ -13,6 +13,9 @@ use serde::{
 /// A point in time or a length, counted in ticks. There are 960 in a quarter note.
 pub type Tick = u32;
 
+/// The longest that a song can last, in seconds. An hour of audio takes over a gigabyte of
+/// memory, so a much longer song is more likely to be a mistake than a wish.
+pub(crate) const MAX_SECONDS: f64 = 3600.0;
 pub(crate) const BPM: RangeInclusive<f64> = 20.0..=400.0;
 pub(crate) const METER_BEATS: RangeInclusive<u32> = 1..=32;
 pub(crate) const METER_UNITS: [u32; 6] = [1, 2, 4, 8, 16, 32];
@@ -33,8 +36,8 @@ pub struct Score {
     pub version: u32,
     /// The name of the song.
     pub title: String,
-    /// Where the song ends, in ticks (960 in a quarter note). It is at least 1. Echoes and
-    /// reverb may ring on after it.
+    /// Where the song ends, in ticks (960 in a quarter note). It is at least 1, and a song
+    /// can last an hour at most. Echoes and reverb may ring on after it.
     #[schemars(range(min = 1))]
     #[serde(deserialize_with = "whole_number")]
     pub length: Tick,

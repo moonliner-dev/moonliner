@@ -10,9 +10,10 @@ use regex_lite::Regex;
 use crate::{
     VERSION,
     model::{
-        BPM, GAIN_DB, INSTRUMENT, METER_BEATS, METER_UNITS, Meter, Note, PAN, PITCH, Score,
-        TRACK_ID, Tick, Track, VELOCITY,
+        BPM, GAIN_DB, INSTRUMENT, MAX_SECONDS, METER_BEATS, METER_UNITS, Meter, Note, PAN, PITCH,
+        Score, TRACK_ID, Tick, Track, VELOCITY,
     },
+    timeline::duration,
 };
 
 /// One thing that is wrong with a score.
@@ -100,6 +101,7 @@ impl Checker {
             || "version".to_owned(),
             &format!("must be {VERSION}"),
         );
+        let problems_before = self.problems.len();
         self.require(
             score.length > 0,
             || "length".to_owned(),
@@ -117,6 +119,19 @@ impl Checker {
         self.starts("tempo", &tempo, length);
         for (i, tempo) in score.tempo.iter().enumerate() {
             self.in_range(tempo.bpm, &BPM, || format!("tempo[{i}].bpm"));
+        }
+        // The duration means nothing if the length or a tempo is wrong.
+        if self.problems.len() == problems_before {
+            // Rounding can put a song of exactly an hour a hair over it.
+            let seconds = duration(&score.tempo, score.length) - 1e-6;
+            self.require(
+                seconds <= MAX_SECONDS,
+                || "length".to_owned(),
+                &format!(
+                    "makes the song last {} seconds at this tempo, but {MAX_SECONDS} is the most",
+                    seconds.ceil()
+                ),
+            );
         }
 
         self.meter(&score.meter, length);

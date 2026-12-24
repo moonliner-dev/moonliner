@@ -128,6 +128,30 @@ fn explains_each_wrong_value() {
 }
 
 #[test]
+fn accepts_songs_of_up_to_an_hour() {
+    let mut score = changes();
+    score.tempo.truncate(1);
+    score.meter.truncate(1);
+    for bpm in 20..=400 {
+        score.tempo[0].bpm = f64::from(bpm);
+        score.length = bpm * 60 * 960;
+        assert_eq!(score.problems(), [], "for an hour at {bpm}");
+        score.length += 1;
+        assert_eq!(score.problems().len(), 1, "for a tick more at {bpm}");
+    }
+}
+
+#[test]
+fn says_how_long_a_song_is_when_it_is_too_long() {
+    // The first 7680 ticks last 4 seconds, and the rest are at 90.
+    let hours = 7680 + 7196 * 90 * 960 / 60;
+    assert_eq!(
+        problems_after("/length", json!(hours)),
+        ["length: makes the song last 7200 seconds at this tempo, but 3600 is the most"]
+    );
+}
+
+#[test]
 fn accepts_only_versioned_instrument_names() {
     for name in ["bass/round-low@1", "808/kick@12"] {
         assert!(problems_after("/tracks/0/instrument", json!(name)).is_empty());
