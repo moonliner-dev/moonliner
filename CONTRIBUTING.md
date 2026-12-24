@@ -25,5 +25,6 @@ passes.
 
 - **One home for everything.** Copied code fails the check. Delete what nothing uses.
 - **Test what it does, not how it does it.** A test should fail when a user would
-  notice that something broke, and only then.
+  notice that something broke, and only then. To find Rust code that could break without
+  a test failing, run [`cargo mutants`](https://mutants.rs).
 - **Write down big decisions.** Add a short page to `docs/decisions`.
