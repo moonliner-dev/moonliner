@@ -89,7 +89,8 @@ export interface Section {
  */
 export interface Track {
   /**
-   * A name that no other track has, in lowercase letters, digits and single hyphens.
+   * A name that no other track has. It is made of lowercase letters and digits, with
+   * single hyphens only between them.
    */
   id: string;
   /**

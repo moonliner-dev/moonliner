@@ -178,7 +178,7 @@ impl Checker {
         self.require(
             ID.is_match(&track.id),
             || format!("{path}.id"),
-            "must use only lowercase letters, digits and single hyphens",
+            "must be lowercase letters and digits, with single hyphens only between them",
         );
         self.require(
             NAME.is_match(&track.instrument),
