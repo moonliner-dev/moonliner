@@ -1,6 +1,6 @@
 {
-  "path": ["crates"],
-  "format": ["rust"],
+  "path": ["crates", "packages"],
+  "format": ["rust", "typescript"],
   "gitignore": true,
   "minTokens": 50,
   "threshold": 0,

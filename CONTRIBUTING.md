@@ -21,9 +21,14 @@ passes.
   such as `feat(score): read a score from JSON`. Pull requests are squashed, so the
   title becomes the commit message on `main`. CI checks it.
 
+## Changing the score format
+
+The format is defined in `crates/score` and nowhere else. After a change, run
+`bun run generate` to update the TypeScript types, and commit the result.
+
 ## Rules
 
-- **One home for everything.** Copied code fails the check. Delete what nothing uses.
+- **One home for everything.** Copied code and unused code fail the check.
 - **Test what it does, not how it does it.** A test should fail when a user would
   notice that something broke, and only then. To find Rust code that could break without
   a test failing, run [`cargo mutants`](https://mutants.rs).

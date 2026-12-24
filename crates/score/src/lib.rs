@@ -1,7 +1,8 @@
 //! The score format.
 //!
 //! A score is a JSON file that holds a whole song. Song code writes it and the engine
-//! plays it, so this crate is the only place where the format is defined.
+//! plays it, so this crate is the only place where the format is defined. The TypeScript
+//! types are generated from it.
 //!
 //! ```
 //! use moonliner_score::ValidScore;
