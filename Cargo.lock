@@ -71,6 +71,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonliner-meters"
+version = "0.0.0"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "moonliner-score"
 version = "0.0.0"
 dependencies = [
