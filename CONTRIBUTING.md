@@ -2,7 +2,8 @@
 
 ## Set up
 
-You need [Bun](https://bun.sh) and [REUSE](https://reuse.software). Then run:
+You need [Rust](https://rustup.rs), [Bun](https://bun.sh) and
+[REUSE](https://reuse.software). Then run:
 
 ```bash
 bun install
@@ -22,6 +23,7 @@ passes.
 
 ## Rules
 
-- **One home for everything.** Don't copy code, and delete what nothing uses.
+- **One home for everything.** Copied code fails the check. Delete what nothing uses.
 - **Test what it does, not how it does it.** A test should fail when a user would
   notice that something broke, and only then.
+- **Write down big decisions.** Add a short page to `docs/decisions`.

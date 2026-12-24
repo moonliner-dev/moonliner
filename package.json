@@ -4,11 +4,14 @@
   "type": "module",
   "packageManager": "bun@1.5.0",
   "scripts": {
-    "check": "reuse lint"
+    "check": "bun run check:rust && bun run check:repository",
+    "check:rust": "cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test && RUSTDOCFLAGS='-D warnings' cargo doc --no-deps",
+    "check:repository": "jscpd && reuse lint"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
-    "@commitlint/config-conventional": "21.3.0"
+    "@commitlint/config-conventional": "21.3.0",
+    "jscpd": "5.4.4"
   },
   "commitlint": {
     "extends": ["@commitlint/config-conventional"]
