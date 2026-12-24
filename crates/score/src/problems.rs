@@ -101,7 +101,7 @@ impl Checker {
             || "version".to_owned(),
             &format!("must be {VERSION}"),
         );
-        let earlier = self.problems.len();
+        let problems_before = self.problems.len();
         self.require(
             score.length > 0,
             || "length".to_owned(),
@@ -121,11 +121,16 @@ impl Checker {
             self.in_range(tempo.bpm, &BPM, || format!("tempo[{i}].bpm"));
         }
         // The duration means nothing if the length or a tempo is wrong.
-        if self.problems.len() == earlier {
+        if self.problems.len() == problems_before {
+            // Rounding can put a song of exactly an hour a hair over it.
+            let seconds = duration(&score.tempo, score.length) - 1e-6;
             self.require(
-                duration(&score.tempo, score.length) <= MAX_SECONDS,
+                seconds <= MAX_SECONDS,
                 || "length".to_owned(),
-                "makes the song last more than an hour, which is the limit",
+                &format!(
+                    "makes the song last {} seconds at this tempo, but {MAX_SECONDS} is the most",
+                    seconds.ceil()
+                ),
             );
         }
 
