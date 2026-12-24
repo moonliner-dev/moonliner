@@ -4,30 +4,36 @@
 //! plays it, so this crate is the only place where the format is defined.
 //!
 //! ```
-//! use moonliner_score::Score;
+//! use moonliner_score::ValidScore;
 //!
-//! let score: Score = serde_json::from_str(
+//! let error = ValidScore::from_json(
 //!     r#"{
 //!         "version": 0,
-//!         "title": "One note",
+//!         "title": "Too fast",
 //!         "length": 3840,
-//!         "tempo": [{ "at": 0, "bpm": 120 }],
+//!         "tempo": [{ "at": 0, "bpm": 1200 }],
 //!         "meter": [{ "at": 0, "beats": 4, "unit": 4 }],
 //!         "sections": [],
-//!         "tracks": [{
-//!             "id": "piano",
-//!             "instrument": "piano/grand@1",
-//!             "gainDb": 0,
-//!             "pan": 0,
-//!             "notes": [{ "at": 960, "length": 960, "pitch": 60, "velocity": 0.8 }]
-//!         }]
+//!         "tracks": []
 //!     }"#,
-//! )?;
+//! )
+//! .unwrap_err();
 //!
-//! assert_eq!(score.tracks[0].notes[0].pitch, 60.0);
-//! # Ok::<(), serde_json::Error>(())
+//! assert!(error.to_string().contains("tempo[0].bpm: is 1200, but must be from 20 to 400"));
 //! ```
 
 mod model;
+mod problems;
+mod valid;
 
 pub use model::{Meter, Note, Score, Section, Tempo, Tick, Track};
+pub use problems::Problem;
+pub use valid::{ScoreError, ValidScore};
+
+/// The version of the format that this crate reads and writes.
+///
+/// Version 0 may change without an upgrade path.
+pub const VERSION: u32 = 0;
+
+/// Ticks in one quarter note.
+pub const TICKS_PER_QUARTER: Tick = 960;

@@ -1,9 +1,21 @@
-//! The data in a score.
+//! The data in a score, and the limits on it.
+
+use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
 /// A point in time or a length, counted in ticks. There are 960 in a quarter note.
 pub type Tick = u32;
+
+pub(crate) const BPM: RangeInclusive<f64> = 20.0..=400.0;
+pub(crate) const METER_BEATS: RangeInclusive<u32> = 1..=32;
+pub(crate) const METER_UNITS: [u32; 6] = [1, 2, 4, 8, 16, 32];
+pub(crate) const GAIN_DB: RangeInclusive<f64> = -96.0..=24.0;
+pub(crate) const PAN: RangeInclusive<f64> = -1.0..=1.0;
+pub(crate) const PITCH: RangeInclusive<f64> = 0.0..=127.0;
+pub(crate) const VELOCITY: RangeInclusive<f64> = 0.0..=1.0;
+pub(crate) const TRACK_ID: &str = "^[a-z0-9]+(-[a-z0-9]+)*$";
+pub(crate) const INSTRUMENT: &str = "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*@[1-9][0-9]*$";
 
 /// A whole song.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -86,4 +98,16 @@ pub struct Note {
     pub pitch: f64,
     /// How hard the note is played, from 0 to 1.
     pub velocity: f64,
+}
+
+impl Meter {
+    /// Ticks in one beat of this time signature.
+    pub(crate) fn ticks_per_beat(&self) -> Tick {
+        crate::TICKS_PER_QUARTER * 4 / self.unit
+    }
+
+    /// Ticks in one bar of this time signature.
+    pub(crate) fn ticks_per_bar(&self) -> Tick {
+        self.beats * self.ticks_per_beat()
+    }
 }
