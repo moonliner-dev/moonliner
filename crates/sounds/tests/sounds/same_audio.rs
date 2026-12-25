@@ -3,7 +3,7 @@
 use moonliner_engine::Frame;
 use serde_json::json;
 
-use crate::studio::{note, play, play_through, set, slide};
+use crate::studio::{note, play, play_through, slide, with};
 
 /// FNV-1a, a checksum that is short enough to write here.
 struct Checksum(u64);
@@ -28,7 +28,7 @@ fn gives_the_same_audio_on_every_computer() {
     let mut checksum = Checksum(0xcbf2_9ce4_8422_2325);
     add_effects(&mut checksum);
     add_synth(&mut checksum);
-    assert_eq!(checksum.0, 15_540_301_411_515_184_022);
+    assert_eq!(checksum.0, 5_813_663_776_291_841_831);
 }
 
 fn chirp() -> Vec<[f32; 2]> {
@@ -130,10 +130,27 @@ fn add_synth(checksum: &mut Checksum) {
         "decaySeconds": 0.2,
         "sustain": slide(1.0, 360, 0.4),
         "releaseSeconds": 0.2,
+        "filter1CutoffHz": slide(300.0, 360, 6000.0),
+        "filter1Resonance": slide(6.0, 360, 1.0),
+        "filter1Vowel": slide(1.0, 360, 0.0),
+        "filter2Type": "highPass12",
+        "filter2CutoffHz": 100,
+        "filterRouting": "parallel",
     });
+    let ways = [json!({}), json!({ "filter1DriveDb": 9 })];
     let notes = [(0, 240, 33.0), (125, 235, 87.5)];
     let notes = notes.map(|(at, length, pitch)| note(at, length, pitch));
-    for table in ["shapes", "pulse", "vowels", "bells", "organ", "digital"] {
-        checksum.add(&play("synth", &set(&moving, "aTable", table), &notes));
+    let sounds = [
+        ("shapes", "lowPass12"),
+        ("pulse", "highPass24"),
+        ("vowels", "bandPass"),
+        ("bells", "notch"),
+        ("organ", "comb"),
+        ("digital", "vowel"),
+    ];
+    for ((table, filter), way) in sounds.into_iter().zip(ways.iter().cycle()) {
+        let sound = json!({ "aTable": table, "filter1Type": filter });
+        let settings = with(&with(&moving, &sound), way);
+        checksum.add(&play("synth", &settings, &notes));
     }
 }

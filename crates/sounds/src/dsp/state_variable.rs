@@ -59,6 +59,8 @@ pub(crate) struct StateVariable {
 /// The numbers that a frame is worked out with, named as in the paper.
 #[derive(Clone, Copy)]
 struct Response {
+    g: f64,
+    k: f64,
     a: [f64; 3],
     /// How much of the input goes into each capacitor.
     into: [f64; 2],
@@ -90,7 +92,7 @@ impl StateVariable {
     /// Filters the next frame. `q` says how sharp the filter is.
     pub(crate) fn process(
         &mut self,
-        mut frame: Frame,
+        frame: Frame,
         shape: FilterShape,
         hertz: f64,
         q: f64,
@@ -99,19 +101,61 @@ impl StateVariable {
             a: [a1, a2, a3],
             into,
             m: [m0, m1, m2],
+            ..
         } = self.response.get((shape, hertz, q), Response::of);
-        for (sample, held) in frame.iter_mut().zip(&mut self.held) {
-            let (v0, [first, second]) = (*sample, *held);
+        self.each(frame, |v0, [first, second]| {
             let fed = second + into[1] * v0;
             let v3 = into[0] * v0 - fed;
             let v1 = a1 * first + a2 * v3;
             let v2 = fed + a2 * first + a3 * v3;
-            *held = [2.0 * v1 - first, 2.0 * v2 - second];
+            (m0 * v0 + m1 * v1 + m2 * v2, [v1, v2])
+        })
+    }
+
+    /// Filters the next frame, and holds the resonance down as it gets louder. This only makes a
+    /// difference to a low pass and a high pass, because a band never gets louder than what goes
+    /// in.
+    ///
+    /// The first capacitor leaks more the more it holds, as if there were diodes across it.
+    /// `drive` says how much. A leak only ever takes energy away, so the filter stays as calm
+    /// as without it.
+    pub(crate) fn process_driven(
+        &mut self,
+        frame: Frame,
+        shape: FilterShape,
+        hertz: f64,
+        q: f64,
+        drive: f64,
+    ) -> Frame {
+        if !matches!(shape, FilterShape::LowPass | FilterShape::HighPass) {
+            return self.process(frame, shape, hertz, q);
+        }
+        let Response { g, k, .. } = self.response.get((shape, hertz, q), Response::of);
+        self.each(frame, |v0, [first, second]| {
+            let pressure = drive * first;
+            let leak = k + (1.0 + pressure * pressure).sqrt() - 1.0;
+            let v1 = (first + g * (v0 - second)) / (1.0 + g * (g + leak));
+            let v2 = second + g * v1;
+            let filtered = if shape == FilterShape::LowPass {
+                v2
+            } else {
+                v0 - leak * v1 - v2
+            };
+            (filtered, [v1, v2])
+        })
+    }
+
+    /// Works out the next sample of each speaker. `next` gets the sample that goes in and what the
+    /// capacitors hold, and returns the one that comes out and what goes through the capacitors.
+    fn each(&mut self, mut frame: Frame, next: impl Fn(f64, [f64; 2]) -> (f64, [f64; 2])) -> Frame {
+        for (sample, held) in frame.iter_mut().zip(&mut self.held) {
+            let (filtered, [v1, v2]) = next(*sample, *held);
+            *held = [2.0 * v1 - held[0], 2.0 * v2 - held[1]];
             // The two keep each other going, so they can only stop together.
             if or_silence(held[0].abs().max(held[1].abs())) == 0.0 {
                 *held = [0.0; 2];
             }
-            *sample = m0 * v0 + m1 * v1 + m2 * v2;
+            *sample = filtered;
         }
         frame
     }
@@ -148,6 +192,8 @@ impl Response {
         let a2 = g * a1;
         let a3 = g * a2;
         Self {
+            g,
+            k,
             a: [a1, a2, a3],
             into,
             m,

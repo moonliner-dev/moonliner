@@ -11,9 +11,12 @@ use crate::studio::{jump, set, with};
 fn base(knob: &str) -> Value {
     let base = json!({
         "aStart": "same", "bStart": "same", "bLevel": 0.3,
-        "level": 0.8, "sustain": 0.5, "decaySeconds": 0.1,
+        "filter1Type": "lowPass12", "filter2Type": "bandPass",
+        "filterRouting": "parallel", "level": 0.8, "sustain": 0.5, "decaySeconds": 0.1,
     });
-    if !knob.ends_with("Seconds") {
+    if knob.contains("Vowel") {
+        return set(&base, "filter1Type", "vowel");
+    } else if !knob.ends_with("Seconds") {
         return base;
     }
     // The stage of an envelope has to last until the knob jumps.

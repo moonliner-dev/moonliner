@@ -198,9 +198,12 @@ fn synth_rows() -> Vec<Row> {
     let settings = json!({
         "aStart": "same", "aPosition": 0.3, "bStart": "same", "bPosition": 0.3,
         "bLevel": 0.6, "level": 0.7,
+        "filterRouting": "parallel", "filter1Type": "lowPass12", "filter1CutoffHz": 1000,
+        "filter2Type": "bandPass",
         "sustain": 0.6, "decaySeconds": 0.05,
     });
-    // At 0, an oscillator is left out.
+    // At 0, what is never used is left out, and a note is worked out in another way. No knob that
+    // decides this starts there.
     let whole = [
         ("semitones", 0.0, 5.0),
         ("level", 0.3, 0.8),
@@ -214,6 +217,11 @@ fn synth_rows() -> Vec<Row> {
         ("Pan", -1.0, 1.0),
         ("Phase", 0.0, 0.5),
     ];
+    let filter = [
+        ("CutoffHz", 400.0, 3000.0),
+        ("Resonance", 0.5, 4.0),
+        ("DriveDb", 1.0, 24.0),
+    ];
     let envelope = [
         ("AttackSeconds", 0.001, 0.04),
         ("HoldSeconds", 0.0, 0.04),
@@ -222,13 +230,20 @@ fn synth_rows() -> Vec<Row> {
         ("Sustain", 0.2, 0.8),
         ("Curve", -1.0, 1.0),
     ];
-    let mut rows = vec![row("synth", settings.clone(), &whole)];
+    let vowels = set(&settings, "filter1Type", "vowel");
+    let mut rows = vec![
+        row("synth", settings.clone(), &whole),
+        row("synth", vowels, &[("filter1Vowel", 0.0, 0.5)]),
+    ];
     let mut add = |part: &str, setting: &str, value: Value, knobs: &[(&str, f64, f64)]| {
         let settings = set(&settings, setting, value);
         rows.push(("synth", settings, knobs_of(part, knobs)));
     };
     for part in ["a", "b"] {
         add(part, "level", json!(0.7), &oscillator);
+    }
+    for part in ["filter1", "filter2"] {
+        add(part, "level", json!(0.7), &filter);
     }
     add("", "releaseSeconds", json!(0.1), &envelope);
     rows
@@ -259,6 +274,30 @@ fn moving(sound: &Description) -> Vec<(String, String, f64)> {
         _ => None,
     });
     moving.collect()
+}
+
+/// Who knows a knob of one sound expects it to move in the same way in all others.
+#[test]
+fn moves_every_frequency_and_sharpness_by_ratio() {
+    let library = moonliner_sounds::library();
+    let mut found = 0;
+    for sound in [library.describe_instruments(), library.describe_effects()].concat() {
+        for setting in sound.settings {
+            let name = &setting.name;
+            let is_one = ["Hz", "Q", "q", "esonance"]
+                .iter()
+                .any(|end| name.ends_with(end));
+            // How far an envelope moves a knob is a distance.
+            if let Values::Number { moves, .. } = setting.values
+                && is_one
+                && !name.contains("To")
+            {
+                assert_eq!(moves, Moves::ByRatio, "{name} of {}", sound.name);
+                found += 1;
+            }
+        }
+    }
+    assert!(found > 20);
 }
 
 /// Plays a sound with a knob that stays at its first value, one that stays at its second, and one

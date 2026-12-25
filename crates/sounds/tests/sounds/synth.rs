@@ -1,6 +1,7 @@
 //! The synthesiser.
 
 mod envelope;
+mod filters;
 mod knobs;
 mod oscillators;
 

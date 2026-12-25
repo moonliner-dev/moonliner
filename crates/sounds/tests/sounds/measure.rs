@@ -3,6 +3,7 @@
 use std::{
     f64::consts::{PI, TAU},
     iter,
+    ops::Range,
 };
 
 use moonliner_engine::Frame;
@@ -227,6 +228,11 @@ pub fn assert_near(actual: f64, expected: f64, margin: f64) {
         (actual - expected).abs() < margin,
         "expected {expected}, got {actual}"
     );
+}
+
+#[track_caller]
+pub fn assert_within(value: f64, range: Range<f64>) {
+    assert!(range.contains(&value), "{value} is not in {range:?}");
 }
 
 /// Checks that a click on the last sample of a song goes on after it, isn't cut off, and isn't

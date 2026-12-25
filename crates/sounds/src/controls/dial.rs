@@ -113,6 +113,12 @@ impl Dial {
         self
     }
 
+    /// Turns by the same amount in the same time, while its knob still moves by ratio along a curve.
+    /// This suits a sharpness that an envelope adds to.
+    pub(crate) fn evenly(self) -> Self {
+        Self::of(self.knob, self.range.map(ratio), Scale::Linear)
+    }
+
     /// The lowest and the highest value that the knob can have in the song.
     pub(crate) fn range(&self) -> Range {
         self.knob.range()

@@ -1,19 +1,21 @@
 //! A synthesiser, which is what most electronic music is made with.
 
+mod filter;
 mod formants;
 mod oscillator;
 mod tables;
 mod wavetable;
 
-use moonliner_engine::{BLOCK, Block, Frame, Instrument, Note, SILENCE, Settings, Time, Voice};
+use moonliner_engine::{BLOCK, Frame, Instrument, Note, SILENCE, Settings, Time, Voice};
 
 use crate::{
     controls::{Dial, Envelope, UsualEnvelope, VelocityToLevel, seed},
-    dsp::{Blocks, Memo, Pan, Random, ratio},
+    dsp::{Blocks, Decimator, FAST_BLOCK, Memo, Pan, Random, TIMES, ratio},
 };
+use filter::Filter;
 use oscillator::Oscillator;
 
-/// Two oscillators that go through an amplifier.
+/// Two oscillators that go through two filters and an amplifier.
 ///
 /// Each part reads its own settings, and keeps all that it needs while it plays. A note takes a fresh
 /// copy of them.
@@ -22,6 +24,8 @@ pub(crate) struct Synth {
     a: Oscillator,
     b: Oscillator,
     semitones: Dial,
+    filters: [Filter; 2],
+    path: Path,
     envelope: Envelope,
     level: Dial,
     velocity: VelocityToLevel,
@@ -29,6 +33,13 @@ pub(crate) struct Synth {
     seed: u64,
     ratio: Memo<f64, f64>,
     sides: Pan,
+}
+
+/// How the sound gets through the filters.
+#[derive(Clone, Copy)]
+enum Path {
+    Series,
+    Parallel,
 }
 
 impl Synth {
@@ -49,6 +60,17 @@ impl Synth {
                 "How far the sound is above the note.",
                 0.0,
                 -48.0..=48.0,
+            ),
+            filters: [
+                Filter::with_vowels(settings, "filter1"),
+                Filter::new(settings, "filter2"),
+            ],
+            path: settings.choice(
+                "filterRouting",
+                "Whether the sound goes through one filter after the other, or through both side \
+                 by side. Then each gets half of the sound, and one that is `off` lets its half \
+                 through as it is.",
+                &[("series", Path::Series), ("parallel", Path::Parallel)],
             ),
             envelope: Envelope::new(settings, "", "the sound", &usual_envelope, shortest_attack),
             level: Dial::new(
@@ -73,27 +95,47 @@ impl Synth {
         }
     }
 
-    /// The block of a note that starts at a time.
-    fn block(&mut self, note: &Note, start: Time) -> Block {
-        let mut out = SILENCE;
+    /// Adds the block of a note from `start` onwards to `out`, in which there are `times` samples
+    /// for each one that is heard.
+    fn add_to(&mut self, out: &mut [Frame], note: &Note, start: Time, times: u8) {
         let mut hertz = note.frequency.values(start);
         for (hertz, semitones) in hertz.iter_mut().zip(self.semitones.values(start)) {
             *hertz *= self.ratio.get(semitones, ratio);
         }
         let a = self.a.settle(start, &hertz);
         let b = self.b.settle(start, &hertz);
-        self.a.add_to(&mut out, start, &a);
-        self.b.add_to(&mut out, start, &b);
+        self.a.add_to(out, start, times, &a);
+        self.b.add_to(out, start, times, &b);
+
+        let [first, second] = &mut self.filters;
+        match self.path {
+            Path::Series => {
+                first.process(out, start, times);
+                second.process(out, start, times);
+            }
+            Path::Parallel => {
+                let mut other = [[0.0; 2]; FAST_BLOCK];
+                let other = &mut other[..out.len()];
+                other.copy_from_slice(out);
+                first.process(out, start, times);
+                second.process(other, start, times);
+                for (frame, other) in out.iter_mut().zip(other) {
+                    *frame = [0, 1].map(|side| f64::midpoint(frame[side], other[side]));
+                }
+            }
+        }
 
         let envelope = self.envelope.values(start, note.end);
         let levels = self.level.values(start);
         let [left, right] = self.sides.sides(&self.pan.values(start));
         let velocities = self.velocity.levels(start, &[note.velocity; BLOCK]);
-        for (i, frame) in out.iter_mut().enumerate() {
+        for (i, frames) in out.chunks_exact_mut(times.into()).enumerate() {
             let gain = envelope[i] * levels[i] * velocities[i];
-            *frame = [frame[0] * left[i] * gain, frame[1] * right[i] * gain];
+            let sides = [left[i] * gain, right[i] * gain];
+            for frame in frames {
+                *frame = [frame[0] * sides[0], frame[1] * sides[1]];
+            }
         }
-        out
     }
 }
 
@@ -109,9 +151,11 @@ impl Instrument for Synth {
         let mut random = Random::of(note, self.seed);
         synth.a.start(&mut random);
         synth.b.start(&mut random);
+        let is_driven = synth.filters.iter().any(Filter::is_driven);
         Box::new(SynthVoice {
             synth,
             note: note.clone(),
+            decimator: is_driven.then(Decimator::new),
             blocks: Blocks::new(start),
         })
     }
@@ -121,16 +165,23 @@ impl Instrument for Synth {
 struct SynthVoice {
     synth: Synth,
     note: Note,
+    /// Makes room for overtones that aren't in the waves.
+    decimator: Option<Decimator>,
     blocks: Blocks,
 }
 
 impl Voice for SynthVoice {
     fn process(&mut self, _: Time, out: &mut [Frame]) {
-        let Self {
-            synth,
-            note,
-            blocks,
-        } = self;
-        blocks.fill(out, |start| synth.block(note, start));
+        let mut play = |start, times, out: &mut [Frame]| {
+            self.synth.add_to(out, &self.note, start, times);
+        };
+        self.blocks.fill(out, |start| match &mut self.decimator {
+            None => {
+                let mut block = SILENCE;
+                play(start, 1, &mut block);
+                block
+            }
+            Some(decimator) => decimator.process(start, |start, frames| play(start, TIMES, frames)),
+        });
     }
 }

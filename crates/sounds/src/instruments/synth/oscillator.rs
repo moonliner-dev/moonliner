@@ -2,7 +2,7 @@
 
 use std::array::from_fn;
 
-use moonliner_engine::{BLOCK, Block, SAMPLE_RATE, Settings, Time};
+use moonliner_engine::{BLOCK, Frame, SAMPLE_RATE, Settings, Time};
 
 use super::{
     tables::{SAW, SINE, SQUARE, TRIANGLE, Table},
@@ -32,7 +32,7 @@ pub(super) struct Oscillator {
 
 /// Where the knobs of an oscillator are in one block.
 pub(super) struct OscillatorBlock {
-    /// How much of a turn goes by in a sample.
+    /// How much of a turn goes by in a sample that is heard.
     steps: [f64; BLOCK],
     places: [WavePosition; BLOCK],
     phases: [f64; BLOCK],
@@ -129,22 +129,31 @@ impl Oscillator {
         }
     }
 
-    /// Adds its sound to `out`.
-    pub(super) fn add_to(&mut self, out: &mut Block, start: Time, block: &OscillatorBlock) {
+    /// Adds its sound to `out`, in which there are `times` samples for each one that is heard.
+    pub(super) fn add_to(
+        &mut self,
+        out: &mut [Frame],
+        start: Time,
+        times: u8,
+        block: &OscillatorBlock,
+    ) {
         if self.level.range() == (0.0..=0.0) {
             return;
         }
         let waves = self.table.waves();
         let levels = self.level.values(start);
         let [left, right] = self.sides.sides(&self.pan.values(start));
-        for (i, frame) in out.iter_mut().enumerate() {
+        let pace = 1.0 / f64::from(times);
+        for (i, frames) in out.chunks_exact_mut(times.into()).enumerate() {
             let step = block.steps[i];
-            let height = self
-                .reader
-                .read(waves, step, block.phases[i], block.places[i]);
-            self.reader.advance(step);
-            frame[0] += height * levels[i] * left[i];
-            frame[1] += height * levels[i] * right[i];
+            for frame in frames {
+                let height = self
+                    .reader
+                    .read(waves, step, block.phases[i], block.places[i]);
+                self.reader.advance(step * pace);
+                frame[0] += height * levels[i] * left[i];
+                frame[1] += height * levels[i] * right[i];
+            }
         }
     }
 }
@@ -187,7 +196,7 @@ struct Reader {
 
 impl Reader {
     /// The height of the wave at a phase from here, which is less than a turn. `step` is how much
-    /// of a turn goes by in a sample, which says how many overtones have room.
+    /// of a turn goes by in a sample that is heard, which says how many overtones have room.
     fn read(&mut self, waves: &Wavetable, step: f64, phase: f64, place: WavePosition) -> f64 {
         waves.read(&mut self.version, wrapped(self.turn + phase), step, place)
     }
