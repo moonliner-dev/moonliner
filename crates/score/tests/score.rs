@@ -18,6 +18,15 @@ fn reads_and_writes_the_same_score() {
     assert_eq!(read(&written), score);
 }
 
+/// Python writes them like this after a division, and JSON Schema calls them integers too.
+#[test]
+fn reads_whole_numbers_with_a_point() {
+    let whole = "\"at\": 7680,\n          \"length\": 2880";
+    assert!(SONG.contains(whole));
+    let pointed = SONG.replace(whole, "\"at\": 7680.0, \"length\": 2.88e3");
+    assert_eq!(read(&pointed), read(SONG));
+}
+
 #[test]
 fn fills_in_what_is_left_out() {
     let score = read(SONG);

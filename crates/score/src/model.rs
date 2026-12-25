@@ -2,16 +2,14 @@
 //!
 //! The limits are named here. The JSON Schema and the checks both use them.
 
-use std::{collections::BTreeMap, fmt, ops::RangeInclusive};
+use std::{collections::BTreeMap, ops::RangeInclusive};
 
 use schemars::JsonSchema;
-use serde::{
-    Deserialize, Deserializer, Serialize,
-    de::{Error, Unexpected, Visitor},
-};
+use serde::{Deserialize, Serialize};
 
 use crate::{
     knob::{Knob, Setting},
+    number::{number, pitch, whole_number},
     object::objects,
 };
 
@@ -166,9 +164,11 @@ pub struct Note {
     /// The MIDI note number from 0 to 127, where 60 is middle C. Fractions fall between
     /// the keys.
     #[schemars(range(min = *PITCH.start(), max = *PITCH.end()))]
+    #[serde(deserialize_with = "pitch")]
     pub pitch: f64,
     /// How hard the note is played, from 0 to 1.
     #[schemars(range(min = *VELOCITY.start(), max = *VELOCITY.end()))]
+    #[serde(deserialize_with = "number")]
     pub velocity: f64,
     /// How far the note slides from its pitch, from -48 to 48 semitones. The keys of a
     /// curve count from the start of the note.
@@ -214,7 +214,7 @@ pub struct Clip {
     /// The id of the recording.
     pub recording: String,
     /// How much to leave out at the start of the recording, from 0 to 3600 seconds.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "number")]
     #[schemars(range(min = 0, max = MAX_SECONDS))]
     pub skip_seconds: f64,
     /// How much louder or softer the clip gets, in decibels from -96 to 24. The keys of a
@@ -340,24 +340,4 @@ impl Meter {
     pub(crate) fn ticks_per_bar(&self) -> Tick {
         self.beats * self.ticks_per_beat()
     }
-}
-
-/// Reads a whole number. Without this, the error for a number such as 0.5 would only say
-/// "expected u32", which means nothing to someone who writes songs in TypeScript.
-pub(crate) fn whole_number<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
-    struct WholeNumber;
-
-    impl Visitor<'_> for WholeNumber {
-        type Value = u32;
-
-        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            write!(f, "a whole number from 0 to {}", u32::MAX)
-        }
-
-        fn visit_u64<E: Error>(self, value: u64) -> Result<u32, E> {
-            u32::try_from(value).map_err(|_| E::invalid_value(Unexpected::Unsigned(value), &self))
-        }
-    }
-
-    deserializer.deserialize_u32(WholeNumber)
 }

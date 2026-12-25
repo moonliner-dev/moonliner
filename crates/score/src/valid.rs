@@ -4,7 +4,7 @@ use std::ops::Deref;
 
 use serde::Deserialize;
 
-use crate::{Problems, Score, Source, VERSION, model::whole_number, routing::mixing_order};
+use crate::{Problems, Score, Source, VERSION, number::whole_number, routing::mixing_order};
 
 /// A score that has passed every check.
 ///

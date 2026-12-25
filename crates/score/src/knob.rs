@@ -12,7 +12,8 @@ use serde::{
 };
 
 use crate::{
-    model::{Tick, whole_number},
+    model::Tick,
+    number::{Number, number, whole_number},
     object::objects,
 };
 
@@ -58,6 +59,7 @@ pub struct Key {
     #[serde(deserialize_with = "whole_number")]
     pub at: Tick,
     /// The value.
+    #[serde(deserialize_with = "number")]
     pub value: f64,
     /// How the value moves from here to the next key.
     #[serde(default)]
@@ -213,7 +215,8 @@ impl<'de> Deserialize<'de> for Ease {
             }
 
             fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Ease, A::Error> {
-                <[f64; 4]>::deserialize(SeqAccessDeserializer::new(seq)).map(Ease::Bezier)
+                let points = <[Number; 4]>::deserialize(SeqAccessDeserializer::new(seq))?;
+                Ok(Ease::Bezier(points.map(|Number(point)| point)))
             }
         }
 

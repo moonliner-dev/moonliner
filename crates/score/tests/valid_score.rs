@@ -403,7 +403,15 @@ fn explains_text_that_is_not_a_score() {
     let cases = [
         (
             SONG.replacen("\"pitch\": 57", "\"pitch\": \"A3\"", 1),
-            "tracks[0].notes[0].pitch: invalid type: string \"A3\"",
+            "tracks[0].notes[0].pitch: invalid type: string \"A3\", expected a MIDI note number such as 60",
+        ),
+        (
+            SONG.replacen("\"velocity\": 0.5", "\"velocity\": \"soft\"", 1),
+            "tracks[0].notes[0].velocity: invalid type: string \"soft\", expected a number",
+        ),
+        (
+            SONG.replacen("[0.6, 0, 0.9, 0.5]", "[0.6, 0, 0.9, null]", 1),
+            "tracks[1].channel.effects[0].settings.cutoffHz.keys[0].ease[3]: invalid type: null, expected a number",
         ),
         (
             SONG.replacen("\"length\": 1440", "\"length\": 0.5", 1),
