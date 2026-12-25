@@ -2,9 +2,11 @@
 
 use std::array::from_fn;
 
-use moonliner_engine::{BLOCK, Frame, SAMPLE_RATE, Settings, Time};
+use moonliner_engine::{BLOCK, Frame, SAMPLE_RATE, Settings};
 
 use super::{
+    dial::RoutedDial,
+    routing::{Source, Sources},
     tables::{SAW, SINE, SQUARE, TRIANGLE, Table},
     wavetable::{WavePosition, Wavetable},
 };
@@ -20,9 +22,9 @@ pub(super) struct Oscillator {
     /// Where it always is in the table, if only one of the waves is wanted.
     fixed_position: Option<f64>,
     is_random: bool,
-    position: Dial,
-    level: Dial,
-    semitones: Dial,
+    position: RoutedDial,
+    level: RoutedDial,
+    semitones: RoutedDial,
     pan: Dial,
     phase: Dial,
     ratio: Memo<f64, f64>,
@@ -65,14 +67,15 @@ impl Oscillator {
             0.0,
             0.0..=1.0,
         );
-        let mut dial = |name, about: &str, usual, range| {
-            Dial::new(settings, &named(part, name), about, usual, range)
+        let mut dial = |sources, name, about: &str, usual, range| {
+            RoutedDial::plain(settings, sources, &named(part, name), about, usual, range)
         };
         Self {
             table,
             fixed_position,
             is_random,
             position: dial(
+                &Source::ALL,
                 "Position",
                 &format!(
                     "Where oscillator {part} is in its table, from the first wave at 0 to the last \
@@ -83,12 +86,14 @@ impl Oscillator {
                 0.0..=1.0,
             ),
             level: dial(
+                &Source::ALL,
                 "Level",
                 &format!("How loud oscillator {part} is."),
                 level,
                 0.0..=1.0,
             ),
             semitones: dial(
+                &Source::NOT_VELOCITY,
                 "Semitones",
                 &format!("How far oscillator {part} is above the note. Fractions tune it finely."),
                 0.0,
@@ -112,9 +117,13 @@ impl Oscillator {
 
     /// Turns the knobs that say which part of which wave is read. `hertz` is the pitch of the
     /// note.
-    pub(super) fn settle(&mut self, start: Time, hertz: &[f64; BLOCK]) -> OscillatorBlock {
+    pub(super) fn settle(
+        &mut self,
+        sources: &mut Sources<'_>,
+        hertz: &[f64; BLOCK],
+    ) -> OscillatorBlock {
         let waves = self.table.waves();
-        let semitones = self.semitones.values(start);
+        let semitones = self.semitones.values(sources);
         OscillatorBlock {
             steps: from_fn(|i| {
                 hertz[i] * self.ratio.get(semitones[i], ratio) / f64::from(SAMPLE_RATE)
@@ -122,10 +131,10 @@ impl Oscillator {
             places: if let Some(position) = self.fixed_position {
                 [waves.place(position); BLOCK]
             } else {
-                let positions = self.position.values(start);
+                let positions = self.position.values(sources);
                 positions.map(|position| waves.place(position))
             },
-            phases: self.phase.values(start),
+            phases: self.phase.values(sources.phrase.start),
         }
     }
 
@@ -133,16 +142,16 @@ impl Oscillator {
     pub(super) fn add_to(
         &mut self,
         out: &mut [Frame],
-        start: Time,
+        sources: &mut Sources<'_>,
         times: u8,
         block: &OscillatorBlock,
     ) {
-        if self.level.range() == (0.0..=0.0) {
+        if self.level.is_off() {
             return;
         }
         let waves = self.table.waves();
-        let levels = self.level.values(start);
-        let [left, right] = self.sides.sides(&self.pan.values(start));
+        let levels = self.level.values(sources);
+        let [left, right] = self.sides.sides(&self.pan.values(sources.phrase.start));
         let pace = 1.0 / f64::from(times);
         for (i, frames) in out.chunks_exact_mut(times.into()).enumerate() {
             let step = block.steps[i];

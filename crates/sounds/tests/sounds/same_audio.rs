@@ -28,7 +28,7 @@ fn gives_the_same_audio_on_every_computer() {
     let mut checksum = Checksum(0xcbf2_9ce4_8422_2325);
     add_effects(&mut checksum);
     add_synth(&mut checksum);
-    assert_eq!(checksum.0, 3_876_790_610_010_522_635);
+    assert_eq!(checksum.0, 1_290_437_001_808_289_724);
 }
 
 fn chirp() -> Vec<[f32; 2]> {
@@ -136,6 +136,19 @@ fn add_synth(checksum: &mut Checksum) {
         "filter2Type": "highPass12",
         "filter2CutoffHz": 100,
         "filterRouting": "parallel",
+        "envelope1ToFilter1Resonance": 4,
+        "envelope2ToAPosition": -0.5,
+        "lfo1ToFilter1Semitones": slide(0.0, 360, 24.0),
+        "lfo1Timing": "tempo",
+        "lfo1CycleTicks": slide(480.0, 360, 120.0),
+        "lfo1Start": "song",
+        "lfo2ToSemitones": 0.4,
+        "lfo2RateHz": slide(3.0, 360, 9.0),
+        "envelope2ToPan": 0.5,
+        "lfo2Shape": "randomSmooth",
+        "velocityToALevel": -0.1,
+        "keyToFilter1Semitones": 6,
+        "chanceToBSemitones": 0.2,
     });
     let ways = [json!({}), json!({ "filter1DriveDb": 9 })];
     let notes = [(0, 240, 33.0), (125, 235, 87.5)];

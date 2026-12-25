@@ -39,13 +39,93 @@ export interface Sounds {
        */
       aPosition?: Knob;
       /**
+       * What full velocity adds. From -1 to 1, usually 0.
+       */
+      velocityToAPosition?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -1 to 1, usually 0.
+       */
+      keyToAPosition?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -1 to 1, usually 0.
+       */
+      chanceToAPosition?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToAPosition?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToAPosition?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToAPosition?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToAPosition?: Knob;
+      /**
        * How loud oscillator a is. From 0 to 1, usually 1.
        */
       aLevel?: Knob;
       /**
+       * What full velocity adds. From -1 to 1, usually 0.
+       */
+      velocityToALevel?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -1 to 1, usually 0.
+       */
+      keyToALevel?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -1 to 1, usually 0.
+       */
+      chanceToALevel?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToALevel?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToALevel?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToALevel?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToALevel?: Knob;
+      /**
        * How far oscillator a is above the note. Fractions tune it finely. From -48 to 48, usually 0.
        */
       aSemitones?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -48 to 48, usually 0.
+       */
+      keyToASemitones?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -48 to 48, usually 0.
+       */
+      chanceToASemitones?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -48 to 48, usually 0.
+       */
+      envelope1ToASemitones?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -48 to 48, usually 0.
+       */
+      envelope2ToASemitones?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -48 to 48, usually 0.
+       */
+      lfo1ToASemitones?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -48 to 48, usually 0.
+       */
+      lfo2ToASemitones?: Knob;
       /**
        * The waves of oscillator b. `sine`, `triangle`, `saw` and `square` are one wave each. In the others, `bPosition` goes from wave to wave. `shapes`: a sine at 0, a triangle at 0.333, a saw at 0.667 and a square at 1. `pulse`: up for 50% of the time at 0, like a square, and for 5% at 1. This is the choice for 8-bit music, whose thin pulses are at 0.556 (25%) and 0.833 (12.5%). `vowels`: a, e, i, o and u, every 0.25. `bells`: from soft to bright. `organ`: one drawbar after the other. `digital`: a sine in fewer and fewer steps, which gets gritty. Usually "shapes".
        */
@@ -67,17 +147,121 @@ export interface Sounds {
        */
       bPosition?: Knob;
       /**
+       * What full velocity adds. From -1 to 1, usually 0.
+       */
+      velocityToBPosition?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -1 to 1, usually 0.
+       */
+      keyToBPosition?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -1 to 1, usually 0.
+       */
+      chanceToBPosition?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToBPosition?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToBPosition?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToBPosition?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToBPosition?: Knob;
+      /**
        * How loud oscillator b is. From 0 to 1, usually 0.
        */
       bLevel?: Knob;
+      /**
+       * What full velocity adds. From -1 to 1, usually 0.
+       */
+      velocityToBLevel?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -1 to 1, usually 0.
+       */
+      keyToBLevel?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -1 to 1, usually 0.
+       */
+      chanceToBLevel?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToBLevel?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToBLevel?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToBLevel?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToBLevel?: Knob;
       /**
        * How far oscillator b is above the note. Fractions tune it finely. From -48 to 48, usually 0.
        */
       bSemitones?: Knob;
       /**
+       * What each octave above middle C adds and each below takes away. From -48 to 48, usually 0.
+       */
+      keyToBSemitones?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -48 to 48, usually 0.
+       */
+      chanceToBSemitones?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -48 to 48, usually 0.
+       */
+      envelope1ToBSemitones?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -48 to 48, usually 0.
+       */
+      envelope2ToBSemitones?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -48 to 48, usually 0.
+       */
+      lfo1ToBSemitones?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -48 to 48, usually 0.
+       */
+      lfo2ToBSemitones?: Knob;
+      /**
        * How far the sound is above the note. From -48 to 48, usually 0.
        */
       semitones?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -48 to 48, usually 0.
+       */
+      keyToSemitones?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -48 to 48, usually 0.
+       */
+      chanceToSemitones?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -48 to 48, usually 0.
+       */
+      envelope1ToSemitones?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -48 to 48, usually 0.
+       */
+      envelope2ToSemitones?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -48 to 48, usually 0.
+       */
+      lfo1ToSemitones?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -48 to 48, usually 0.
+       */
+      lfo2ToSemitones?: Knob;
       /**
        * What the filter takes away. The low passes take what is above the cutoff, and the high passes what is below it. They fall by 12 or 24 dB per octave. `bandPass` takes what is far from the cutoff, and `notch` what is close to it. `comb` lets the cutoff and all its overtones ring, like a string. It gets no higher than 16 kHz, and the higher it is, the shorter it rings. `vowel` is a mouth, which is deeper below 1000 Hz and higher above it. It gets quieter as the resonance rises. Usually "off".
        */
@@ -88,13 +272,81 @@ export interface Sounds {
        */
       filter1Vowel?: Knob;
       /**
-       * Where the filter starts to work. Does nothing while `filter1Type` is `off`. From 20 to 20000, usually 1000.
+       * What full velocity adds. From -1 to 1, usually 0.
+       */
+      velocityToFilter1Vowel?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToFilter1Vowel?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToFilter1Vowel?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToFilter1Vowel?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToFilter1Vowel?: Knob;
+      /**
+       * Where the filter starts to work. `keyToFilter1Semitones` at 12 lets it follow the note. Does nothing while `filter1Type` is `off`. From 20 to 20000, usually 1000.
        */
       filter1CutoffHz?: Knob;
+      /**
+       * What full velocity adds. From -120 to 120, usually 0.
+       */
+      velocityToFilter1Semitones?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -120 to 120, usually 0.
+       */
+      keyToFilter1Semitones?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -120 to 120, usually 0.
+       */
+      chanceToFilter1Semitones?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -120 to 120, usually 0.
+       */
+      envelope1ToFilter1Semitones?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -120 to 120, usually 0.
+       */
+      envelope2ToFilter1Semitones?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -120 to 120, usually 0.
+       */
+      lfo1ToFilter1Semitones?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -120 to 120, usually 0.
+       */
+      lfo2ToFilter1Semitones?: Knob;
       /**
        * How much the cutoff itself stands out, where 1 is as loud as it came in. 0.707 is neutral, and from about 4 up the cutoff whistles. A band-pass and a notch get narrower instead, and a comb rings for longer. Does nothing while `filter1Type` is `off`. From 0.5 to 20, usually 0.707.
        */
       filter1Resonance?: Knob;
+      /**
+       * What full velocity adds. From -20 to 20, usually 0.
+       */
+      velocityToFilter1Resonance?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -20 to 20, usually 0.
+       */
+      envelope1ToFilter1Resonance?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -20 to 20, usually 0.
+       */
+      envelope2ToFilter1Resonance?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -20 to 20, usually 0.
+       */
+      lfo1ToFilter1Resonance?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -20 to 20, usually 0.
+       */
+      lfo2ToFilter1Resonance?: Knob;
       /**
        * How hard the filter is driven. This adds overtones and makes quiet sounds louder. It also presses the resonance down, so a filter that is driven hard whistles less. Does nothing while `filter1Type` is `off`. From 0 to 24, usually 0.
        */
@@ -104,13 +356,61 @@ export interface Sounds {
        */
       filter2Type?: "off" | "lowPass12" | "lowPass24" | "highPass12" | "highPass24" | "bandPass" | "notch" | "comb";
       /**
-       * Where the filter starts to work. Does nothing while `filter2Type` is `off`. From 20 to 20000, usually 1000.
+       * Where the filter starts to work. `keyToFilter2Semitones` at 12 lets it follow the note. Does nothing while `filter2Type` is `off`. From 20 to 20000, usually 1000.
        */
       filter2CutoffHz?: Knob;
+      /**
+       * What full velocity adds. From -120 to 120, usually 0.
+       */
+      velocityToFilter2Semitones?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -120 to 120, usually 0.
+       */
+      keyToFilter2Semitones?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -120 to 120, usually 0.
+       */
+      chanceToFilter2Semitones?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -120 to 120, usually 0.
+       */
+      envelope1ToFilter2Semitones?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -120 to 120, usually 0.
+       */
+      envelope2ToFilter2Semitones?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -120 to 120, usually 0.
+       */
+      lfo1ToFilter2Semitones?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -120 to 120, usually 0.
+       */
+      lfo2ToFilter2Semitones?: Knob;
       /**
        * How much the cutoff itself stands out, where 1 is as loud as it came in. 0.707 is neutral, and from about 4 up the cutoff whistles. A band-pass and a notch get narrower instead, and a comb rings for longer. Does nothing while `filter2Type` is `off`. From 0.5 to 20, usually 0.707.
        */
       filter2Resonance?: Knob;
+      /**
+       * What full velocity adds. From -20 to 20, usually 0.
+       */
+      velocityToFilter2Resonance?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -20 to 20, usually 0.
+       */
+      envelope1ToFilter2Resonance?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -20 to 20, usually 0.
+       */
+      envelope2ToFilter2Resonance?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -20 to 20, usually 0.
+       */
+      lfo1ToFilter2Resonance?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -20 to 20, usually 0.
+       */
+      lfo2ToFilter2Resonance?: Knob;
       /**
        * How hard the filter is driven. This adds overtones and makes quiet sounds louder. It also presses the resonance down, so a filter that is driven hard whistles less. Does nothing while `filter2Type` is `off`. From 0 to 24, usually 0.
        */
@@ -148,6 +448,30 @@ export interface Sounds {
        */
       level?: Knob;
       /**
+       * What each octave above middle C adds and each below takes away. From -1 to 1, usually 0.
+       */
+      keyToLevel?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -1 to 1, usually 0.
+       */
+      chanceToLevel?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToLevel?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToLevel?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToLevel?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToLevel?: Knob;
+      /**
        * How much quieter a soft note is. At 0 all notes are equally loud, and at 1 the level is the square of the velocity. From 0 to 1, usually 1.
        */
       velocityToLevel?: Knob;
@@ -155,6 +479,142 @@ export interface Sounds {
        * Where the whole synth is, from the left at -1 to the right at 1. From -1 to 1, usually 0.
        */
       pan?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -1 to 1, usually 0.
+       */
+      keyToPan?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -1 to 1, usually 0.
+       */
+      chanceToPan?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToPan?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToPan?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToPan?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToPan?: Knob;
+      /**
+       * How long envelope 1 takes to rise when a note starts. At 0 it is there at once. From 0 to 20, usually 0.005.
+       */
+      envelope1AttackSeconds?: Knob;
+      /**
+       * How long envelope 1 stays at its highest. From 0 to 20, usually 0.
+       */
+      envelope1HoldSeconds?: Knob;
+      /**
+       * How long envelope 1 then takes to fall to the sustain. From 0.001 to 20, usually 0.3.
+       */
+      envelope1DecaySeconds?: Knob;
+      /**
+       * How long envelope 1 takes to fade after the note is let go. From 0.002 to 20, usually 0.3.
+       */
+      envelope1ReleaseSeconds?: Knob;
+      /**
+       * How the decay and the release fall: in a straight line at 0, fast at first above 0, and fast at the end below 0. From -1 to 1, usually 0.5.
+       */
+      envelope1Curve?: Knob;
+      /**
+       * Where envelope 1 stays for as long as the note is held. 1 is the highest. From 0 to 1, usually 0.
+       */
+      envelope1Sustain?: Knob;
+      /**
+       * How long envelope 2 takes to rise when a note starts. At 0 it is there at once. From 0 to 20, usually 0.005.
+       */
+      envelope2AttackSeconds?: Knob;
+      /**
+       * How long envelope 2 stays at its highest. From 0 to 20, usually 0.
+       */
+      envelope2HoldSeconds?: Knob;
+      /**
+       * How long envelope 2 then takes to fall to the sustain. From 0.001 to 20, usually 0.3.
+       */
+      envelope2DecaySeconds?: Knob;
+      /**
+       * How long envelope 2 takes to fade after the note is let go. From 0.002 to 20, usually 0.3.
+       */
+      envelope2ReleaseSeconds?: Knob;
+      /**
+       * How the decay and the release fall: in a straight line at 0, fast at first above 0, and fast at the end below 0. From -1 to 1, usually 0.5.
+       */
+      envelope2Curve?: Knob;
+      /**
+       * Where envelope 2 stays for as long as the note is held. 1 is the highest. From 0 to 1, usually 0.
+       */
+      envelope2Sustain?: Knob;
+      /**
+       * How it moves. The random shapes take another height with each turn, and `randomSmooth` glides there. Usually "sine".
+       */
+      lfo1Shape?: "sine" | "triangle" | "sawUp" | "sawDown" | "square" | "randomSteps" | "randomSmooth";
+      /**
+       * What sets the speed of the movement: `lfo1RateHz`, or `lfo1CycleTicks`, which follows the tempo. Usually "hertz".
+       */
+      lfo1Timing?: "hertz" | "tempo";
+      /**
+       * How often it moves up and down in a second. Below 1 it drifts, and from about 4 up it wobbles. It only counts if `lfo1Timing` is "hertz". From 0.01 to 50, usually 4.
+       */
+      lfo1RateHz?: Knob;
+      /**
+       * How long it takes to move up and down once, where 960 is a quarter note. It only counts if `lfo1Timing` is "tempo". From 30 to 61440, usually 960.
+       */
+      lfo1CycleTicks?: Knob;
+      /**
+       * Whether it starts again with every note, or runs through the whole song. Usually "note".
+       */
+      lfo1Start?: "note" | "song";
+      /**
+       * Where in its shape it starts, where 1 is a whole turn. From 0 to 1, usually 0.
+       */
+      lfo1Phase?: Knob;
+      /**
+       * How long after the start of a note it begins to move anything, which suits a vibrato. From 0 to 20, usually 0.
+       */
+      lfo1DelaySeconds?: Knob;
+      /**
+       * How long it then takes to move all the way. From 0 to 20, usually 0.
+       */
+      lfo1FadeSeconds?: Knob;
+      /**
+       * How it moves. The random shapes take another height with each turn, and `randomSmooth` glides there. Usually "sine".
+       */
+      lfo2Shape?: "sine" | "triangle" | "sawUp" | "sawDown" | "square" | "randomSteps" | "randomSmooth";
+      /**
+       * What sets the speed of the movement: `lfo2RateHz`, or `lfo2CycleTicks`, which follows the tempo. Usually "hertz".
+       */
+      lfo2Timing?: "hertz" | "tempo";
+      /**
+       * How often it moves up and down in a second. Below 1 it drifts, and from about 4 up it wobbles. It only counts if `lfo2Timing` is "hertz". From 0.01 to 50, usually 4.
+       */
+      lfo2RateHz?: Knob;
+      /**
+       * How long it takes to move up and down once, where 960 is a quarter note. It only counts if `lfo2Timing` is "tempo". From 30 to 61440, usually 960.
+       */
+      lfo2CycleTicks?: Knob;
+      /**
+       * Whether it starts again with every note, or runs through the whole song. Usually "note".
+       */
+      lfo2Start?: "note" | "song";
+      /**
+       * Where in its shape it starts, where 1 is a whole turn. From 0 to 1, usually 0.
+       */
+      lfo2Phase?: Knob;
+      /**
+       * How long after the start of a note it begins to move anything, which suits a vibrato. From 0 to 20, usually 0.
+       */
+      lfo2DelaySeconds?: Knob;
+      /**
+       * How long it then takes to move all the way. From 0 to 20, usually 0.
+       */
+      lfo2FadeSeconds?: Knob;
     };
     /**
      * Plays a plain sine wave, which has no overtones.
