@@ -112,6 +112,18 @@ fn add_drums(library: &mut Library) {
          is set, and other notes higher or lower.",
         instruments::Cowbell::new,
     );
+    library.add_instrument(
+        "tom",
+        "Plays toms, congas and other drums that are tuned. The drum plays the pitch of the note, \
+         which is 41 for a low tom and 50 for a high one.",
+        instruments::Tom::new,
+    );
+    library.add_instrument(
+        "shaker",
+        "Plays shakers, maracas and tambourines. Note 60 plays them as they are set, and other \
+         notes higher or lower.",
+        instruments::Shaker::new,
+    );
 }
 
 fn add_effects(library: &mut Library) {

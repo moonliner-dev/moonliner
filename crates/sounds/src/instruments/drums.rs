@@ -20,9 +20,11 @@ mod hit;
 mod kick;
 mod metal;
 mod rim;
+mod shaker;
 mod shimmer;
 mod sine;
 mod snare;
+mod tom;
 
 use click::{Click, ClickKnobs};
 use dive::Dive;
@@ -40,7 +42,9 @@ pub(crate) type Cymbal = Drum<cymbal::Cymbal>;
 pub(crate) type Hat = Drum<hat::Hat>;
 pub(crate) type Kick = Drum<kick::Kick>;
 pub(crate) type Rim = Drum<rim::Rim>;
+pub(crate) type Shaker = Drum<shaker::Shaker>;
 pub(crate) type Snare = Drum<snare::Snare>;
+pub(crate) type Tom = Drum<tom::Tom>;
 
 #[cfg(test)]
 mod tests {
@@ -57,7 +61,9 @@ mod tests {
             hat::Hat::NUMBER,
             kick::Kick::NUMBER,
             rim::Rim::NUMBER,
+            shaker::Shaker::NUMBER,
             snare::Snare::NUMBER,
+            tom::Tom::NUMBER,
         ];
         assert_eq!(BTreeSet::from(numbers).len(), numbers.len());
     }
