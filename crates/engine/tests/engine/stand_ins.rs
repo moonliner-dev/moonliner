@@ -3,7 +3,7 @@
 use std::f64::consts::TAU;
 
 use moonliner_engine::{
-    BLOCK, Block, Control, Effect, Frame, Instrument, Library, Note, SAMPLE_RATE, Sample, Settings,
+    BLOCK, Block, Control, Effect, Frame, Instrument, Library, Note, SAMPLE_RATE, Settings, Time,
     Voice, samples,
 };
 
@@ -14,7 +14,7 @@ pub fn library() -> Library {
     library.add_effect("test/volume", Volume::new);
     library.add_effect("test/echo", Echo::new);
     library.add_effect("test/look-ahead", LookAhead::new);
-    library.add_effect("test/only-sidechain", OnlySidechain::new);
+    library.add_effect("test/add-sidechain", AddSidechain::new);
     library
 }
 
@@ -34,11 +34,7 @@ struct WaveVoice {
 }
 
 impl Voice for WaveVoice {
-    fn end(&self) -> Sample {
-        self.note.end
-    }
-
-    fn process(&mut self, start: Sample, out: &mut [Frame]) {
+    fn process(&mut self, start: Time, out: &mut [Frame]) {
         for (frame, hertz) in out.iter_mut().zip(self.note.frequency.values(start)) {
             *frame = [libm::sin(TAU * self.turns) * self.note.velocity; 2];
             self.turns += hertz / f64::from(SAMPLE_RATE);
@@ -60,19 +56,19 @@ impl Click {
 }
 
 impl Instrument for Click {
+    fn end(&self, note: &Note) -> Time {
+        note.end + 1
+    }
+
     fn play(&self, note: Note) -> Box<dyn Voice> {
         Box::new(ClickVoice(if self.at_end { note.end } else { note.start }))
     }
 }
 
-struct ClickVoice(Sample);
+struct ClickVoice(Time);
 
 impl Voice for ClickVoice {
-    fn end(&self) -> Sample {
-        self.0 + 1
-    }
-
-    fn process(&mut self, start: Sample, out: &mut [Frame]) {
+    fn process(&mut self, start: Time, out: &mut [Frame]) {
         for (frame, now) in out.iter_mut().zip(start..) {
             if now == self.0 {
                 *frame = [1.0; 2];
@@ -88,19 +84,17 @@ struct Volume {
 
 impl Volume {
     fn new(settings: &mut Settings<'_>) -> Self {
-        let evenly = settings.choice("moves", &[("evenly", true), ("byRatio", false)]);
+        let evenly = settings.number("times", 1.0, 0.0..=10.0);
+        let by_ratio = settings.ratio("timesByRatio", 1.0, 0.1..=10.0);
+        let is_even = settings.choice("moves", &[("evenly", true), ("byRatio", false)]);
         Self {
-            times: if evenly {
-                settings.number("times", 1.0, 0.0..=10.0)
-            } else {
-                settings.ratio("times", 1.0, 0.1..=10.0)
-            },
+            times: if is_even { evenly } else { by_ratio },
         }
     }
 }
 
 impl Effect for Volume {
-    fn process(&mut self, start: Sample, audio: &mut Block, _: Option<&Block>) {
+    fn process(&mut self, start: Time, audio: &mut Block, _: Option<&Block>) {
         for (frame, times) in audio.iter_mut().zip(self.times.values(start)) {
             for sample in frame {
                 *sample *= times;
@@ -126,7 +120,7 @@ impl Echo {
 }
 
 impl Effect for Echo {
-    fn process(&mut self, _: Sample, audio: &mut Block, _: Option<&Block>) {
+    fn process(&mut self, _: Time, audio: &mut Block, _: Option<&Block>) {
         for frame in audio {
             let repeat = std::mem::replace(&mut self.held[self.oldest], *frame);
             self.oldest = (self.oldest + 1) % self.held.len();
@@ -136,8 +130,8 @@ impl Effect for Echo {
         }
     }
 
-    fn tail(&self) -> Sample {
-        Sample::try_from(self.held.len()).expect("the repeat is short")
+    fn tail(&self) -> Time {
+        Time::try_from(self.held.len()).expect("the repeat is short")
     }
 }
 
@@ -153,30 +147,35 @@ impl LookAhead {
 }
 
 impl Effect for LookAhead {
-    fn process(&mut self, _: Sample, audio: &mut Block, _: Option<&Block>) {
+    fn process(&mut self, _: Time, audio: &mut Block, _: Option<&Block>) {
         self.0.extend(audio.iter());
         for (frame, late) in audio.iter_mut().zip(self.0.drain(..BLOCK)) {
             *frame = late;
         }
     }
 
-    fn latency(&self) -> Sample {
-        Sample::try_from(Self::SAMPLES).expect("it is small")
+    fn latency(&self) -> Time {
+        Time::try_from(Self::SAMPLES).expect("it is small")
     }
 }
 
-/// Takes away its own sound, and gives what it listens to instead.
-struct OnlySidechain;
+/// Adds the sound that it listens to.
+struct AddSidechain;
 
-impl OnlySidechain {
+impl AddSidechain {
     fn new(settings: &mut Settings<'_>) -> Self {
-        settings.has_sidechain();
+        settings.sidechain();
         Self
     }
 }
 
-impl Effect for OnlySidechain {
-    fn process(&mut self, _: Sample, audio: &mut Block, sidechain: Option<&Block>) {
-        *audio = *sidechain.expect("the tests always give it a sidechain");
+impl Effect for AddSidechain {
+    fn process(&mut self, _: Time, audio: &mut Block, sidechain: Option<&Block>) {
+        let sidechain = sidechain.expect("the tests always give it a sidechain");
+        for (frame, heard) in audio.iter_mut().zip(sidechain) {
+            for (sample, heard) in frame.iter_mut().zip(heard) {
+                *sample += heard;
+            }
+        }
     }
 }

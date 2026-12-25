@@ -1,12 +1,16 @@
 //! Knobs as instruments and effects read them.
 
-use std::f64::consts::{LN_2, LN_10};
+use std::{
+    f64::consts::{LN_2, LN_10},
+    sync::Arc,
+};
 
 use moonliner_score::{Knob, Tick, Timeline};
 
-use crate::audio::{BLOCK, SAMPLE_RATE, Sample};
+use crate::audio::{BLOCK, SAMPLE_RATE, Time};
 
-/// A knob with a value for every sample.
+/// A knob with a value for every sample. It is cheap to clone, so every voice can have its
+/// own.
 #[derive(Clone, Debug)]
 pub struct Control(Movement);
 
@@ -15,7 +19,7 @@ enum Movement {
     Still(f64),
     Moving {
         /// Corners of a line, as samples and heights. The line is level on both sides.
-        corners: Vec<(f64, f64)>,
+        corners: Arc<[(f64, f64)]>,
         scale: Scale,
     },
 }
@@ -71,12 +75,21 @@ impl Control {
             *at = timeline.seconds(f64::from(origin) + *at) * f64::from(SAMPLE_RATE);
             *value = height(*value);
         }
-        Self(Movement::Moving { corners, scale })
+        Self(Movement::Moving {
+            corners: corners.into(),
+            scale,
+        })
     }
 
-    /// The values from a sample onwards, one for each frame of a block.
+    /// The value at one moment, such as the start of a note.
     #[must_use]
-    pub fn values(&self, start: Sample) -> [f64; BLOCK] {
+    pub fn at(&self, time: Time) -> f64 {
+        self.values(time)[0]
+    }
+
+    /// The values from a time onwards, one for each frame of a block.
+    #[must_use]
+    pub fn values(&self, start: Time) -> [f64; BLOCK] {
         let (corners, scale) = match &self.0 {
             Movement::Still(value) => return [*value; BLOCK],
             Movement::Moving { corners, scale } => (corners, scale),

@@ -239,8 +239,9 @@ export interface Channel {
    */
   gainDb?: Knob;
   /**
-   * The place between the speakers, from -1 to 1: -1 is left, 0 is the middle and 1 is
-   * right.
+   * The balance between the speakers, from -1 to 1: at -1 only the left one plays, at 0
+   * nothing changes, and at 1 only the right one plays. The side that is left gets up to 3
+   * decibels louder, so that a sound in the middle keeps its power as it moves.
    */
   pan?: Knob;
   /**
@@ -306,7 +307,8 @@ export interface AudioTrack {
   channel?: Channel;
 }
 /**
- * A piece of a recording, played as it was recorded.
+ * A piece of a recording, played as it was recorded. Where it cuts into the recording, it
+ * fades in just before its start and out just before its end, within 2 milliseconds.
  */
 export interface Clip {
   /**
@@ -324,9 +326,9 @@ export interface Clip {
    */
   recording: string;
   /**
-   * The seconds to skip at the start of the recording.
+   * How much to leave out at the start of the recording, from 0 to 3600 seconds.
    */
-  skip?: number;
+  skipSeconds?: number;
   /**
    * How much louder or softer the clip gets, in decibels from -96 to 24. The keys of a
    * curve count from the start of the clip.

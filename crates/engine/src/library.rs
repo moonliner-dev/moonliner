@@ -13,7 +13,7 @@ pub type Recording = Arc<[[f32; 2]]>;
 
 /// The recordings in a score, by id.
 ///
-/// The engine never opens files, because it also runs in browsers.
+/// The engine never opens files, so that it can also run where there are none.
 pub type Recordings = BTreeMap<String, Recording>;
 
 type Make<T> = Box<dyn Fn(&mut Settings<'_>) -> Box<T> + Send + Sync>;

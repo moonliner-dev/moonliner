@@ -1,12 +1,22 @@
 //! Renders a score to a WAV file: `cargo run --example render -- song.json song.wav`
 
-use std::{env, error::Error, fs};
+use std::{env, error::Error, fs, process::ExitCode};
 
 use hound::{SampleFormat, WavSpec, WavWriter};
 use moonliner_engine::{Recordings, Renderer, SAMPLE_RATE};
 use moonliner_score::ValidScore;
 
-fn main() -> Result<(), Box<dyn Error>> {
+fn main() -> ExitCode {
+    match render() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn render() -> Result<(), Box<dyn Error>> {
     let [_, score, wav] = env::args()
         .collect::<Vec<_>>()
         .try_into()

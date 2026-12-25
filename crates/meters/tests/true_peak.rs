@@ -1,5 +1,10 @@
 //! The true peak signals of EBU Tech 3341, with the tolerance it allows.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "these signals only have to be close"
+)]
+
 use std::f64::consts::{PI, TAU};
 
 use moonliner_meters::true_peak;

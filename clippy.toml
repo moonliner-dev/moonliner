@@ -1,1 +1,17 @@
 allow-unwrap-in-tests = true
+# See docs/decisions/0003-render-the-same-audio-everywhere.md.
+disallowed-methods = [
+  { path = "f64::sin", replacement = "libm::sin", reason = "it differs between computers" },
+  { path = "f64::cos", replacement = "libm::cos", reason = "it differs between computers" },
+  { path = "f64::tan", replacement = "libm::tan", reason = "it differs between computers" },
+  { path = "f64::tanh", replacement = "libm::tanh", reason = "it differs between computers" },
+  { path = "f64::atan2", replacement = "libm::atan2", reason = "it differs between computers" },
+  { path = "f64::exp", replacement = "libm::exp", reason = "it differs between computers" },
+  { path = "f64::exp2", replacement = "libm::exp2", reason = "it differs between computers" },
+  { path = "f64::ln", replacement = "libm::log", reason = "it differs between computers" },
+  { path = "f64::ln_1p", replacement = "libm::log1p", reason = "it differs between computers" },
+  { path = "f64::log2", replacement = "libm::log2", reason = "it differs between computers" },
+  { path = "f64::log10", replacement = "libm::log10", reason = "it differs between computers" },
+  { path = "f64::powf", replacement = "libm::pow", reason = "it differs between computers" },
+  { path = "f64::hypot", replacement = "libm::hypot", reason = "it differs between computers" },
+]

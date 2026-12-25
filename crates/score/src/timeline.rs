@@ -10,7 +10,8 @@ use crate::{
 
 /// Finds where any tick of a score falls, in seconds and in bars.
 ///
-/// Every answer is worked out from the last tempo key or time signature before the tick. Rounding errors therefore don't build up from note to note.
+/// Every answer is worked out from the last tempo key or time signature before the tick, so
+/// rounding errors don't build up from note to note.
 ///
 /// ```
 /// # let score = moonliner_score::ValidScore::from_json(

@@ -12,32 +12,32 @@ pub const BLOCK: usize = 64;
     clippy::cast_possible_wrap,
     reason = "it is small"
 )]
-pub(crate) const BLOCK_TIME: Sample = BLOCK as Sample;
+pub(crate) const BLOCK_TIME: Time = BLOCK as Time;
 
 /// One sample for the left speaker and one for the right, where 1 is full level.
 pub type Frame = [f64; 2];
 
 /// The piece of audio that the engine works on at a time.
 ///
-/// Blocks always start at a multiple of [`BLOCK`], so the size of a block can never change
-/// how a song sounds from one render to the next.
+/// Its size is the same in every render, so it can't make a song sound different. A block can
+/// start at any time, though, and even before the song.
 pub type Block = [Frame; BLOCK];
 
 /// A block in which nothing sounds.
 pub const SILENCE: Block = [[0.0; 2]; BLOCK];
 
 /// A point in time or a length, counted in samples. The song starts at 0.
-pub type Sample = i32;
+pub type Time = i32;
 
 /// A time in seconds as the closest whole number of samples.
 #[must_use]
-pub fn samples(seconds: f64) -> Sample {
+pub fn samples(seconds: f64) -> Time {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "every time in a song is far below the limit"
+        reason = "it is an hour at most, plus the time that sounds take to fade"
     )]
     {
-        libm::round(seconds * f64::from(SAMPLE_RATE)) as Sample
+        libm::round(seconds * f64::from(SAMPLE_RATE)) as Time
     }
 }
 
@@ -50,7 +50,7 @@ pub(crate) struct Delay {
 }
 
 impl Delay {
-    pub(crate) fn new(length: Sample) -> Self {
+    pub(crate) fn new(length: Time) -> Self {
         Self {
             held: vec![[0.0; 2]; usize::try_from(length).unwrap_or(0)],
             oldest: 0,

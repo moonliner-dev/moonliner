@@ -59,7 +59,7 @@ const song = {
           {
             name: "low-pass",
             settings: {
-              cutoff: {
+              cutoffHz: {
                 keys: [
                   { at: 0, value: 200, ease: [0.6, 0, 0.9, 0.5] },
                   { at: 7680, value: 9000 },
@@ -75,7 +75,7 @@ const song = {
   audioTracks: [
     {
       id: "weather",
-      clips: [{ at: 0, length: 7680, recording: "rain", skip: 1.5 }],
+      clips: [{ at: 0, length: 7680, recording: "rain", skipSeconds: 1.5 }],
       channel: { output: "hall" },
     },
   ],

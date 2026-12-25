@@ -13,7 +13,9 @@ an effect is renamed or moved.
 
 Wherever the format has a knob, it takes either a number or a curve. The curve sits right
 where the number would be, and has the same shape everywhere: the tempo, the volume of a
-track, the bend of a note, and every setting of an instrument or an effect.
+track, the bend of a note, and the settings of instruments and effects. Only what can't
+change once the sound has started stays fixed, such as the length of an echo that is held
+in memory.
 
 The engine turns every curve into a straight line from corner to corner, and works out the
 value for each sample.

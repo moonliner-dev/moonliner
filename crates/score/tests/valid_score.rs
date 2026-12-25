@@ -121,7 +121,7 @@ fn explains_wrong_names() {
         (
             "/tracks/1/id",
             json!("master"),
-            "tracks[1].id: is already used",
+            "tracks[1].id: is the name of the last stop in the mixer",
         ),
         (
             "/tracks/0/instrument/name",
@@ -178,9 +178,9 @@ fn explains_wrong_notes_and_clips() {
             "audioTracks[0].clips[1].at: can't be earlier than the clip before",
         ),
         (
-            "/audioTracks/0/clips/0/skip",
+            "/audioTracks/0/clips/0/skipSeconds",
             json!(-1),
-            "audioTracks[0].clips[0].skip: must be at least 0",
+            "audioTracks[0].clips[0].skipSeconds: is -1, but must be from 0 to 3600",
         ),
         (
             "/audioTracks/0/clips/0/length",
@@ -234,7 +234,7 @@ fn explains_wrong_channels() {
 #[test]
 fn explains_wrong_knobs() {
     let bend = "tracks[0].notes[2].bend.keys";
-    let cutoff = "tracks[1].channel.effects[0].settings.cutoff.keys";
+    let cutoff = "tracks[1].channel.effects[0].settings.cutoffHz.keys";
     assert_problems(&[
         (
             "/tempo",
@@ -267,7 +267,7 @@ fn explains_wrong_knobs() {
             &format!("{bend}: must have at least one key"),
         ),
         (
-            "/tracks/1/channel/effects/0/settings/cutoff/keys/0/ease/0",
+            "/tracks/1/channel/effects/0/settings/cutoffHz/keys/0/ease/0",
             json!(1.1),
             &format!("{cutoff}[0].ease: must have four numbers from 0 to 1"),
         ),
@@ -338,23 +338,28 @@ fn finds_sound_that_goes_around_in_a_loop() {
         (
             "/buses/0/channel",
             json!({ "output": "hall" }),
-            Some("hall"),
+            Some(("buses[0]", "hall to hall")),
         ),
         (
             "/buses/0/channel",
             json!({ "sends": [{ "to": "hall" }] }),
-            Some("hall"),
+            Some(("buses[0]", "hall to hall")),
         ),
-        ("/tracks/0/channel", gate("piano"), Some("piano")),
+        (
+            "/tracks/0/channel",
+            gate("piano"),
+            Some(("tracks[0]", "piano to piano")),
+        ),
         // The bass hears the piano already.
         (
             "/tracks/0/channel",
             gate("low-bass"),
-            Some("low-bass to piano"),
+            Some(("tracks[1]", "low-bass to piano to low-bass")),
         ),
     ];
     for (pointer, channel, ids) in cases {
-        let expected = ids.map(|ids| format!("buses: send sound around in a loop: {ids}"));
+        let expected =
+            ids.map(|(path, ids)| format!("{path}.channel: sends sound around in a loop: {ids}"));
         let problems = problems_after(pointer, channel);
         assert_eq!(problems, Vec::from_iter(expected), "at {pointer}");
     }
@@ -422,7 +427,7 @@ fn explains_text_that_is_not_a_score() {
         ),
         (
             SONG.replacen("\"value\": 9000", "\"valeu\": 9000", 1),
-            "tracks[1].channel.effects[0].settings.cutoff.keys[1].valeu: unknown field `valeu`",
+            "tracks[1].channel.effects[0].settings.cutoffHz.keys[1].valeu: unknown field `valeu`",
         ),
         (
             SONG.replacen("\"hold\"", "\"bouncy\"", 1),

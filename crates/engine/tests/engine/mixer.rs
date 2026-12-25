@@ -36,7 +36,7 @@ fn keeps_the_same_power_as_a_sound_moves() {
     assert_eq!(at(1.0)[0], 0.0);
     for pan in [-1.0, -0.5, 0.3, 1.0] {
         let [left, right] = at(pan);
-        assert_near(left.hypot(right), 2.0_f64.sqrt());
+        assert_near(libm::hypot(left, right), 2.0_f64.sqrt());
         assert!((right > left) == (pan > 0.0), "at {pan}");
     }
 }
@@ -45,7 +45,7 @@ fn keeps_the_same_power_as_a_sound_moves() {
 #[test]
 fn moves_a_knob_on_every_sample() {
     let level_at = |effect: &Value| {
-        // A click on every sample, one after the other.
+        // A recording that is at full level all the time.
         let recordings = Recordings::from([("one".to_owned(), vec![[1.0; 2]; 96_000].into())]);
         let mut song = song(&json!({
             "recordings": [{ "id": "one", "file": "one.wav" }],
@@ -61,14 +61,14 @@ fn moves_a_knob_on_every_sample() {
 
     let evenly = level_at(&json!({ "name": "test/volume", "settings": { "times": times } }));
     let by_ratio = level_at(&json!({
-        "name": "test/volume", "settings": { "times": times, "moves": "byRatio" }
+        "name": "test/volume", "settings": { "timesByRatio": times, "moves": "byRatio" }
     }));
     for i in (0..4 * QUARTER).step_by(7) {
         let moved = f64::from(u32::try_from(i.saturating_sub(QUARTER)).unwrap()) / 48_000.0;
         let moved = moved.min(1.0);
         let close = |actual: f64, expected: f64| (actual - expected).abs() < 1e-9;
         assert!(close(evenly[i][0], 1.0 + 3.0 * moved), "at {i}");
-        assert!(close(by_ratio[i][0], 4.0_f64.powf(moved)), "at {i}");
+        assert!(close(by_ratio[i][0], libm::pow(4.0, moved)), "at {i}");
     }
 }
 
@@ -96,23 +96,32 @@ fn lets_an_effect_ring_out_after_the_song() {
 #[test]
 fn hears_a_sidechain_before_its_volume() {
     let listener = json!({
-        "effects": [{ "name": "test/only-sidechain", "sidechain": "kick" }]
+        "effects": [{ "name": "test/add-sidechain", "sidechain": "kick" }]
     });
     let quiet = json!({ "gainDb": -96, "pan": -1 });
-    let audio = render(&tracks(&[tone("bass", &listener), click("kick", &quiet)]));
-    assert_near(audio[QUARTER][1], 1.0);
-    assert_eq!(audio[QUARTER - 1], [0.0; 2]);
+    let mut song = tracks(&[click("bass", &listener), click("kick", &quiet)]);
+    song["tracks"][0]["notes"] = json!([]);
+    assert_eq!(sounding(&render(&song)), [QUARTER]);
+    assert_near(render(&song)[QUARTER][1], 1.0);
 }
 
 /// Every way in which sound that is late can meet sound that isn't.
 #[test]
 fn keeps_everything_in_time_around_effects_that_look_ahead() {
     let late = json!({ "name": "test/look-ahead" });
-    let hear = |id| json!({ "name": "test/only-sidechain", "sidechain": id });
-    let step = json!({ "keys": [
-        { "at": 0, "value": 0, "ease": "hold" }, { "at": 960, "value": 1 }
+    let hear = |id| json!({ "name": "test/add-sidechain", "sidechain": id });
+    // Open for the time of the click, and closed for the rest of the song.
+    let open = json!({ "keys": [
+        { "at": 0, "value": 0, "ease": "hold" },
+        { "at": 960, "value": 1, "ease": "hold" },
+        { "at": 961, "value": 0 },
     ] });
-    let gate = json!({ "name": "test/volume", "settings": { "times": step } });
+    let gate = json!({ "name": "test/volume", "settings": { "times": open } });
+    let fader = json!({ "keys": [
+        { "at": 0, "value": -96, "ease": "hold" },
+        { "at": 960, "value": 0, "ease": "hold" },
+        { "at": 961, "value": -96 },
+    ] });
 
     let mut song = tracks(&[
         click("dry", &json!({})),
@@ -121,8 +130,8 @@ fn keeps_everything_in_time_around_effects_that_look_ahead() {
             "very-late",
             &json!({ "effects": [late, late, late], "output": "bus" }),
         ),
-        // The knob opens on the sample of the click.
         click("gated", &json!({ "effects": [late, gate] })),
+        click("faded", &json!({ "effects": [late], "gainDb": fader })),
         click("hears-late", &json!({ "effects": [hear("late")] })),
         click("late-hears-dry", &json!({ "effects": [late, hear("dry")] })),
         click("sent", &json!({ "sends": [{ "to": "bus" }] })),
@@ -135,6 +144,7 @@ fn keeps_everything_in_time_around_effects_that_look_ahead() {
         "late",
         "very-late",
         "gated",
+        "faded",
         "hears-late",
         "late-hears-dry",
         "sent",
@@ -145,8 +155,8 @@ fn keeps_everything_in_time_around_effects_that_look_ahead() {
         assert_eq!(sounding(&sources[id]), [QUARTER], "{id}");
     }
     assert_eq!(sounding(&mix), [QUARTER]);
-    // Six tracks, one more through the bus, and one that is sent there as well.
-    assert_near(peak(&mix), 8.0);
+    // Eight tracks, of which two also hear another one, and one is also sent to the bus.
+    assert_near(peak(&mix), 11.0);
 }
 
 #[test]
@@ -173,8 +183,7 @@ fn adds_up_to_exactly_the_mix() {
 #[test]
 fn changes_only_the_track_that_was_edited() {
     let bus = json!({ "output": "bus" });
-    let before = tracks(&[tone("a", &json!({})), tone("b", &bus), click("c", &bus)]);
-    let mut before = before;
+    let mut before = tracks(&[tone("a", &json!({})), tone("b", &bus), click("c", &bus)]);
     before["buses"] = json!([{ "id": "bus" }]);
 
     let mut after = before.clone();

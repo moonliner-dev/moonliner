@@ -30,7 +30,7 @@ pub(crate) const ID: &str = "^[a-z0-9]+(-[a-z0-9]+)*$";
 pub(crate) const NAME: &str = "^([a-z0-9]+(-[a-z0-9]+)*/)?[a-z0-9]+(-[a-z0-9]+)*$";
 
 /// The name of the last stop in the mixer, which no track or bus can use as its id.
-pub(crate) const MASTER: &str = "master";
+pub const MASTER: &str = "master";
 
 /// A whole song. Every time in it is a whole number of ticks, unless it says otherwise.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
@@ -194,7 +194,8 @@ pub struct AudioTrack {
     pub channel: Channel,
 }
 
-/// A piece of a recording, played as it was recorded.
+/// A piece of a recording, played as it was recorded. Where it cuts into the recording, it
+/// fades in just before its start and out just before its end, within 2 milliseconds.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Clip {
@@ -209,10 +210,10 @@ pub struct Clip {
     pub length: Tick,
     /// The id of the recording.
     pub recording: String,
-    /// The seconds to skip at the start of the recording.
+    /// How much to leave out at the start of the recording, from 0 to 3600 seconds.
     #[serde(default)]
-    #[schemars(range(min = 0))]
-    pub skip: f64,
+    #[schemars(range(min = 0, max = MAX_SECONDS))]
+    pub skip_seconds: f64,
     /// How much louder or softer the clip gets, in decibels from -96 to 24. The keys of a
     /// curve count from the start of the clip.
     #[serde(default)]
@@ -262,8 +263,9 @@ pub struct Channel {
     /// The volume, in decibels from -96 to 24. 0 leaves it unchanged.
     #[schemars(extend("minimum" = GAIN_DB.start(), "maximum" = GAIN_DB.end()))]
     pub gain_db: Knob,
-    /// The place between the speakers, from -1 to 1: -1 is left, 0 is the middle and 1 is
-    /// right.
+    /// The balance between the speakers, from -1 to 1: at -1 only the left one plays, at 0
+    /// nothing changes, and at 1 only the right one plays. The side that is left gets up to 3
+    /// decibels louder, so that a sound in the middle keeps its power as it moves.
     #[schemars(extend("minimum" = PAN.start(), "maximum" = PAN.end()))]
     pub pan: Knob,
     /// Buses that get a copy of the sound, such as one with a reverb.

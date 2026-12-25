@@ -13,7 +13,8 @@ use crate::control::Control;
 /// nothing asks for, the score can't be rendered, and the error lists every such mistake.
 /// What is returned here is then the usual value.
 ///
-/// Names are written in camel case, with the unit at the end if there is one.
+/// Always ask for the same settings with the same ranges, whatever their values are. Names are
+/// written in camel case, with the unit at the end if there is one, such as `cutoffHz`.
 pub struct Settings<'a> {
     given: &'a BTreeMap<String, Setting>,
     timeline: &'a Timeline,
@@ -56,12 +57,22 @@ impl<'a> Settings<'a> {
 
     /// A number above 0 that moves by the same ratio in the same time. This suits a
     /// frequency, which the ear hears in octaves.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the range has anything in it that isn't above 0.
     pub fn ratio(&mut self, name: &'static str, usual: f64, range: RangeInclusive<f64>) -> Control {
+        assert!(
+            *range.start() > 0.0,
+            "{name} moves by ratio, so it can't be 0"
+        );
         let knob = self.knob(name, usual, &range);
         Control::ratio(&knob, 0, self.timeline)
     }
 
-    /// A number that has to stay the same for the whole song.
+    /// A number that has to stay the same for the whole song. This is only for what can't
+    /// change once the sound has started, such as the length of an echo that is held in
+    /// memory.
     pub fn fixed(&mut self, name: &'static str, usual: f64, range: RangeInclusive<f64>) -> f64 {
         match self.knob(name, usual, &range) {
             Knob::Fixed(value) => value,
@@ -87,14 +98,14 @@ impl<'a> Settings<'a> {
         });
         if chosen.is_none() {
             let names: Vec<_> = options.iter().map(|(option, _)| *option).collect();
-            self.wrong(name, &format!("must be one of {}", names.join(", ")));
+            self.wrong(name, &format!("must be one of these: {}", list(&names)));
         }
         chosen.unwrap_or(&options[0]).1
     }
 
-    /// Whether the effect gets another sound to listen to. An effect that never asks can't
-    /// be given one.
-    pub fn has_sidechain(&mut self) -> bool {
+    /// Says that the effect can listen to another sound, and returns whether the score gives
+    /// it one.
+    pub fn sidechain(&mut self) -> bool {
         self.uses_sidechain = true;
         self.has_sidechain
     }
@@ -137,13 +148,10 @@ impl<'a> Settings<'a> {
 
     /// Everything that is wrong, once the instrument or effect has read all it needs.
     pub(crate) fn finish(mut self) -> Vec<Problem> {
-        let names = match &self.asked[..] {
-            [] => "there are none".to_owned(),
-            asked => format!("there are only {}", asked.join(", ")),
-        };
+        let names = list(&self.asked);
         for name in self.given.keys() {
             if !self.asked.contains(&name.as_str()) {
-                self.wrong(name, &format!("isn't a setting here, {names}"));
+                self.wrong(name, &format!("isn't one of the settings: {names}"));
             }
         }
         if self.has_sidechain && !self.uses_sidechain {
@@ -153,5 +161,14 @@ impl<'a> Settings<'a> {
             });
         }
         self.problems
+    }
+}
+
+/// Some names for a message.
+pub(crate) fn list(names: &[&str]) -> String {
+    if names.is_empty() {
+        "there are none".to_owned()
+    } else {
+        names.join(", ")
     }
 }

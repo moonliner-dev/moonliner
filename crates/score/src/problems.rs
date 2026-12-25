@@ -14,7 +14,7 @@ use crate::{
         BEND, BPM, Channel, Clip, Effect, GAIN_DB, ID, MASTER, MAX_SECONDS, METER_BEATS,
         METER_UNITS, Meter, NAME, Note, PAN, PITCH, Score, Tick, VELOCITY,
     },
-    routing::{mixing_order, sources},
+    routing::{Source, mixing_order},
     timeline::duration,
 };
 
@@ -81,10 +81,11 @@ impl Score {
         let mut checker = Checker::new(self);
         checker.time(self);
         checker.names(self);
+        checker.routing(self);
         checker.tracks(self);
         checker.audio_tracks(self);
-        for (i, bus) in self.buses.iter().enumerate() {
-            checker.channel(&bus.channel, &format!("buses[{i}].channel"));
+        for source in Source::all(self) {
+            checker.channel(source.channel(self), &format!("{}.channel", source.path()));
         }
         checker.effects(&self.master.effects, "master");
         checker.song_knob(&self.master.gain_db, &GAIN_DB, "master.gainDb");
@@ -113,7 +114,7 @@ impl<'a> Checker<'a> {
                 Tick::MAX
             },
             recordings: score.recordings.iter().map(|r| r.id.as_str()).collect(),
-            sources: sources(score).map(|(_, id)| id).collect(),
+            sources: Source::all(score).map(|source| source.id(score)).collect(),
             buses: score.buses.iter().map(|bus| bus.id.as_str()).collect(),
         }
     }
@@ -256,21 +257,30 @@ impl<'a> Checker<'a> {
         }
 
         // Tracks and buses share one set of ids, because both can be listened to.
-        let mut seen = HashSet::from([MASTER]);
-        for (i, track) in score.tracks.iter().enumerate() {
-            self.id(&track.id, &mut seen, || format!("tracks[{i}].id"));
+        let mut seen = HashSet::new();
+        for source in Source::all(score) {
+            let (id, path) = (source.id(score), || format!("{}.id", source.path()));
+            self.id(id, &mut seen, path);
+            self.require(
+                id != MASTER,
+                path,
+                "is the name of the last stop in the mixer",
+            );
         }
-        for (i, track) in score.audio_tracks.iter().enumerate() {
-            self.id(&track.id, &mut seen, || format!("audioTracks[{i}].id"));
-        }
-        for (i, bus) in score.buses.iter().enumerate() {
-            self.id(&bus.id, &mut seen, || format!("buses[{i}].id"));
-        }
-        if let Err(ids) = mixing_order(score) {
+    }
+
+    fn routing(&mut self, score: &Score) {
+        if let Err(sources) = mixing_order(score) {
+            let first = sources[0];
+            let ids: Vec<_> = sources.iter().map(|source| source.id(score)).collect();
             self.require(
                 false,
-                || "buses".to_owned(),
-                &format!("send sound around in a loop: {}", ids.join(" to ")),
+                || format!("{}.channel", first.path()),
+                &format!(
+                    "sends sound around in a loop: {} to {}",
+                    ids.join(" to "),
+                    ids[0]
+                ),
             );
         }
     }
@@ -303,7 +313,6 @@ impl<'a> Checker<'a> {
                     "must start later than the note before, or start with it at a higher pitch",
                 );
             }
-            self.channel(&track.channel, &format!("{path}.channel"));
         }
     }
 
@@ -332,7 +341,6 @@ impl<'a> Checker<'a> {
                     "can't be earlier than the clip before",
                 );
             }
-            self.channel(&track.channel, &format!("{path}.channel"));
         }
     }
 
@@ -343,11 +351,9 @@ impl<'a> Checker<'a> {
             || format!("{}.recording", path()),
             "must be the id of a recording",
         );
-        self.require(
-            clip.skip >= 0.0 && clip.skip.is_finite(),
-            || format!("{}.skip", path()),
-            "must be at least 0",
-        );
+        self.in_range(clip.skip_seconds, &(0.0..=MAX_SECONDS), || {
+            format!("{}.skipSeconds", path())
+        });
         self.knob(&clip.gain_db, &GAIN_DB, clip.length, || {
             format!("{}.gainDb", path())
         });

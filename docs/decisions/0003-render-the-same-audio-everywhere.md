@@ -12,8 +12,8 @@ from noise, and tests couldn't compare audio at all.
 
 One version of the engine gives exactly the same samples for the same score on every
 64-bit computer. Maths functions such as sine come from the `libm` crate, never from the
-operating system. The engine works in 64-bit numbers, and gives audio as 32-bit numbers
-at 48 kHz, which is what video uses.
+operating system, and the linter refuses the others. The engine works with 64-bit numbers
+at 48 kHz, which is what video uses. Whoever writes the audio to a file rounds them.
 
 ## Consequences
 

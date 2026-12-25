@@ -31,6 +31,8 @@ fn lists_everything_that_does_not_fit() {
             click("b", &json!({ "effects": [
                 { "name": "test/volume", "sidechain": "a" },
                 { "name": "test/echo", "settings": { "seconds": curve(2) } },
+                // Making an echo this long would take more memory than there is.
+                { "name": "test/echo", "settings": { "seconds": 1e9 } },
                 { "name": "test/look-ahead", "settings": { "size": 1 } },
                 { "name": "reverb" },
             ] })),
@@ -39,23 +41,24 @@ fn lists_everything_that_does_not_fit() {
     }));
     song["tracks"][0]["instrument"] = json!({ "name": "test/organ" });
 
-    let has = "isn't in the library, which has";
-    let effects = "test/echo, test/look-ahead, test/only-sidechain, test/volume";
+    let unknown = "isn't one of those in the library:";
+    let effects = "test/add-sidechain, test/echo, test/look-ahead, test/volume";
     let (a, b) = ("tracks[0].channel.effects", "tracks[1].channel.effects");
     let expected = [
         "recordings[0]: isn't loaded".to_owned(),
-        format!("tracks[0].instrument.name: {has} test/click, test/wave"),
+        format!("tracks[0].instrument.name: {unknown} test/click, test/wave"),
         format!("{a}[0].settings.times: is 11, but must be from 0 to 10"),
         format!("{a}[1].settings.times.keys[1].value: is -1, but must be from 0 to 10"),
         format!("{a}[2].settings.times: must be a number or a curve"),
-        format!("{a}[3].settings.moves: must be one of evenly, byRatio"),
-        format!("{a}[4].settings.moves: must be one of evenly, byRatio"),
-        format!("{a}[5].settings.tims: isn't a setting here, there are only moves, times"),
+        format!("{a}[3].settings.moves: must be one of these: evenly, byRatio"),
+        format!("{a}[4].settings.moves: must be one of these: evenly, byRatio"),
+        format!("{a}[5].settings.tims: isn't one of the settings: times, timesByRatio, moves"),
         format!("{b}[0].sidechain: has no use here, because this effect only hears its own sound"),
         format!("{b}[1].settings.seconds: can't change during a song"),
-        format!("{b}[2].settings.size: isn't a setting here, there are none"),
-        format!("{b}[3].name: {has} {effects}"),
-        format!("master.effects[0].name: {has} {effects}"),
+        format!("{b}[2].settings.seconds: is 1000000000, but must be from 0.01 to 2"),
+        format!("{b}[3].settings.size: isn't one of the settings: there are none"),
+        format!("{b}[4].name: {unknown} {effects}"),
+        format!("master.effects[0].name: {unknown} {effects}"),
     ];
     assert_eq!(problems(&song), expected);
 }

@@ -11,7 +11,7 @@
 //!
 //! ```
 //! use moonliner_engine::{
-//!     Frame, Instrument, Library, Note, Recordings, Renderer, SAMPLE_RATE, Sample, Voice,
+//!     Frame, Instrument, Library, Note, Recordings, Renderer, SAMPLE_RATE, Time, Voice,
 //! };
 //! use moonliner_score::ValidScore;
 //!
@@ -31,11 +31,7 @@
 //! }
 //!
 //! impl Voice for SquareVoice {
-//!     fn end(&self) -> Sample {
-//!         self.note.end
-//!     }
-//!
-//!     fn process(&mut self, start: Sample, out: &mut [Frame]) {
+//!     fn process(&mut self, start: Time, out: &mut [Frame]) {
 //!         for (frame, hertz) in out.iter_mut().zip(self.note.frequency.values(start)) {
 //!             let wave = if self.turns.fract() < 0.5 { 0.2 } else { -0.2 };
 //!             *frame = [wave * self.note.velocity; 2];
@@ -68,6 +64,7 @@
 //! ```
 
 mod audio;
+mod builder;
 mod clip;
 mod control;
 mod library;
@@ -76,7 +73,7 @@ mod settings;
 mod sound;
 mod strip;
 
-pub use audio::{BLOCK, Block, Frame, SAMPLE_RATE, SILENCE, Sample, samples};
+pub use audio::{BLOCK, Block, Frame, SAMPLE_RATE, SILENCE, Time, samples};
 pub use control::Control;
 pub use library::{Library, Recording, Recordings};
 pub use renderer::Renderer;

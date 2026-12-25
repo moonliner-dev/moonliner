@@ -30,8 +30,8 @@ mod valid;
 
 pub use knob::{Curve, Ease, Key, Knob, Setting};
 pub use model::{
-    AudioTrack, Bus, Channel, Clip, Effect, Instrument, Marker, Master, Meter, Note, Recording,
-    Score, Section, Send, Tick, Track,
+    AudioTrack, Bus, Channel, Clip, Effect, Instrument, MASTER, Marker, Master, Meter, Note,
+    Recording, Score, Section, Send, Tick, Track,
 };
 pub use problems::{Problem, Problems};
 pub use routing::Source;

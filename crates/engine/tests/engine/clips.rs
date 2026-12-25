@@ -29,15 +29,27 @@ fn plays_a_whole_recording_as_it_is() {
 
 #[test]
 fn cuts_a_piece_out_without_a_click() {
-    let clip = json!({ "at": 960, "length": 960, "recording": "ramp", "skip": 0.25 });
+    let clip = json!({ "at": 960, "length": 960, "recording": "ramp", "skipSeconds": 0.25 });
     let audio = play(&json!([clip]));
-    assert_eq!(audio[QUARTER + 12_000], [24_001.0, 1.0]);
-    assert_eq!(audio[2 * QUARTER], [0.0; 2]);
-    // It fades over 2 ms on both sides, and is at half level in the middle of that.
-    assert_eq!(audio[QUARTER][1], 0.0);
-    assert_near(audio[QUARTER + 48][1], 0.5);
-    assert_near(audio[QUARTER + 96][1], 1.0);
+    // It fades over 2 ms just before each cut, and is at half level in the middle of that.
+    assert_eq!(audio[QUARTER - 97], [0.0; 2]);
+    assert_near(audio[QUARTER - 48][1], 0.5);
+    assert_eq!(audio[QUARTER], [12_001.0, 1.0]);
+    assert_eq!(audio[2 * QUARTER - 96], [35_905.0, 1.0]);
     assert_near(audio[2 * QUARTER - 48][1], 0.5);
+    assert_eq!(audio[2 * QUARTER], [0.0; 2]);
+}
+
+#[test]
+fn sounds_whole_when_it_is_cut_in_two() {
+    let whole = json!([{ "at": 960, "length": 1920, "recording": "ramp" }]);
+    let halves = json!([
+        { "at": 960, "length": 960, "recording": "ramp" },
+        { "at": 1920, "length": 960, "recording": "ramp", "skipSeconds": 0.5 },
+    ]);
+    for (whole, halves) in play(&whole).iter().zip(play(&halves)) {
+        assert_near(halves[0], whole[0]);
+    }
 }
 
 #[test]
@@ -49,6 +61,6 @@ fn plays_clips_over_each_other() {
 
 #[test]
 fn is_silent_after_the_recording() {
-    let clip = json!({ "at": 0, "length": 960, "recording": "ramp", "skip": 2 });
+    let clip = json!({ "at": 0, "length": 960, "recording": "ramp", "skipSeconds": 2 });
     assert!(sounding(&play(&json!([clip]))).is_empty());
 }

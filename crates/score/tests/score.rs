@@ -100,6 +100,6 @@ fn describes_every_limit() {
             }
         }
     }
-    // Eleven fields have two limits, and the length of a song, a note and a clip has one.
-    assert_eq!(limits, 11 * 2 + 3);
+    // Twelve fields have two limits, and the length of a song, a note and a clip has one.
+    assert_eq!(limits, 12 * 2 + 3);
 }
