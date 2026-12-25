@@ -33,7 +33,7 @@ async function moonliner(...args: string[]) {
 function write(name: string, track: string, more = "") {
   return Bun.write(
     join(folder, name),
-    `import { layout, melody, multisample, song, synth, track } from "@moonliner/core";
+    `import { layout, melody, multisample, song, synth, track } from "moonliner";
 
 export default song({
   title: "Test",

@@ -18,10 +18,12 @@ This project is at the very start. So far it has five parts:
 
 Until version 1.0, anything can change from one release to the next.
 
-## What a song looks like
+## Your first song
+
+You need [Node](https://nodejs.org) 22.18 or later. Save this as `song.ts` in an empty folder:
 
 ```ts
-import { at, chords, curve, layout, melody, song, synth, track } from "@moonliner/core";
+import { at, chords, curve, layout, melody, song, synth, track } from "moonliner";
 
 const form = layout({ question: 2, answer: 2 }); // in bars
 
@@ -41,7 +43,27 @@ export default song({
 });
 ```
 
-See [`packages/core`](packages/core) for all of it.
+Then run these there, or the same with pnpm or Bun:
+
+```bash
+npm install moonliner
+npm pkg set type=module
+npx moonliner render song.ts
+```
+
+This writes `song.wav`, and prints what the song sounds like. `npx moonliner check song.ts` finds the
+mistakes in a song, and `npx moonliner sounds` lists all instruments and effects. See
+[`packages/core`](packages/core) for all that a song can have.
+
+### From a clone
+
+Moonliner isn't on npm yet. Until then, follow [CONTRIBUTING.md](CONTRIBUTING.md) to set everything up,
+save the song in [`packages/cli`](packages/cli), and run:
+
+```bash
+bun run build
+bun run moonliner render packages/cli/song.ts
+```
 
 ## What a score looks like
 
@@ -74,18 +96,7 @@ See [`packages/core`](packages/core) for all of it.
 Times are counted in ticks, with 960 in a quarter note. Every knob takes either a number
 or a curve, such as the bend of the note above.
 
-## How to hear it
-
-Save either of the two as `song.ts` or `song.json` in [`packages/cli`](packages/cli), follow
-[CONTRIBUTING.md](CONTRIBUTING.md) once to set everything up, and run:
-
-```bash
-bun run build
-bun run moonliner render packages/cli/song.ts
-```
-
-This writes `song.wav`, and prints the report. `moonliner check` finds mistakes, and `moonliner sounds`
-lists all instruments and effects.
+`moonliner render` takes such a file as well, if its name ends with `.json`.
 
 ## Where things are
 

@@ -1,6 +1,25 @@
 # moonliner
 
-Hear a song that is written as code, and read what it sounds like.
+Write a song as code, hear it, and read what it sounds like.
+
+```bash
+npm install moonliner
+```
+
+A song imports everything from here, and [`packages/core`](../core) shows all that there is:
+
+```ts
+import { layout, melody, song, synth, track } from "moonliner";
+
+export default song({
+  title: "Four notes",
+  tempo: 120,
+  layout: layout({ all: 1 }), // in bars
+  tracks: [track("lead", synth({ aTable: "square" }), melody("C5:4 Eb5 G5 C6"))],
+});
+```
+
+Then use the command, with `npx` in front:
 
 ```bash
 moonliner check song.ts       # Finds the mistakes in a song without rendering it

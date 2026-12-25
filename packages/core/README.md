@@ -2,6 +2,9 @@
 
 Write a song in TypeScript. The result is a score, which is plain data that the engine plays.
 
+A song imports all of this from [`moonliner`](../cli), which also finds its mistakes and renders it. If
+you only need scores, `@moonliner/core` has the same.
+
 ```ts
 import {
   bus,
@@ -21,7 +24,7 @@ import {
   steps,
   synth,
   track,
-} from "@moonliner/core";
+} from "moonliner";
 
 const form = layout({ intro: 4, drop: 8, outro: 4 }); // in bars
 
@@ -61,7 +64,9 @@ export default song({
 });
 ```
 
-Node (22.18 or later) and Bun run the file as it is. To save the score, run this next to it:
+`npx moonliner check song.ts` finds mistakes, such as a value that is out of its range, and `npx moonliner
+render song.ts` writes a WAV file. Node (22.18 or later) and Bun run the file as it is, too. To save the
+score, run this next to it:
 
 ```bash
 node -e "import('./song.ts').then((file) => console.log(JSON.stringify(file.default)))" > song.json

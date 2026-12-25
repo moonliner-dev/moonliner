@@ -1,6 +1,6 @@
 {
   "name": "moonliner",
-  "description": "Hear a song that is written as code",
+  "description": "Write a song as code, and hear it",
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
@@ -10,6 +10,7 @@
     "directory": "packages/cli"
   },
   "type": "module",
+  "exports": "./dist/index.js",
   "bin": "./dist/main.js",
   "sideEffects": [
     "./dist/main.js"
