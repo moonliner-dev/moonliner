@@ -2,15 +2,11 @@
 
 use std::array::from_fn;
 
-use moonliner_engine::{Block, Frame, SAMPLE_RATE, Time, Voice};
+use moonliner_engine::{Block, Frame, SAMPLE_RATE, SILENCE, Time, Voice};
 
-use super::{
-    low_pass::LowPass,
-    player::Player,
-    speed::{self, Speed},
-};
+use super::{layer::Layer, low_pass::LowPass, speed::Speed, touch::Touch};
 use crate::{
-    controls::{Envelope, Phrase, VelocityToLevel},
+    controls::{Envelope, Phrase},
     dsp::Blocks,
 };
 
@@ -28,15 +24,13 @@ pub(super) struct SamplerVoice {
 /// All that makes the sound of a voice.
 pub(super) struct SamplerSound {
     pub(super) phrase: Phrase,
-    pub(super) player: Player,
-    /// The pitch in hertz that is heard in the recording.
-    pub(super) root: f64,
+    pub(super) layers: Vec<Layer>,
     pub(super) speed: Speed,
     pub(super) low_pass: LowPass,
-    /// How the sound comes and goes, and when it starts to fade.
-    pub(super) envelope: Envelope,
-    pub(super) let_go: Time,
-    pub(super) velocity: VelocityToLevel,
+    /// How the sound comes and goes, and when it starts to fade. Without this, the recordings do
+    /// so by themselves.
+    pub(super) envelope: Option<(Envelope, Time)>,
+    pub(super) touch: Touch,
     /// When the sound starts and stops, if that is in the middle of the recording.
     pub(super) rises_from: Option<Time>,
     pub(super) falls_until: Option<Time>,
@@ -62,17 +56,22 @@ impl SamplerSound {
     fn block(&mut self, start: Time) -> Block {
         let mut played = self.phrase.play(start);
         self.speed.tune(start, &mut played.hertz);
-        let root = self.root;
-        let mut block = played
-            .hertz
-            .map(|hertz| self.player.next(speed::of(hertz, root)));
+        let velocities = self.touch.velocities(start, played.velocities);
+        let mut block = SILENCE;
+        for layer in &mut self.layers {
+            layer.add_to(&mut block, &played.hertz, &velocities);
+        }
         self.low_pass.process(start, &mut block);
 
-        let levels = self.velocity.levels(start, &played.velocities);
-        let envelope = self.envelope.values(start, self.let_go);
+        let mut gains = self.touch.levels(start, &velocities);
+        if let Some((envelope, let_go)) = &mut self.envelope {
+            for (gain, level) in gains.iter_mut().zip(envelope.values(start, *let_go)) {
+                *gain *= level;
+            }
+        }
         let mut now = start;
         from_fn(|i| {
-            let gain = levels[i] * envelope[i] * played.fades[i] * self.edge(now);
+            let gain = gains[i] * played.fades[i] * self.edge(now);
             now += 1;
             block[i].map(|sample| sample * gain)
         })

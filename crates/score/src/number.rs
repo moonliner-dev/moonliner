@@ -10,7 +10,11 @@ use serde::{
 
 /// Reads a whole number, which can also be written as `960.0`. Python does so after a division, and
 /// to JSON Schema it is an integer as well.
-pub(crate) fn whole_number<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
+///
+/// # Errors
+///
+/// Returns an error for anything else, such as 0.5 or a text.
+pub fn whole_number<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
     struct WholeNumber;
 
     impl Visitor<'_> for WholeNumber {
@@ -41,12 +45,20 @@ pub(crate) fn whole_number<'de, D: Deserializer<'de>>(deserializer: D) -> Result
 }
 
 /// Reads any number.
-pub(crate) fn number<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
+///
+/// # Errors
+///
+/// Returns an error for anything else, such as a text.
+pub fn number<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
     deserializer.deserialize_f64(NumberVisitor("a number"))
 }
 
 /// Reads the pitch of a note.
-pub(crate) fn pitch<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
+///
+/// # Errors
+///
+/// Returns an error for anything but a number, such as the name of a note.
+pub fn pitch<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
     deserializer.deserialize_f64(NumberVisitor("a MIDI note number such as 60"))
 }
 

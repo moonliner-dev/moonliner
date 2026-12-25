@@ -98,6 +98,8 @@ dependencies = [
  "libm",
  "moonliner-engine",
  "moonliner-score",
+ "schemars",
+ "serde",
  "serde_json",
 ]
 

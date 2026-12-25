@@ -192,6 +192,28 @@ impl Phrase {
         self.cut.map_or(over, |cut| over.min(cut + samples(CUT)))
     }
 
+    /// The last note alone, for what is heard when it is let go.
+    pub(crate) fn last(&self) -> Self {
+        let mut last = self.clone();
+        last.notes.drain(..self.notes.len() - 1);
+        last.slide = 0.0;
+        last
+    }
+
+    /// The note that the voice starts with.
+    pub(crate) fn first_note(&self) -> &Note {
+        &self.notes[0].1
+    }
+
+    /// The softest and the hardest velocity of the notes.
+    pub(crate) fn velocities(&self) -> [f64; 2] {
+        let velocities = self.notes.iter().map(|(_, note)| note.velocity);
+        [
+            velocities.clone().fold(1.0, f64::min),
+            velocities.fold(0.0, f64::max),
+        ]
+    }
+
     /// Whether the pitch stays where it is.
     pub(crate) fn is_still(&self) -> bool {
         let range = self.notes[0].1.frequency.range();

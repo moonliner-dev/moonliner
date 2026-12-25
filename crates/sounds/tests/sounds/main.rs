@@ -14,6 +14,7 @@ mod filter;
 mod knobs;
 mod limiter;
 mod measure;
+mod multisample;
 mod phaser;
 mod reverb;
 mod same_audio;

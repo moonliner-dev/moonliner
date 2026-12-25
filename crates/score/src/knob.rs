@@ -14,7 +14,7 @@ use serde::{
 use crate::{
     model::Tick,
     number::{Number, number, whole_number},
-    object::objects,
+    objects,
 };
 
 /// Straight pieces that stand in for one bezier curve. The difference is far too small to

@@ -1,26 +1,35 @@
 //! Playing a recording as an instrument.
 
+mod layer;
 mod low_pass;
+mod multisample;
 mod player;
 mod repeat;
 mod resampler;
 mod speed;
+mod stops;
+mod touch;
 mod voice;
 
 use moonliner_engine::{Control, Instrument, Note, Recording, Settings, Time, Voice, samples};
 
-use crate::{
-    controls::{Envelope, Phrase, Phrasing, UsualEnvelope, VelocityToLevel},
-    dsp::hertz,
-};
+use crate::controls::{Envelope, Phrase, Phrasing, UsualEnvelope};
+use layer::{Layer, Share};
 use low_pass::LowPass;
 use player::Player;
 use repeat::{Repeat, Way};
 use speed::Speed;
+use touch::Touch;
 use voice::{SamplerSound, SamplerVoice};
+
+pub use multisample::{Loop, Multisample, MultisampleError, Trigger, Zone};
+pub use stops::Stops;
 
 /// The longest recording that a score can use, in seconds.
 const LONGEST: f64 = 3600.0;
+
+/// How long the end of a loop usually takes to turn into its start, in seconds.
+const LOOP_CROSSFADE: f64 = 0.05;
 
 /// Plays one recording at the pitch of every note.
 pub(crate) struct Sampler {
@@ -38,7 +47,7 @@ pub(crate) struct Sampler {
     stops_with_note: bool,
     phrasing: Phrasing,
     envelope: Envelope,
-    velocity: VelocityToLevel,
+    touch: Touch,
     low_pass: LowPass,
 }
 
@@ -86,13 +95,7 @@ impl Sampler {
         if is_reversed {
             recording = recording.iter().rev().copied().collect();
         }
-        let stops_with_note = settings.choice(
-            "stops",
-            "What ends the sound. `byItself` plays the recording to its end, however short the \
-             note is, which suits drums. `withNote` lets it fade when the note ends, which suits \
-             chords and melodies. A loop always stops with the note.",
-            &[("byItself", false), ("withNote", true)],
-        );
+        let stops = Stops::new(settings, Stops::ByItself);
         let loop_way = settings.choice(
             "loop",
             "Whether a part of the recording repeats for as long as the note is held, so that a \
@@ -133,13 +136,13 @@ impl Sampler {
                 "How long the end of a `forward` loop takes to turn into its start, which hides \
                  the place where it repeats. It can't be longer than the loop, or than what comes \
                  before the loop in the recording.",
-                0.05,
+                LOOP_CROSSFADE,
                 0.0..=10.0,
             ),
-            stops_with_note: stops_with_note || loop_way.is_some(),
+            stops_with_note: stops == Stops::WithNote || loop_way.is_some(),
             phrasing: Phrasing::new(settings, 0),
             envelope: Envelope::new(settings, "", "the sound", &UsualEnvelope::default(), 0.0),
-            velocity: VelocityToLevel::new(settings, 1.0),
+            touch: Touch::new(settings, 1.0),
             low_pass: LowPass::new(settings),
         }
     }
@@ -222,13 +225,11 @@ impl Instrument for Sampler {
             let player = Player::new(self.recording.clone(), self.repeat(start), place);
             let sound = SamplerSound {
                 phrase,
-                player,
-                root: hertz(self.root.at(start)),
+                layers: vec![Layer::new(player, self.root.at(start), 1.0, Share::WHOLE)],
                 speed: self.speed.clone(),
                 low_pass: self.low_pass.clone(),
-                envelope: self.envelope.clone(),
-                let_go: ending.let_go,
-                velocity: self.velocity.clone(),
+                envelope: Some((self.envelope.clone(), ending.let_go)),
+                touch: self.touch.clone(),
                 rises_from: (place > 0).then_some(start),
                 falls_until: ending.is_sudden.then_some(ending.at),
             };

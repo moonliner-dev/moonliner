@@ -36,6 +36,12 @@ pub use model::{
     AudioTrack, Bus, Channel, Clip, Effect, Instrument, MASTER, Marker, Master, Meter, Note,
     Recording, Score, Section, Send, Tick, Track,
 };
+/// How the fields of a format are read, with errors for people who don't write Rust. Use them with
+/// `#[serde(deserialize_with = "…")]`, and [`objects`] for the types that have the fields.
+pub mod read {
+    pub use crate::number::{number, pitch, whole_number};
+}
+
 pub use problems::{NAME_RULE, Problem, Problems, is_name};
 pub use routing::Source;
 pub use timeline::{Position, Timeline};

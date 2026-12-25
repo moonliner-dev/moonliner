@@ -1,6 +1,9 @@
 //! How a sound comes and goes.
 
 use moonliner_engine::{BLOCK, Control, SAMPLE_RATE, Settings, Time, samples};
+use moonliner_score::{Problem, objects, read::number};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 
 use super::{Dial, Range, named};
 use crate::dsp::{EnvelopeCurve, Memo, whole};
@@ -15,14 +18,43 @@ const CURVE: Range = -1.0..=1.0;
 
 /// How a sound comes and goes if a score doesn't change it. Each field is the usual value of the
 /// setting with the same name.
-pub(crate) struct UsualEnvelope {
-    pub(crate) attack_seconds: f64,
-    pub(crate) hold_seconds: f64,
-    pub(crate) decay_seconds: f64,
-    pub(crate) release_seconds: f64,
-    pub(crate) sustain: f64,
-    pub(crate) curve: f64,
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[non_exhaustive]
+#[serde(
+    rename_all = "camelCase",
+    deny_unknown_fields,
+    remote = "Self",
+    default
+)]
+pub struct UsualEnvelope {
+    /// How long the sound takes to rise when a note starts, from 0 to 20 seconds.
+    #[schemars(extend("minimum" = ATTACK.start(), "maximum" = ATTACK.end()))]
+    #[serde(deserialize_with = "number")]
+    pub attack_seconds: f64,
+    /// How long it stays at its highest, from 0 to 20 seconds.
+    #[schemars(extend("minimum" = HOLD.start(), "maximum" = HOLD.end()))]
+    #[serde(deserialize_with = "number")]
+    pub hold_seconds: f64,
+    /// How long it then takes to fall to the sustain, from 0.001 to 20 seconds.
+    #[schemars(extend("minimum" = DECAY.start(), "maximum" = DECAY.end()))]
+    #[serde(deserialize_with = "number")]
+    pub decay_seconds: f64,
+    /// How long it takes to fade after the note is let go, from 0.002 to 20 seconds.
+    #[schemars(extend("minimum" = RELEASE.start(), "maximum" = RELEASE.end()))]
+    #[serde(deserialize_with = "number")]
+    pub release_seconds: f64,
+    /// Where it stays for as long as the note is held, from 0 to 1.
+    #[schemars(extend("minimum" = SUSTAIN.start(), "maximum" = SUSTAIN.end()))]
+    #[serde(deserialize_with = "number")]
+    pub sustain: f64,
+    /// How the decay and the release fall, from -1 to 1: in a straight line at 0, fast at first
+    /// above 0, and fast at the end below 0.
+    #[schemars(extend("minimum" = CURVE.start(), "maximum" = CURVE.end()))]
+    #[serde(deserialize_with = "number")]
+    pub curve: f64,
 }
+
+objects!(UsualEnvelope);
 
 impl Default for UsualEnvelope {
     fn default() -> Self {
@@ -34,6 +66,23 @@ impl Default for UsualEnvelope {
             sustain: 1.0,
             curve: 0.5,
         }
+    }
+}
+
+impl UsualEnvelope {
+    /// Every value that a score couldn't use either.
+    pub(crate) fn problems(&self) -> impl Iterator<Item = Problem> {
+        let values = [
+            ("attackSeconds", self.attack_seconds, ATTACK),
+            ("holdSeconds", self.hold_seconds, HOLD),
+            ("decaySeconds", self.decay_seconds, DECAY),
+            ("releaseSeconds", self.release_seconds, RELEASE),
+            ("sustain", self.sustain, SUSTAIN),
+            ("curve", self.curve, CURVE),
+        ];
+        values.into_iter().filter_map(|(name, value, range)| {
+            Problem::out_of_range(&value, &range, || format!("envelope.{name}"))
+        })
     }
 }
 

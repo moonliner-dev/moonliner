@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     knob::{Knob, Setting},
     number::{number, pitch, whole_number},
-    object::objects,
+    objects,
 };
 
 /// A point in time or a length, counted in ticks. There are 960 in a quarter note.
