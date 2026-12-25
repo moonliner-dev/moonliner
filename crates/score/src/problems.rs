@@ -507,9 +507,11 @@ impl<'a> Checker<'a> {
 }
 
 /// What [`is_name`] asks for, in words that go on after the name.
-pub const NAME_RULE: &str = "must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them";
+pub const NAME_RULE: &str =
+    "must look like owner/organ, made of letters and digits with single hyphens only between them";
 
-/// Whether a score can use an instrument or an effect with this name.
+/// Whether a score can use an instrument or an effect with this name. The form only matters if
+/// there is an owner in front, because a library says which names there are without one.
 #[must_use]
 pub fn is_name(name: &str) -> bool {
     static PATTERN: LazyLock<Regex> = LazyLock::new(|| compile(NAME));

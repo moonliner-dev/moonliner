@@ -82,13 +82,13 @@ fn refuses_a_usual_value_that_scores_may_not_use() {
 }
 
 #[test]
-#[should_panic(expected = "my_name/volume must look like tone or owner/organ, made of")]
+#[should_panic(expected = "my_name/volume must look like owner/organ, made of")]
 fn refuses_an_effect_that_no_score_could_name() {
     Library::default().add_effect("my_name/volume", "Multiplies the sound.", Volume::new);
 }
 
 #[test]
-#[should_panic(expected = "my_name/click must look like tone or owner/organ, made of")]
+#[should_panic(expected = "my_name/click must look like owner/organ, made of")]
 fn refuses_an_instrument_that_no_score_could_name() {
     Library::default().add_instrument("my_name/click", "Plays a single frame.", Click::new);
 }

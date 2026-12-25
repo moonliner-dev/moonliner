@@ -183,7 +183,8 @@ export interface Track {
 export interface Instrument {
   /**
    * The name of an instrument that comes with Moonliner, such as `tone`, or of one by
-   * somebody else, such as `owner/organ`.
+   * somebody else, such as `owner/organ`. The names of Moonliner are in camel case, as
+   * everything else that a score is made of.
    */
   name: string;
   /**
@@ -261,8 +262,8 @@ export interface Channel {
  */
 export interface Effect {
   /**
-   * The name of an effect that comes with Moonliner, or of one by somebody else, such as
-   * `owner/crusher`.
+   * The name of an effect that comes with Moonliner, such as `lowPass`, or of one by
+   * somebody else, such as `owner/crusher`.
    */
   name: string;
   /**

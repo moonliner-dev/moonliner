@@ -125,13 +125,13 @@ fn explains_wrong_names() {
         ),
         (
             "/tracks/0/instrument/name",
-            json!("Tone"),
-            "tracks[0] (piano).instrument.name: must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them",
+            json!("My/Tone/"),
+            "tracks[0] (piano).instrument.name: must look like owner/organ, made of letters and digits with single hyphens only between them",
         ),
         (
             "/buses/0/channel/effects/0/name",
-            json!(""),
-            "buses[0] (hall).channel.effects[0].name: must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them",
+            json!("-/-"),
+            "buses[0] (hall).channel.effects[0].name: must look like owner/organ, made of letters and digits with single hyphens only between them",
         ),
     ]);
 }
@@ -304,10 +304,11 @@ fn accepts_clips_that_start_together() {
 
 #[test]
 fn accepts_names_with_and_without_an_owner() {
-    for name in ["tone", "low-bass", "owner/808-kick"] {
+    // Only a library knows which names there are without an owner.
+    for name in ["tone", "low_pass", "-", "owner/808-kick"] {
         assert!(problems_after("/tracks/0/instrument/name", json!(name)).is_empty());
     }
-    for name in ["low--bass", "Bass", "/bass", "owner/", "a/b/c", "bass@1"] {
+    for name in ["/bass", "owner/", "a/b/c", "a/bass@1", "--/-"] {
         let problems = problems_after("/tracks/0/instrument/name", json!(name));
         assert_eq!(problems.len(), 1, "for {name}");
     }
