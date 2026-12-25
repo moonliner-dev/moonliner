@@ -31,4 +31,10 @@ impl Lag {
         self.value = or_silence(target + left * (self.value - target));
         self.value
     }
+
+    /// The same, but it only takes its time on the way down.
+    pub(crate) fn down_towards(&mut self, target: f64, seconds: f64) -> f64 {
+        self.value = self.value.max(target);
+        self.towards(target, seconds)
+    }
 }

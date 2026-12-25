@@ -105,6 +105,21 @@ pub fn noise() -> impl Iterator<Item = [f32; 2]> {
     })
 }
 
+/// A recording that stays at each of these levels, in decibels, for this many samples. Every
+/// sample has the level, and is on the other side of 0 from the one before.
+pub fn levels(parts: &[(usize, f64)]) -> Vec<[f32; 2]> {
+    let mut recording = Vec::new();
+    for &(length, db) in parts {
+        #[expect(clippy::cast_possible_truncation, reason = "recordings are 32-bit")]
+        let level = libm::pow(10.0, db / 20.0) as f32;
+        recording.resize(recording.len() + length, [level; 2]);
+    }
+    for frame in recording.iter_mut().skip(1).step_by(2) {
+        *frame = frame.map(|sample| -sample);
+    }
+    recording
+}
+
 /// A recording that is silent until a click on the last sample of the song.
 pub fn late_click() -> Vec<[f32; 2]> {
     let mut click = vec![[0.0; 2]; SONG - 1];

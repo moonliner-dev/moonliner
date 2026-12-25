@@ -42,6 +42,43 @@ export interface Sounds {
       q?: Knob;
     };
     /**
+     * Turns down what is loud, which evens a sound out. With a sidechain it reacts to another track instead, so that a kick can make room for itself in a bass.
+     */
+    compressor: {
+      /**
+       * How loud a sound has to be to be turned down, where 0 is full level. The lower this is, the more of the sound is evened out. From -60 to 0, usually -18.
+       */
+      thresholdDb?: Knob;
+      /**
+       * How firmly loud sound is held down. At 4, what is 4 dB over the threshold comes out 1 dB over it. 2 is gentle, and from 10 up it hardly gets any louder. From 1 to 100, usually 4. Moves by ratio.
+       */
+      ratio?: Knob;
+      /**
+       * How gradually this sets in around the threshold. 0 is sudden and easy to hear, and a wide knee is smooth. From 0 to 40, usually 6.
+       */
+      kneeDb?: Knob;
+      /**
+       * How long it takes to turn the sound down. A slow attack lets the start of each hit through, which adds punch, and a fast one flattens it. From 0 to 1, usually 0.01.
+       */
+      attackSeconds?: Knob;
+      /**
+       * How long it takes to turn the sound up again. A short release is dense, and one that takes about a beat pumps. From 0.001 to 5, usually 0.1.
+       */
+      releaseSeconds?: Knob;
+      /**
+       * Turns the compressed sound up, to make up for what it lost. From 0 to 40, usually 0.
+       */
+      makeUpDb?: Knob;
+      /**
+       * How much of the result is compressed. Below 1, the sound that came in is heard as well, which keeps the punch of drums. From 0 to 1, usually 1.
+       */
+      mix?: Knob;
+      /**
+       * Makes the compressor deaf to what is below this, without taking it out of the sound. At about 120, a kick no longer makes everything else pump. From 20 to 2000, usually 20. Moves by ratio.
+       */
+      sidechainLowCutHz?: Knob;
+    };
+    /**
      * Turns five parts of the sound up or down, from the bass to the air.
      */
     equalizer: {
@@ -122,6 +159,23 @@ export interface Sounds {
        * How much the cutoff itself stands out, where 1 is as loud as it came in. 0.707 is neutral, and from about 4 up the cutoff whistles. From 0.5 to 20, usually 0.707. Moves by ratio.
        */
       resonance?: Knob;
+    };
+    /**
+     * Keeps a sound under a ceiling without cutting off its peaks. It belongs at the end of the master.
+     */
+    limiter: {
+      /**
+       * Turns the sound up before it is limited. A few dB make a mix louder and denser, and more than about 6 dB flatten its drums. From 0 to 24, usually 0.
+       */
+      gainDb?: Knob;
+      /**
+       * The highest level that comes out, where 0 is full level. True peaks can go 0.2 dB over it. -1 leaves the room that an MP3 needs. From -24 to 0, usually -1.
+       */
+      ceilingDb?: Knob;
+      /**
+       * How long it takes to turn the sound up again after a peak. A short release is louder but can make the bass rough, and a long one is clean but can pump. From 0.001 to 5, usually 0.1.
+       */
+      releaseSeconds?: Knob;
     };
     /**
      * Takes away what is above a cutoff, which makes the sound darker.
