@@ -1,0 +1,22 @@
+[package]
+name = "moonliner-player"
+description = "Plays a song from its files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+hound.workspace = true
+moonliner-engine.workspace = true
+moonliner-sounds.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+libm.workspace = true
+moonliner-score.workspace = true
+
+[lints]
+workspace = true

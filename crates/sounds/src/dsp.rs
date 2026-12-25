@@ -40,7 +40,7 @@ pub(crate) use oversampling::{
 pub(crate) use pitch::{MIDDLE_C, hertz, octaves, ratio};
 pub(crate) use random::Random;
 pub(crate) use silence::{UNTIL_SILENT, or_silence};
-pub(crate) use sinc::windowed_sinc;
+pub use sinc::windowed_sinc;
 pub(crate) use state_variable::{FIRST_Q, FLAT_Q, FilterShape, StateVariable};
 pub(crate) use stereo::{Pan, level, widen};
 

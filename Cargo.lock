@@ -78,6 +78,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonliner-player"
+version = "0.0.0"
+dependencies = [
+ "hound",
+ "libm",
+ "moonliner-engine",
+ "moonliner-score",
+ "moonliner-sounds",
+ "thiserror",
+]
+
+[[package]]
 name = "moonliner-report"
 version = "0.0.0"
 dependencies = [
@@ -107,7 +119,6 @@ dependencies = [
 name = "moonliner-sounds"
 version = "0.0.0"
 dependencies = [
- "hound",
  "libm",
  "moonliner-engine",
  "moonliner-score",

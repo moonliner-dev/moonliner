@@ -39,6 +39,7 @@ mod instruments;
 
 use moonliner_engine::Library;
 
+pub use dsp::windowed_sinc;
 pub use instruments::{Multisample, MultisampleError};
 
 /// What a [`Multisample`] is made of.

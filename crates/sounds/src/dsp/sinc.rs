@@ -10,7 +10,8 @@ use std::f64::consts::PI;
 /// The sound at any point is all samples together, each times this weight. This is a sinc with
 /// a Kaiser window, which leaves out all samples from `reach` on. A higher `beta` makes the
 /// ends of the window rounder.
-pub(crate) fn windowed_sinc(distance: f64, reach: f64, beta: f64) -> f64 {
+#[must_use]
+pub fn windowed_sinc(distance: f64, reach: f64, beta: f64) -> f64 {
     let way = distance / reach;
     if distance == 0.0 {
         return 1.0;
