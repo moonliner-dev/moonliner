@@ -1,5 +1,10 @@
 A bit of everything: 3 bars, 6.0 s
 
+PROBABLY WRONG
+1. muted plays in bar 1 (0.0-2.0 s), but makes no sound there. Look at its volume, that of its notes and of its bus, and at its effects.
+2. lead drowns in bars 2-3 (2.0-6.0 s). It is buried for 85 % of its time, 12 dB below everything else in its range and mostly under chord. Turn it up, turn the others down, or move one of them to another octave.
+3. The song has -10.8 LUFS, 3 dB louder than videos usually are. Platforms turn it down, so it only loses its punch. Turn down the gainDb of the limiter, or all tracks.
+
 loudness                   -10.8 LUFS  -14 is usual for videos
 loudest 3 seconds            0.3 dB    above that, in bars 1-2 (0.4-3.4 s)
 true peak                   -5.4 dB    0 is full level

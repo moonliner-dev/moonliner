@@ -1,15 +1,16 @@
 //! The ears: what an agent reads instead of hearing its song.
 //!
 //! [`Ears`] listen to a song while it is rendered. Afterwards they write a [`Report`], which says
-//! how loud each track is in each section, whether it can be told from the others, and how
-//! the song goes from bar to bar. An agent reads it as text, and a program as JSON. The same song always gets the same report, on every computer.
+//! how loud each track is in each section, whether it can be told from the others, how the song
+//! goes from bar to bar, and what is probably wrong. An agent reads it as text, and a program as
+//! JSON. The same song always gets the same report, on every computer.
 //!
 //! Everything is measured from the sound, and nothing from a guess about what the notes are. The
 //! engine plays each of them exactly where the score has it.
 //!
 //! ```
 //! use moonliner_engine::{Recordings, Renderer};
-//! use moonliner_report::Ears;
+//! use moonliner_report::{Ears, Problem};
 //! use moonliner_score::ValidScore;
 //!
 //! let score = ValidScore::from_json(
@@ -38,23 +39,26 @@
 //! }
 //! let report = ears.report();
 //!
-//! assert_eq!(report.tracks[0].sections[0].level, None);
+//! assert_eq!(report.remarks[0].problem, Problem::Silent);
 //! println!("{report}");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
 mod ducking;
 mod ears;
+mod intent;
 mod levels;
 mod master;
 mod mixer;
 mod places;
+mod remarks;
 mod replay;
 mod report;
 mod summary;
 mod text;
 
 pub use ears::Ears;
+pub use remarks::{Problem, Remark};
 pub use report::{
     Bar, Clearance, Kind, Loudest, Part, Place, Pressed, Report, Section, Share, Song, Track,
 };

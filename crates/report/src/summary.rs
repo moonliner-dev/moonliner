@@ -9,6 +9,7 @@ use crate::{
     ears::{Heard, Moment, Piece},
     levels::Levels,
     places::Stretch,
+    remarks::remarks,
     report::{
         Bar, Clearance, Kind, Loudest, Part, Place, Pressed, Report, Section, Share, Song, Track,
         join,
@@ -27,7 +28,7 @@ const SILENT: f64 = 1e-7;
 const PLAYING: f64 = -40.0;
 
 /// The loss in mono that stands for all that are higher, in decibels.
-const NOTHING_LEFT: f64 = 100.0;
+pub(crate) const NOTHING_LEFT: f64 = 100.0;
 
 /// Pieces in which a balance is measured, which are 0.17 seconds together.
 const BALANCE: usize = 16;
@@ -41,8 +42,9 @@ pub(crate) fn write(score: &ValidScore, heard: &Heard, pressed: &[(usize, f64)])
     let bars = Stretch::bars(score, &timeline);
     let sections = Stretch::sections(score, &timeline);
     let levels = Levels::new(heard);
-    Report {
+    let mut report = Report {
         title: score.title.clone(),
+        remarks: Vec::new(),
         song: song(timeline.seconds(score.length), heard, pressed, &bars),
         tracks: tracks(score, heard, &levels, &sections),
         bars: bars
@@ -50,7 +52,9 @@ pub(crate) fn write(score: &ValidScore, heard: &Heard, pressed: &[(usize, f64)])
             .map(|at| bar(score, heard, &levels, at))
             .collect(),
         sections: sections.iter().map(|at| section(heard, at)).collect(),
-    }
+    };
+    report.remarks = remarks(&report, score);
+    report
 }
 
 fn song(length: f64, heard: &Heard, pressed: &[(usize, f64)], bars: &[Stretch]) -> Song {

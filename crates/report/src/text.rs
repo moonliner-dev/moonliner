@@ -52,6 +52,7 @@ impl Display for Report {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let (title, bars, seconds) = (&self.title, self.bars.len(), self.song.seconds);
         writeln!(f, "{title}: {bars} bars, {seconds:.1} s")?;
+        self.write_remarks(f)?;
         self.write_song(f)?;
         self.write_sections(f)?;
         self.write_tracks(f)?;
@@ -77,6 +78,17 @@ impl Display for Place {
 }
 
 impl Report {
+    fn write_remarks(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        if self.remarks.is_empty() {
+            return writeln!(f, "\nNone of the usual mistakes was found.");
+        }
+        writeln!(f, "\nPROBABLY WRONG")?;
+        for (number, remark) in (1..).zip(&self.remarks) {
+            writeln!(f, "{number}. {remark}")?;
+        }
+        Ok(())
+    }
+
     fn write_song(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let song = &self.song;
         writeln!(f)?;
