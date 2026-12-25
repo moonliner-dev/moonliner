@@ -1,6 +1,7 @@
 //! The drums.
 
 mod clap;
+mod cowbell;
 mod cymbal;
 mod every_drum;
 mod hat;
@@ -17,8 +18,9 @@ use crate::{
 };
 
 /// Every drum, with the pitch at which it is usually played.
-pub const DRUMS: [(&str, f64); 6] = [
+pub const DRUMS: [(&str, f64); 7] = [
     ("clap", 60.0),
+    ("cowbell", 60.0),
     ("cymbal", 60.0),
     ("hat", 60.0),
     ("kick", 31.0),

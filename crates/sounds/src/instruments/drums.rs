@@ -9,6 +9,7 @@
 
 mod clap;
 mod click;
+mod cowbell;
 mod cymbal;
 mod dive;
 mod drum;
@@ -29,11 +30,12 @@ use drum::{Drum, DrumKind, DrumSound};
 use fall::Fall;
 use hiss::Hiss;
 use hit::{Hit, Pitch, per_hit};
-use metal::Metal;
+use metal::{Metal, Square};
 use shimmer::{Shimmer, ShimmerKnobs};
 use sine::Sine;
 
 pub(crate) type Clap = Drum<clap::Clap>;
+pub(crate) type Cowbell = Drum<cowbell::Cowbell>;
 pub(crate) type Cymbal = Drum<cymbal::Cymbal>;
 pub(crate) type Hat = Drum<hat::Hat>;
 pub(crate) type Kick = Drum<kick::Kick>;
@@ -50,6 +52,7 @@ mod tests {
     fn gives_every_drum_a_number_of_its_own() {
         let numbers = [
             clap::Clap::NUMBER,
+            cowbell::Cowbell::NUMBER,
             cymbal::Cymbal::NUMBER,
             hat::Hat::NUMBER,
             kick::Kick::NUMBER,

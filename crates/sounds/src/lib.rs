@@ -106,6 +106,12 @@ fn add_drums(library: &mut Library) {
          or lower.",
         instruments::Cymbal::new,
     );
+    library.add_instrument(
+        "cowbell",
+        "Plays cowbells, which can also play the melodies of phonk. Note 60 plays the bell as it \
+         is set, and other notes higher or lower.",
+        instruments::Cowbell::new,
+    );
 }
 
 fn add_effects(library: &mut Library) {
