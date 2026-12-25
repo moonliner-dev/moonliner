@@ -1,11 +1,17 @@
 //! Measuring sound.
 
-use std::f64::consts::{PI, TAU};
+use std::{
+    f64::consts::{PI, TAU},
+    iter,
+};
 
 use moonliner_engine::Frame;
 use serde_json::{Value, json};
 
 use crate::studio::{SONG, late_click, play_through, sine};
+
+/// Samples that a spectrum is measured from.
+pub const WINDOW: usize = 8192;
 
 /// A level in decibels, where 0 dB is full level.
 pub fn db(level: f64) -> f64 {
@@ -16,6 +22,12 @@ pub fn db(level: f64) -> f64 {
 pub fn peak(audio: &[Frame]) -> f64 {
     let samples = audio.iter().flatten();
     samples.fold(0.0, |peak, sample| sample.abs().max(peak))
+}
+
+/// The average power of both speakers.
+pub fn power(audio: &[Frame]) -> f64 {
+    let squares = audio.iter().flatten().map(|sample| sample * sample);
+    squares.sum::<f64>() / real(2 * audio.len())
 }
 
 /// How sharp the sharpest corner in the sound is. A jump from silence to full level has 1, and a
@@ -112,6 +124,101 @@ pub fn butterworth(filter: &str, order: f64, frequency: f64) -> f64 {
 /// squeezes all frequencies up to infinity into those below half the sample rate.
 pub fn unsqueezed(hertz: f64) -> f64 {
     libm::tan(PI * hertz / 48_000.0)
+}
+
+/// The pitch that goes up and down this many times in a window. If the number is odd, each
+/// tone that doesn't belong to the note is at a frequency that none of its harmonics has.
+pub fn whole_turns(turns: usize) -> f64 {
+    real(turns) * 48_000.0 / real(WINDOW)
+}
+
+/// The levels of all frequencies on the left in the window from `start` onwards. The one at
+/// `n` goes up and down `n` times in the window.
+///
+/// This is only exact for tones that do so a whole number of times.
+pub fn spectrum(audio: &[Frame], start: usize) -> Vec<f64> {
+    let values = transform(&audio[start..start + WINDOW]);
+    let half = values.into_iter().take(WINDOW / 2);
+    half.map(|[real_part, imaginary]| libm::hypot(real_part, imaginary) * 2.0 / real(WINDOW))
+        .collect()
+}
+
+/// How many cents the tone on the left is higher than one that goes up and down `turns` times
+/// in a window. It has to be within half a turn of it.
+pub fn cents(audio: &[Frame], start: usize, turns: usize) -> f64 {
+    let angle = |start| {
+        let [real, imaginary] = transform(&audio[start..start + WINDOW])[turns];
+        libm::atan2(imaginary, real)
+    };
+    let ahead = libm::remainder(angle(start + WINDOW) - angle(start), TAU) / TAU;
+    1200.0 * libm::log2(1.0 + ahead / real(turns))
+}
+
+/// How loud the loudest tone is that anybody could hear and that isn't a harmonic of the note,
+/// in decibels below its loudest harmonic. The note goes up and down `turns` times in the
+/// window.
+pub fn impurity(audio: &[Frame], start: usize, turns: usize) -> f64 {
+    let (mut harmonics, mut others) = (0.0_f64, 0.0_f64);
+    for (i, level) in spectrum(audio, start).into_iter().enumerate().skip(1) {
+        if i % turns == 0 {
+            harmonics = harmonics.max(level);
+        } else if whole_turns(i) < 20_000.0 {
+            others = others.max(level);
+        }
+    }
+    db(others / harmonics)
+}
+
+/// Whether one of these harmonics, which come with their frequencies, is louder than both of its
+/// neighbours and less than their distance away from a frequency.
+pub fn has_peak(harmonics: &[(f64, f64)], hertz: f64) -> bool {
+    harmonics.windows(3).any(|around| {
+        let [(below, left), (at, level), (_, right)] = [around[0], around[1], around[2]];
+        (at - hertz).abs() < at - below && level > left.max(right)
+    })
+}
+
+/// The Fourier transform of the left speaker, by the method of Cooley and Tukey. Silence is added
+/// until there is a power of two of samples.
+fn transform(audio: &[Frame]) -> Vec<[f64; 2]> {
+    let mut values: Vec<_> = audio.iter().map(|frame| [frame[0], 0.0]).collect();
+    let size = values.len().next_power_of_two();
+    values.resize(size, [0.0; 2]);
+    for i in 1..size {
+        let mirrored = i.reverse_bits() >> (size.leading_zeros() + 1);
+        if i < mirrored {
+            values.swap(i, mirrored);
+        }
+    }
+    let turns: Vec<_> = (0..size / 2)
+        .map(|i| libm::sincos(-TAU * real(i) / real(size)))
+        .collect();
+    let mut half = 1;
+    while half < size {
+        let turns = turns.iter().step_by(size / (2 * half));
+        for part in values.chunks_exact_mut(2 * half) {
+            let (first, second) = part.split_at_mut(half);
+            for ((a, b), (sin, cos)) in first.iter_mut().zip(second).zip(turns.clone()) {
+                let turned = [b[0] * cos - b[1] * sin, b[0] * sin + b[1] * cos];
+                *b = [a[0] - turned[0], a[1] - turned[1]];
+                *a = [a[0] + turned[0], a[1] + turned[1]];
+            }
+        }
+        half *= 2;
+    }
+    values
+}
+
+/// A few evenly spaced numbers.
+pub fn steps(from: f64, to: f64, count: usize) -> impl Iterator<Item = f64> {
+    let step = (to - from) / real(count - 1);
+    iter::successors(Some(from), move |value| Some(value + step)).take(count)
+}
+
+/// A number of samples or of anything else that is counted.
+#[expect(clippy::cast_precision_loss, reason = "it is small")]
+pub fn real(number: usize) -> f64 {
+    number as f64
 }
 
 #[track_caller]

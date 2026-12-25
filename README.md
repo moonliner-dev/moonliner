@@ -6,8 +6,8 @@ This project is at the very start. So far it has three parts:
 
 - The **score** is a JSON file that holds a whole song: the notes, the instruments, the
   mixer, and how every knob moves.
-- The **engine** turns a score into audio. It comes with a plain tone and effects, and
-  anybody can add their own.
+- The **engine** turns a score into audio. It comes with a plain tone, a synthesiser and
+  effects, and anybody can add their own.
 - The **meters** measure what a song sounds like, for agents that can't hear it.
 
 Until version 1.0, anything can change from one release to the next.

@@ -4,11 +4,28 @@
 //! everywhere.
 
 mod dial;
+mod envelope;
 mod movement;
 mod pace;
+mod seed;
 mod sweep;
+mod velocity;
 
-pub(crate) use dial::{Dial, GLIDE, HIGHEST, LOWEST, SHARPEN};
+pub(crate) use dial::{Dial, GLIDE, HIGHEST, LOWEST, Range, SHARPEN};
+pub(crate) use envelope::{Envelope, UsualEnvelope};
 pub(crate) use movement::Movement;
 pub(crate) use pace::Pace;
+pub(crate) use seed::seed;
 pub(crate) use sweep::Sweep;
+pub(crate) use velocity::VelocityToLevel;
+
+/// The name of a setting of a part, such as `lfo1RateHz`. The settings of a whole sound have no
+/// part in front.
+pub(crate) fn named(part: &str, name: &str) -> String {
+    let (first, rest) = name.split_at(1);
+    if part.is_empty() {
+        first.to_lowercase() + rest
+    } else {
+        format!("{part}{}{rest}", first.to_uppercase())
+    }
+}

@@ -19,5 +19,6 @@ mod reverb;
 mod same_audio;
 mod studio;
 mod sweep;
+mod synth;
 mod tone;
 mod width;

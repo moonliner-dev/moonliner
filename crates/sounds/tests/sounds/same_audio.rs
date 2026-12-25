@@ -3,7 +3,7 @@
 use moonliner_engine::Frame;
 use serde_json::json;
 
-use crate::studio::play_through;
+use crate::studio::{note, play, play_through, set, slide};
 
 /// FNV-1a, a checksum that is short enough to write here.
 struct Checksum(u64);
@@ -27,7 +27,8 @@ impl Checksum {
 fn gives_the_same_audio_on_every_computer() {
     let mut checksum = Checksum(0xcbf2_9ce4_8422_2325);
     add_effects(&mut checksum);
-    assert_eq!(checksum.0, 2_231_593_026_630_291_224);
+    add_synth(&mut checksum);
+    assert_eq!(checksum.0, 3_863_455_826_571_804_068);
 }
 
 fn chirp() -> Vec<[f32; 2]> {
@@ -116,4 +117,23 @@ fn add_effects(checksum: &mut Checksum) {
     ];
     let chain = effects.map(|(name, settings)| json!({ "name": name, "settings": settings }));
     checksum.add(&play_through(&json!(chain), chirp()));
+}
+
+fn add_synth(checksum: &mut Checksum) {
+    let moving = json!({
+        "aPosition": slide(0.0, 360, 1.0),
+        "aLevel": 0.6,
+        "aSemitones": slide(0.0, 360, 7.0),
+        "bLevel": 0.4,
+        "bPan": slide(-1.0, 360, 1.0),
+        "attackSeconds": 0.1,
+        "decaySeconds": 0.2,
+        "sustain": slide(1.0, 360, 0.4),
+        "releaseSeconds": 0.2,
+    });
+    let notes = [(0, 240, 33.0), (125, 235, 87.5)];
+    let notes = notes.map(|(at, length, pitch)| note(at, length, pitch));
+    for table in ["shapes", "pulse", "vowels", "bells", "organ", "digital"] {
+        checksum.add(&play("synth", &set(&moving, "aTable", table), &notes));
+    }
 }

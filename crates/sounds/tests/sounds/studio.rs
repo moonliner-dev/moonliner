@@ -6,6 +6,9 @@ use moonliner_engine::{Frame, Library, Recordings, Renderer};
 use moonliner_score::ValidScore;
 use serde_json::{Value, json};
 
+/// Samples in a second.
+pub const SECOND: usize = 48_000;
+
 /// Samples in a quarter note of the songs here.
 pub const QUARTER: usize = 24_000;
 
@@ -49,6 +52,13 @@ pub fn render(tracks: &Value) -> Vec<Frame> {
     render_song(&moonliner_sounds::library(), &fields, &Recordings::new())
 }
 
+/// Plays notes on an instrument, in a song that is as long as they are.
+pub fn play(instrument: &str, settings: &Value, notes: &[Value]) -> Vec<Frame> {
+    let library = moonliner_sounds::library();
+    let song = solo(instrument, settings, notes);
+    render_song(&library, &song, &Recordings::new())
+}
+
 /// The fields of a song in which one instrument plays notes, and which is as long as they are.
 pub fn solo(instrument: &str, settings: &Value, notes: &[Value]) -> Value {
     let ends = notes.iter().map(|note| {
@@ -63,6 +73,11 @@ pub fn solo(instrument: &str, settings: &Value, notes: &[Value]) -> Value {
 /// A note at full velocity. Its time and its length are in ticks.
 pub fn note(at: u32, length: u32, pitch: f64) -> Value {
     json!({ "at": at, "length": length, "pitch": pitch, "velocity": 1 })
+}
+
+/// The pitch of a note that is this many hertz high.
+pub fn pitch(hertz: f64) -> f64 {
+    69.0 + 12.0 * libm::log2(hertz / 440.0)
 }
 
 /// Sends a recording through some effects.
@@ -136,6 +151,11 @@ pub fn late_click() -> Vec<[f32; 2]> {
 /// A knob that jumps from one value to another at this tick.
 pub fn jump(from: f64, at: u32, to: f64) -> Value {
     json!({ "keys": [{ "at": 0, "value": from, "ease": "hold" }, { "at": at, "value": to }] })
+}
+
+/// A knob that goes from one value to another in this many ticks.
+pub fn slide(from: f64, ticks: u32, to: f64) -> Value {
+    json!({ "keys": [{ "at": 0, "value": from }, { "at": ticks, "value": to }] })
 }
 
 /// These settings with some others added or changed.
