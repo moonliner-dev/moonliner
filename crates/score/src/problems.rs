@@ -9,6 +9,7 @@ use regex_lite::Regex;
 
 use crate::{
     VERSION,
+    closest::closest,
     knob::{Curve, Ease, Knob, Setting},
     model::{
         BEND, BPM, Channel, Clip, Effect, GAIN_DB, ID, MASTER, MAX_SECONDS, METER_BEATS,
@@ -52,19 +53,20 @@ impl fmt::Display for Problems {
 
 impl Problem {
     /// The problem with a name that stands for nothing. `kind` says what it should be, such
-    /// as `buses`.
+    /// as `buses`. If there are too many known names to list, the closest one is suggested.
     #[must_use]
     pub fn unknown(path: String, name: &str, kind: &str, known: &[&str]) -> Self {
         let message = if known.is_empty() {
             format!("is \"{name}\", but there are no {kind}")
         } else {
             let listed = known[..known.len().min(MAX_LISTED)].join(", ");
+            // The one that was meant may not be in the list.
             let more = known.len().saturating_sub(MAX_LISTED);
-            let more = if more > 0 {
-                format!(" and {more} more")
-            } else {
-                String::new()
-            };
+            let more = closest(name, known)
+                .filter(|_| more > 0)
+                .map_or(String::new(), |closest| {
+                    format!(" and {more} more. The closest is {closest}")
+                });
             format!("is \"{name}\", but must be one of the {kind}: {listed}{more}")
         };
         Self { path, message }

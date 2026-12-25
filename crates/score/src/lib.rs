@@ -21,6 +21,7 @@
 //! assert!(error.to_string().contains("tempo: is 1200, but must be from 20 to 400"));
 //! ```
 
+mod closest;
 mod knob;
 mod model;
 mod number;
