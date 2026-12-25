@@ -1,0 +1,34 @@
+# Changes the code in many small ways and reports each change that no test notices. Run it by
+# hand on a branch that adds a lot of code. Some of what it reports makes no difference, so it
+# never fails a pull request.
+name: Mutants
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutants:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@682ce6c3c696a4cd5168a05f98e51aa02b877941 # v2.89.1
+        with:
+          tool: cargo-mutants@27.1.0
+      - run: |
+          git diff origin/main...HEAD > "$RUNNER_TEMP/branch.diff"
+          cargo mutants --in-diff "$RUNNER_TEMP/branch.diff" --in-place --test-workspace true \
+            --shard "$SHARD/8" --no-shuffle || [ $? -le 3 ] # 2 and 3 mean that some were missed.
+          { echo '```'; cat mutants.out/missed.txt mutants.out/timeout.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat mutants.out/missed.txt mutants.out/timeout.txt
+        env:
+          SHARD: ${{ matrix.shard }}
