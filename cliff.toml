@@ -1,0 +1,39 @@
+# How git-cliff turns commit titles into the changelog and the next version.
+
+[changelog]
+header = "# Changelog\n\n"
+body = """
+{% if version -%}
+## {{ version | trim_start_matches(pat="v") }} ({{ timestamp | date(format="%Y-%m-%d") }})
+{% endif -%}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags }}
+
+{% for commit in commits -%}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first }}
+{% endfor -%}
+{% endfor %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+protect_breaking_commits = true
+commit_preprocessors = [
+  # Links each change to its pull request.
+  { pattern = '\(#(\d+)\)', replace = "([#${1}](https://github.com/moonliner-dev/moonliner/pull/${1}))" },
+]
+# The comments keep the groups in this order, and are taken out again.
+commit_parsers = [
+  { field = "breaking", pattern = "true", group = "<!-- 0 -->Breaking changes" },
+  { message = "^feat", group = "<!-- 1 -->New" },
+  { message = "^fix", group = "<!-- 2 -->Fixed" },
+  { message = "^perf", group = "<!-- 3 -->Faster" },
+  { message = ".*", skip = true },
+]
+
+[bump]
+initial_tag = "v0.1.0"
+features_always_bump_minor = true
+# Before 1.0, a breaking change raises the minor version.
+breaking_always_bump_major = false

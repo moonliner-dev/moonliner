@@ -21,6 +21,16 @@ passes.
   such as `feat(score): read a score from JSON`. Pull requests are squashed, so the
   title becomes the commit message on `main`. CI checks it.
 
+## Releases
+
+All packages share one version number, `major.minor.patch`. Before 1.0, a breaking change or
+a new feature raises the minor version, and a fix raises the patch version.
+
+1. Run `bun run release` on an up-to-date `main`. It works out the next version from the
+   commit titles, and writes it and the changelog.
+2. Open a pull request titled `chore: release 0.2.0`, with the version it printed.
+3. Merge it. CI then makes the tag and the GitHub release.
+
 ## Changing the score format
 
 The format is defined in `crates/score` and nowhere else. After a change, run
