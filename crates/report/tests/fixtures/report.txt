@@ -1,0 +1,44 @@
+A bit of everything: 3 bars, 6.0 s
+
+loudness                   -10.8 LUFS  -14 is usual for videos
+loudest 3 seconds            0.3 dB    above that, in bars 1-2 (0.4-3.4 s)
+true peak                   -5.4 dB    0 is full level
+lost in mono                 0.3 dB    5 is a lot
+peak before the master      -5.4 dB    never over full level
+silent from                  5.6 s
+
+SECTION                    intro  a rather long
+bars                           1             2-3
+from second                  0.0             2.0
+loudness, LUFS               -11             -13
+
+TONE, dB of the mix                                usual
+sub, 20-60 Hz                -49             -50   -18 to -6
+bass, 60-250 Hz              -27             -28   -6 to -1
+low mids, 250-500 Hz           0               0   -12 to -5
+mids, 500-2000 Hz            -40             -40   -12 to -5
+presence, 2000-6000 Hz       -42             -40   -18 to -9
+air, 6000-20000 Hz           -33             -30   -26 to -13
+300-3000 Hz, no drums        -11             -11   -10 to 0
+
+TRACKS, dB of the mix                              clearance  buried  ducked   sways  mostly under
+chord                         -1              -1       27 dB     0 %    5 dB    0 dB
+lead                           .             -20      -12 dB    85 %       .    0 dB  chord
+hat                          -28             -25       30 dB     0 %       .    0 dB
+muted                     silent               .                           .       .
+drums                        -28             -25         bus               .    0 dB
+hall                          -7              -7         bus               .    3 dB
+. is nothing to hear, and silent a track that plays but makes no sound.
+clearance: how far a track is above everything else in the places where it has its sound.
+buried: for how much of its time that is less than -10 dB, where loud moments count more.
+ducked: how far effects that listen to another sound push it down at a typical hit. 1 or 2 dB
+  make room, and from about 4 on it pumps, which is a style in dance music and a mistake elsewhere.
+sways: how far its balance swings to the left and to the right. From about 5 on it wanders, but
+  a piano does so by itself, because its low and high notes come from different sides.
+
+BAR                     |    1|    2     3
+loudness, LUFS          |  -11|  -11   -27
+sub and bass, LUFS      |  -18|  -18   -34
+notes                   |    6|    5     4
+highest note            |   C4|   E4     .
+tracks heard            |    2|    3     1

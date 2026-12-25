@@ -78,6 +78,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonliner-report"
+version = "0.0.0"
+dependencies = [
+ "libm",
+ "moonliner-engine",
+ "moonliner-meters",
+ "moonliner-score",
+ "moonliner-sounds",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "moonliner-score"
 version = "0.0.0"
 dependencies = [

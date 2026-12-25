@@ -9,7 +9,8 @@ This project is at the very start. So far it has three parts:
 - The **engine** turns a score into audio. It comes with a synthesiser, a sampler, drums
   and effects, and anybody can add their own. Instruments that are made of many
   recordings, such as a piano, come from a JSON file.
-- The **meters** measure what a song sounds like, for agents that can't hear it.
+- The **report** tells an agent what its song sounds like, because it can't hear it: how loud
+  each track is, what drowns, and how the song builds.
 
 Until version 1.0, anything can change from one release to the next.
 
@@ -59,7 +60,8 @@ Recordings are read from WAV files at 48 kHz, whose paths start at the folder of
 | [`crates/score`](crates/score)     | The score format: the only place it is defined       |
 | [`crates/engine`](crates/engine)   | The engine: turns a score into audio                 |
 | [`crates/sounds`](crates/sounds)   | The instruments and effects that come with Moonliner |
-| [`crates/meters`](crates/meters)   | Meters: measure what a song sounds like              |
+| [`crates/report`](crates/report)   | The report: what an agent reads instead of hearing   |
+| [`crates/meters`](crates/meters)   | Meters: measure sound, without knowing the song      |
 | [`packages/core`](packages/core)   | TypeScript types, generated from the Rust crates     |
 | [`docs/decisions`](docs/decisions) | Why things are the way they are                      |
 
