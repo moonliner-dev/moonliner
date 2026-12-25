@@ -504,5 +504,38 @@ fn shortens_a_long_list_of_names() {
     score.tracks[0].channel.sends[0].to = "plate".to_owned();
     let message = score.problems()[0].to_string();
     assert!(message.contains("must be one of the buses: hall, bus-1, "));
-    assert!(message.ends_with("bus-19 and 5 more"), "{message}");
+    assert!(
+        message.contains("bus-19 and 5 more. The closest is "),
+        "{message}"
+    );
+}
+
+/// There can be hundreds of names, and the right one may not be among those that are listed.
+#[test]
+fn suggests_the_closest_name_if_it_cannot_list_all() {
+    let mut score = song();
+    let hall = score.buses[0].clone();
+    score.buses = vec![hall; 30];
+    for (i, bus) in score.buses.iter_mut().enumerate() {
+        bus.id = format!("bus-{i}");
+    }
+    score.buses[28].id = "lead-vocals".to_owned();
+    score.buses[29].id = "lead".to_owned();
+    score.buses[27].id = "backing-choir".to_owned();
+    // A letter is wrong, left out, added or swapped with the next one.
+    for typo in ["lead-vocels", "leadvocals", "lead-vocalss", "laed-vocals"] {
+        score.tracks[0].channel.sends[0].to = typo.to_owned();
+        let message = score.problems()[0].to_string();
+        assert!(
+            message.ends_with("and 10 more. The closest is lead-vocals"),
+            "{message}"
+        );
+    }
+    // `lead` could be made with fewer changes, but this name has all of the wrong one in it.
+    score.tracks[0].channel.sends[0].to = "choir".to_owned();
+    let message = score.problems()[0].to_string();
+    assert!(
+        message.ends_with("The closest is backing-choir"),
+        "{message}"
+    );
 }
