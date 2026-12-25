@@ -27,7 +27,7 @@ impl Checksum {
 fn gives_the_same_audio_on_every_computer() {
     let mut checksum = Checksum(0xcbf2_9ce4_8422_2325);
     add_effects(&mut checksum);
-    assert_eq!(checksum.0, 6_789_636_442_844_953_005);
+    assert_eq!(checksum.0, 7_148_880_751_418_805_583);
 }
 
 fn chirp() -> Vec<[f32; 2]> {
@@ -66,6 +66,13 @@ fn add_effects(checksum: &mut Checksum) {
             json!({ "thresholdDb": from_to(-10.0, -40.0), "mix": 0.9 }),
         ),
         ("limiter", json!({ "gainDb": from_to(0.0, 20.0) })),
+        (
+            "delay",
+            json!({
+                "timeTicks": from_to(240.0, 700.0), "mode": "pingPong",
+                "highCutHz": from_to(9000.0, 900.0), "mix": 0.5,
+            }),
+        ),
     ];
     let chain = effects.map(|(name, settings)| json!({ "name": name, "settings": settings }));
     checksum.add(&play_through(&json!(chain), chirp()));

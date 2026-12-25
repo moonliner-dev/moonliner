@@ -2,10 +2,14 @@
 
 mod decibels;
 mod dry_wet;
+mod feedback;
 mod fixed_delay;
 mod follower;
 mod lag;
+mod lagrange;
+mod line;
 mod memo;
+mod one_pole;
 mod pitch;
 mod silence;
 mod sinc;
@@ -13,13 +17,29 @@ mod state_variable;
 mod stereo;
 
 pub(crate) use decibels::gain;
-pub(crate) use dry_wet::crossfade;
+pub(crate) use dry_wet::{blend, crossfade};
+pub(crate) use feedback::until_quiet;
 pub(crate) use fixed_delay::FixedDelay;
 pub(crate) use follower::Follower;
 pub(crate) use lag::Lag;
+pub(crate) use lagrange::Lagrange;
+pub(crate) use line::Line;
 pub(crate) use memo::Memo;
+pub(crate) use one_pole::{OnePole, warp};
 pub(crate) use pitch::{octaves, ratio};
 pub(crate) use silence::{UNTIL_SILENT, or_silence};
 pub(crate) use sinc::windowed_sinc;
 pub(crate) use state_variable::{FIRST_Q, FLAT_Q, FilterShape, StateVariable};
 pub(crate) use stereo::level;
+
+/// The whole part of a number that isn't negative.
+pub(crate) fn whole(number: f64) -> usize {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "it is not negative and fits in memory"
+    )]
+    {
+        number as usize
+    }
+}

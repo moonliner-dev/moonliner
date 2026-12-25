@@ -80,6 +80,21 @@ fn tone_rows() -> Vec<Row> {
     ]
 }
 
+fn space_rows() -> Vec<Row> {
+    vec![row(
+        "delay",
+        // Everything from before the jump has faded half a second later.
+        json!({ "timeTicks": 120, "feedback": 0.2, "mix": 0.5 }),
+        &[
+            ("timeTicks", 120.0, 50.0),
+            ("feedback", 0.0, 0.3),
+            ("lowCutHz", 50.0, 1000.0),
+            ("highCutHz", 8000.0, 2000.0),
+            ("mix", 0.2, 0.8),
+        ],
+    )]
+}
+
 fn plain_row() -> Row {
     row(
         "tone",
@@ -168,7 +183,7 @@ fn moves_every_knob_of_every_effect() {
     let input = frames.map(|(i, ([left, _], [right, _]))| [left * level(i), right * level(i)]);
     let input: Vec<_> = input.collect();
     assert_moves(
-        tone_rows(),
+        [tone_rows(), space_rows()].concat(),
         &moonliner_sounds::library().describe_effects(),
         960,
         [0..940 * 25, 1920 * 25..2400 * 25],
@@ -178,13 +193,13 @@ fn moves_every_knob_of_every_effect() {
 
 /// Knobs that are meant to be heard when they jump: the bitcrusher is made of steps, a time or a
 /// width that changes moves the sound on a tape, and a limiter must never be late for its ceiling.
-const HEARD: [(&str, &str); 1] = [("limiter", "ceilingDb")];
+const HEARD: [(&str, &str); 2] = [("limiter", "ceilingDb"), ("delay", "timeTicks")];
 
 /// The corners of a tone of 100 Hz are smaller than 0.0002 of its level, and a jump by half of the
 /// level has one of 0.5.
 #[test]
 fn never_clicks_when_a_knob_of_an_effect_jumps() {
-    let rows = tone_rows();
+    let rows = [tone_rows(), space_rows()].concat();
     for (name, settings, knobs) in rows {
         for (knob, from, to) in knobs {
             if HEARD.contains(&(name, &knob)) {

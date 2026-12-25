@@ -79,6 +79,35 @@ export interface Sounds {
       sidechainLowCutHz?: Knob;
     };
     /**
+     * Repeats the sound on the beat, a little quieter each time.
+     */
+    delay: {
+      /**
+       * The time from one repeat to the next, where 960 is a quarter note. 720 falls between the beats, and 960 right on them. When it moves, the repeats slide in pitch like on a tape machine. From 30 to 7680, usually 720. Follows the tempo.
+       */
+      timeTicks?: Knob;
+      /**
+       * Whether the repeats stay where the sound is, or jump from the left to the right speaker and back. Usually "straight".
+       */
+      mode?: "straight" | "pingPong";
+      /**
+       * How loud each repeat is next to the one before. At 0 there is a single repeat, at 0.4 about four are heard, and near the top they go on and on. From 0 to 0.95, usually 0.4.
+       */
+      feedback?: Knob;
+      /**
+       * Takes away what is below this, again with every repeat. Raise it if the repeats make the bass muddy. From 20 to 2000, usually 150. Moves by ratio.
+       */
+      lowCutHz?: Knob;
+      /**
+       * Takes away what is above this, again with every repeat. The lower it is, the darker and further away the repeats get, like on old tape. From 200 to 20000, usually 6000. Moves by ratio.
+       */
+      highCutHz?: Knob;
+      /**
+       * How loud the repeats are. Up to 0.5 they are added to the sound that came in, which only then gets quieter. On a bus, set it to 1. From 0 to 1, usually 0.2.
+       */
+      mix?: Knob;
+    };
+    /**
      * Turns five parts of the sound up or down, from the bass to the air.
      */
     equalizer: {

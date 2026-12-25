@@ -37,6 +37,13 @@ pub fn is_silent(audio: &[Frame]) -> bool {
     audio.iter().flatten().all(|sample| *sample == 0.0)
 }
 
+/// Where the first sound starts.
+pub fn start(audio: &[Frame]) -> usize {
+    let quiet = peak(audio) / 100.0;
+    let is_loud = |frame: &Frame| peak(&[*frame]) > quiet;
+    audio.iter().position(is_loud).expect("there is a sound")
+}
+
 /// The place of the last frame that isn't silent.
 pub fn last_sound(audio: &[Frame]) -> usize {
     let last = audio.iter().rposition(|frame| !is_silent(&[*frame]));
@@ -131,4 +138,15 @@ pub fn assert_fades(ring: &[Frame]) {
     assert!(end < peak(ring) / 1e6, "is cut off");
     let second_half = peak(&ring[ring.len() / 2..]);
     assert!(second_half > peak(ring) / 1e7, "is over long before");
+}
+
+/// Checks that nobody misses anything at the end of a song, even if what is left of the effect is
+/// turned up by 48 dB.
+#[track_caller]
+pub fn assert_is_gone(effect: &Value) {
+    let louder = json!({ "name": "compressor", "settings": { "ratio": 1, "makeUpDb": 24 } });
+    let limiter = json!({ "name": "limiter", "settings": { "gainDb": 24 } });
+    let audio = play_through(&json!([effect, louder, limiter]), late_click());
+    let end = db(peak(&audio[audio.len() * 19 / 20..]));
+    assert!(end < -90.0, "the song ends at {end} dB");
 }

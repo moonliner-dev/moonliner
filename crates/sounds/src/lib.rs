@@ -62,4 +62,9 @@ fn add_effects(library: &mut Library) {
          the master.",
         effects::Limiter::new,
     );
+    library.add_effect(
+        "delay",
+        "Repeats the sound on the beat, a little quieter each time.",
+        effects::Delay::new,
+    );
 }
