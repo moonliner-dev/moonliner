@@ -70,6 +70,12 @@ pub fn play_through(effects: &Value, recording: Vec<[f32; 2]>) -> Vec<Frame> {
     play_through_in(&json!({ "length": 3840 }), effects, recording)
 }
 
+/// The same in a song with another tempo.
+pub fn play_through_at(tempo: &Value, effects: &Value, recording: Vec<[f32; 2]>) -> Vec<Frame> {
+    let song = json!({ "length": 3840, "tempo": tempo });
+    play_through_in(&song, effects, recording)
+}
+
 /// The same in a song that has a length.
 pub fn play_through_in(song: &Value, effects: &Value, recording: Vec<[f32; 2]>) -> Vec<Frame> {
     let recordings = Recordings::from([("input".to_owned(), recording.into())]);

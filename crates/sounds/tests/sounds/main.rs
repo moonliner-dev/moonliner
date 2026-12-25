@@ -6,6 +6,7 @@
 )]
 
 mod compressor;
+mod delay;
 mod equalizer;
 mod filter;
 mod knobs;
