@@ -52,6 +52,96 @@ export interface Sounds {
       seed?: number;
     };
     /**
+     * Plays crash and ride cymbals. Note 60 plays them as they are set, and other notes higher or lower.
+     */
+    cymbal: {
+      /**
+       * The pitch of the metal, which is the lowest of its six tones. 210 is the dense metal of an 808, and from 500 up it sounds like small bells. From 60 to 2000, usually 210. Moves by ratio.
+       */
+      tuneHz?: Knob;
+      /**
+       * How much of it is noise and not metal. 0 sounds electronic like an 808, 0.5 like a real cymbal, and 1 is only hiss. From 0 to 1, usually 0.6.
+       */
+      noise?: Knob;
+      /**
+       * Takes away what is below this, which leaves only the shimmer. 3000 is thick and full, 7000 clean, and 11000 only air. From 500 to 16000, usually 2000. Moves by ratio.
+       */
+      lowCutHz?: Knob;
+      /**
+       * How long the cymbal rings. 1.5 is a splash, 5 a crash, and 8 a large one at the start of a chorus. Each hit keeps the value that it starts with. From 0.05 to 15, usually 5.
+       */
+      decaySeconds?: Knob;
+      /**
+       * How much the stick stands out at the start. Little of it lets the cymbal come in softly, and much of it cuts through the mix. From 0 to 1, usually 0.25.
+       */
+      strikeLevel?: Knob;
+      /**
+       * How loud the bell in the middle of the cymbal is. At 0 it is a crash, and from 0.5 up a ride with a clear ping. From 0 to 1, usually 0.
+       */
+      bellLevel?: Knob;
+      /**
+       * The pitch of the bell. 2000 is a heavy ride, and 5000 a small one. From 300 to 12000, usually 3300. Moves by ratio.
+       */
+      bellHz?: Knob;
+      /**
+       * How far the cymbal spreads from left to right. At 0 it is in the middle. From 0 to 1, usually 0.4.
+       */
+      width?: Knob;
+      /**
+       * How hard the cymbal is driven. More of it is louder, denser and rougher. From 0 to 48, usually 3.
+       */
+      driveDb?: Knob;
+      /**
+       * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.1.
+       */
+      variation?: Knob;
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0. Can't move.
+       */
+      seed?: number;
+    };
+    /**
+     * Plays hi-hats. A short note plays a closed one, and a quarter note or longer an open one, which the next note stops. Note 60 plays them as they are set, and other notes higher or lower.
+     */
+    hat: {
+      /**
+       * The pitch of the metal, which is the lowest of its six tones. 210 is the dense metal of an 808, and from 500 up it sounds like small bells. From 60 to 2000, usually 210. Moves by ratio.
+       */
+      tuneHz?: Knob;
+      /**
+       * How much of it is noise and not metal. 0 sounds electronic like an 808, 0.5 like a real cymbal, and 1 is only hiss. From 0 to 1, usually 0.4.
+       */
+      noise?: Knob;
+      /**
+       * Takes away what is below this, which leaves only the shimmer. 3000 is thick and full, 7000 clean, and 11000 only air. From 500 to 16000, usually 7000. Moves by ratio.
+       */
+      lowCutHz?: Knob;
+      /**
+       * How long a closed hat rings. 0.05 is a tick, 0.12 usual, and 0.25 loose. Each hit keeps the value that it starts with. From 0.01 to 1, usually 0.12.
+       */
+      closedDecaySeconds?: Knob;
+      /**
+       * How long an open hat rings. 0.3 is short and tight, and 1 washes over the beat. The next note always stops it. Each hit keeps the value that it starts with. From 0.05 to 5, usually 0.7.
+       */
+      openDecaySeconds?: Knob;
+      /**
+       * How long a note has to be to open the hat, where 960 is a quarter note. A quarter note or a longer one usually opens it, and shorter ones play it closed. Each hit keeps the value that it starts with. From 1 to 3840, usually 960. Follows the tempo.
+       */
+      openTicks?: Knob;
+      /**
+       * How hard the hat is driven. More of it is denser and rougher. From 0 to 48, usually 6.
+       */
+      driveDb?: Knob;
+      /**
+       * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.25.
+       */
+      variation?: Knob;
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0. Can't move.
+       */
+      seed?: number;
+    };
+    /**
      * Plays bass drums and 808 basses. The drum ends on the pitch of the note, which is 31 for a usual kick, and slides with it.
      */
     kick: {

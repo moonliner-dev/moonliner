@@ -93,6 +93,19 @@ fn add_drums(library: &mut Library) {
          as it is set, and other notes higher or lower.",
         instruments::Rim::new,
     );
+    library.add_instrument(
+        "hat",
+        "Plays hi-hats. A short note plays a closed one, and a quarter note or longer an open one, \
+         which the next note stops. Note 60 plays them as they are set, and other notes higher or \
+         lower.",
+        instruments::Hat::new,
+    );
+    library.add_instrument(
+        "cymbal",
+        "Plays crash and ride cymbals. Note 60 plays them as they are set, and other notes higher \
+         or lower.",
+        instruments::Cymbal::new,
+    );
 }
 
 fn add_effects(library: &mut Library) {

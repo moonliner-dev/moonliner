@@ -18,7 +18,13 @@ fn starts_on_time_and_never_gets_too_loud() {
     for (drum, pitch) in DRUMS {
         let audio = hit(drum, &json!({}), pitch);
         let peak_level = peak(&audio);
-        assert_within(peak_level, 0.6..1.0);
+        // Together they make a kit, in which the metal is far quieter than the skins.
+        let expected = match drum {
+            "hat" => 0.12..0.35,
+            "cymbal" => 0.3..0.5,
+            _ => 0.6..1.0,
+        };
+        assert_within(peak_level, expected);
         // The attack of a drum is heard within a few milliseconds.
         let first = peak(&audio[..samples(2.0)]);
         assert!(first > 0.4 * peak_level, "{drum} starts at {first}");
@@ -60,7 +66,7 @@ fn has_room_for_the_loudest_parts() {
 /// A drive makes the quiet parts of a sound louder, of which noise has more than a tone.
 #[test]
 fn stays_as_loud_when_its_noise_is_driven() {
-    for drum in ["clap", "snare"] {
+    for drum in ["clap", "cymbal", "hat", "snare"] {
         let level = |drive: f64| {
             let settings = json!({ "driveDb": drive, "variation": 0 });
             db(power(&play_start(samples(30.0), drum, &settings, &[at(0, 60.0)])).sqrt())
@@ -150,7 +156,7 @@ fn sounds_softer_and_duller_when_it_is_hit_softly() {
             above.map(|(_, power)| power).sum::<f64>().sqrt()
         };
         let duller = db(highs(&soft) / highs(&hard));
-        // A skin loses its highs. Wires and hands keep almost all of them.
+        // A skin loses its highs. Wires, metal and hands keep almost all of them.
         let expected = match drum {
             "kick" => -24.1..-22.0,
             "rim" => -18.2..-16.0,
