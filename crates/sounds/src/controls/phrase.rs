@@ -192,6 +192,13 @@ impl Phrase {
         self.cut.map_or(over, |cut| over.min(cut + samples(CUT)))
     }
 
+    /// Whether the pitch stays where it is.
+    pub(crate) fn is_still(&self) -> bool {
+        let range = self.notes[0].1.frequency.range();
+        let glides = self.slide != 0.0 && *self.glide.range().end() > 0.0;
+        self.notes.len() == 1 && range.start() >= range.end() && !glides
+    }
+
     /// What is played in the block that starts at `start`, which goes on where the last one
     /// stopped.
     pub(crate) fn play(&mut self, start: Time) -> PhraseBlock {

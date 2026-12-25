@@ -11,6 +11,79 @@ export interface Sounds {
    */
   instruments: {
     /**
+     * Plays a recording at any pitch, such as a drum, a voice or a note of a piano.
+     */
+    sampler: {
+      /**
+       * The sound to play. The id of a recording in the score.
+       */
+      recording: string;
+      /**
+       * The pitch that is heard in the recording. A note of this pitch plays it as it is, and all others play it higher or lower, and so faster or slower. Fractions tune a recording that is between two keys. From 0 to 127, usually 60.
+       */
+      rootPitch?: Knob;
+      /**
+       * How far the sound is above the note. From -48 to 48, usually 0.
+       */
+      semitones?: Knob;
+      /**
+       * Where in the recording a note starts. What comes before is left out. From 0 to 3600, usually 0.
+       */
+      startSeconds?: Knob;
+      /**
+       * Where in the recording a note stops, if it is before the end of the recording. From 0 to 3600, usually 3600.
+       */
+      endSeconds?: Knob;
+      /**
+       * Which way the recording is played. `backward` starts at `endSeconds` and goes back to `startSeconds`, so that a drum swells up and then stops. Usually "forward".
+       */
+      direction?: "forward" | "backward";
+      /**
+       * What ends the sound. `byItself` plays the recording to its end, however short the note is, which suits drums. `withNote` lets it fade when the note ends, which suits chords and melodies. Usually "byItself".
+       */
+      stops?: "byItself" | "withNote";
+      /**
+       * How many notes can play at once. `poly` lets any number ring over each other. In `choke`, each note starts the sound again and stops the ones before, as a closed hi-hat does with an open one. In `mono`, a note that starts while another is held is tied to it: the sound goes on and only its pitch changes, with the envelopes and the `gainDb` of the first. If it is let go before the other, the voice goes back to that one. Usually "poly".
+       */
+      mode?: "poly" | "choke" | "mono";
+      /**
+       * How long a note takes to slide in from the pitch of the one before. From 0 to 10, usually 0.
+       */
+      glideSeconds?: Knob;
+      /**
+       * Whether every note slides, or only one that starts while the one before is held. Usually "always".
+       */
+      glideMode?: "always" | "tied";
+      /**
+       * How long the sound takes to rise when a note starts. At 0 it is there at once. From 0 to 20, usually 0.
+       */
+      attackSeconds?: Knob;
+      /**
+       * How long the sound stays at its highest. From 0 to 20, usually 0.
+       */
+      holdSeconds?: Knob;
+      /**
+       * How long the sound then takes to fall to the sustain. From 0.001 to 20, usually 0.3.
+       */
+      decaySeconds?: Knob;
+      /**
+       * How long the sound takes to fade after the note is let go. From 0.002 to 20, usually 0.05.
+       */
+      releaseSeconds?: Knob;
+      /**
+       * How the decay and the release fall: in a straight line at 0, fast at first above 0, and fast at the end below 0. From -1 to 1, usually 0.5.
+       */
+      curve?: Knob;
+      /**
+       * Where the sound stays for as long as the note is held. 1 is the highest. From 0 to 1, usually 1.
+       */
+      sustain?: Knob;
+      /**
+       * How much quieter a soft note is. At 0 all notes are equally loud, and at 1 the level is the square of the velocity. From 0 to 1, usually 1.
+       */
+      velocityToLevel?: Knob;
+    };
+    /**
      * Plays basses, leads, pads and all other sounds of electronic music.
      */
     synth: {
