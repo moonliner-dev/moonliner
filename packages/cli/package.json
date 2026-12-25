@@ -1,0 +1,16 @@
+{
+  "name": "moonliner",
+  "description": "Find the mistakes in a song that is written as code",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "bin": "./src/main.ts",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@moonliner/core": "workspace:*",
+    "@moonliner/engine": "workspace:*"
+  }
+}

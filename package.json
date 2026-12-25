@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "build": "bun packages/engine/scripts/build.ts",
+    "moonliner": "node packages/cli/src/main.ts",
     "generate": "bun scripts/generate.ts",
     "release": "bun scripts/release.ts",
     "check": "bun run check:rust && bun run build --check && bun run check:typescript && bun run check:repository",

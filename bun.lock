@@ -16,6 +16,15 @@
         "typescript": "7.1.2",
       },
     },
+    "packages/cli": {
+      "name": "moonliner",
+      "version": "0.0.0",
+      "bin": "./src/main.ts",
+      "dependencies": {
+        "@moonliner/core": "workspace:*",
+        "@moonliner/engine": "workspace:*",
+      },
+    },
     "packages/core": {
       "name": "@moonliner/core",
       "version": "0.0.0",
@@ -412,6 +421,8 @@
     "lodash": ["lodash@4.18.1", "", {}, "sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q=="],
 
     "minimist": ["minimist@1.2.8", "", {}, "sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA=="],
+
+    "moonliner": ["moonliner@workspace:packages/cli"],
 
     "npm-run-path": ["npm-run-path@6.0.0", "", { "dependencies": { "path-key": "^4.0.0", "unicorn-magic": "^0.3.0" } }, "sha512-9qny7Z9DsQU8Ou39ERsPU4OZQlSTP47ShQzuKZ6PRXpYLtIFgl/DEBYEXKlvcEa+9tHVcK8CF81Y2V72qaZhWA=="],
 
