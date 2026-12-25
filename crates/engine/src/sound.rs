@@ -63,6 +63,10 @@ pub trait Effect: Send {
     /// How long the effect goes on after the sound that goes in has stopped, such as the
     /// time that a reverb rings. This is on top of the latency. If a knob changes it, it is
     /// the longest that it can be.
+    ///
+    /// Nothing is heard after it, so count until the sound is far below -90 dB. What comes later
+    /// in the mixer can still turn it up. Waiting for too long costs little, because
+    /// [`until_silent`](crate::Renderer::until_silent) stops at the silence.
     fn tail(&self) -> Time {
         0
     }

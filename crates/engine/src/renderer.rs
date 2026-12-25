@@ -15,12 +15,15 @@ use crate::{
 /// track and bus is there as well. It knows how many blocks are left, and it stops for
 /// good when it is dropped.
 ///
-/// The audio goes on after the song until everything has rung out. It can go above full
+/// The audio goes on after the song for as long as any sound could last. To end it sooner, use
+/// [`until_silent`](Self::until_silent) or [`until_end`](Self::until_end). It can go above full
 /// level if a track is turned up, or if many loud notes play at once.
 pub struct Renderer {
     /// Each strip comes after all that it gets sound from. The master is the last.
     strips: Vec<Strip>,
     now: Time,
+    /// When the song is over, and when everything has rung out.
+    song_end: Time,
     end: Time,
 }
 
@@ -40,6 +43,7 @@ impl Renderer {
         let mut renderer = Self {
             strips: song.strips,
             now: 0,
+            song_end: song.lead + song.length,
             end: song.lead.saturating_add(song.end),
         };
         while renderer.now < song.lead {
@@ -55,6 +59,11 @@ impl Renderer {
     pub fn source(&self, id: &str) -> Option<&Block> {
         let strip = self.strips.iter().find(|strip| strip.id == id)?;
         Some(&strip.aligned)
+    }
+
+    /// How many samples of the song are still to come.
+    pub(crate) fn left(&self) -> Time {
+        self.song_end - self.now
     }
 
     fn render(&mut self) -> Block {

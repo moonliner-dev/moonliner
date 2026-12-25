@@ -69,7 +69,7 @@ fn lists_everything_that_does_not_fit() {
         ),
         format!("{b}[0].sidechain: has no use here, because this effect only hears its own sound"),
         format!("{b}[1].settings.seconds: can't change during a song"),
-        format!("{b}[2].settings.seconds: is 1000000000, but must be from 0.01 to 2"),
+        format!("{b}[2].settings.seconds: is 1000000000, but must be from 0.01 to 100"),
         format!("{b}[3].settings.size: is \"size\", but there are no settings"),
         format!("{b}[4].name: is \"reverb\", {effects}"),
         format!("master.effects[0].name: is \"limiter\", {effects}"),

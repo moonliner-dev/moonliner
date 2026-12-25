@@ -35,6 +35,7 @@ pub(crate) struct Song {
     pub(crate) strips: Vec<Strip>,
     /// How long the strips have to run before the song comes out. These are whole blocks.
     pub(crate) lead: Time,
+    pub(crate) length: Time,
     /// When everything has rung out.
     pub(crate) end: Time,
 }
@@ -111,8 +112,10 @@ impl<'a> Builder<'a> {
         for strip in &mut self.strips {
             strip.wait = Delay::new(lead - strip.fader.lag);
         }
+        let length = self.time(self.score.length);
         Ok(Song {
-            end: self.time(self.score.length).max(self.ends[master]),
+            length,
+            end: length.max(self.ends[master]),
             strips: self.strips,
             lead,
         })

@@ -193,7 +193,7 @@ struct Echo {
 impl Echo {
     fn new(settings: &mut Settings<'_>) -> Self {
         let length =
-            samples(settings.fixed("seconds", "The time to the repeat.", 0.25, 0.01..=2.0));
+            samples(settings.fixed("seconds", "The time to the repeat.", 0.25, 0.01..=100.0));
         Self {
             held: vec![[0.0; 2]; usize::try_from(length).expect("a time is positive")],
             oldest: 0,

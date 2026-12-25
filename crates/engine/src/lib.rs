@@ -68,6 +68,7 @@ mod builder;
 mod clip;
 mod control;
 mod description;
+mod ending;
 mod library;
 mod renderer;
 mod settings;
