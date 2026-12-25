@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Description } from "@moonliner/engine";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -119,5 +120,42 @@ describe.skipIf(!isBuilt)("check", () => {
     await Bun.write(join(folder, "empty.ts"), "export const song = 1;\n");
     expect((await moonliner("check", "empty.ts")).errors).toContain("export default song(");
     expect((await moonliner("check", "nowhere.ts")).code).toBe(1);
+  });
+});
+
+describe.skipIf(!isBuilt)("sounds", () => {
+  test("lists everything there is", async () => {
+    const { output } = await moonliner("sounds");
+    expect(output).toMatch(/^Instruments:\n.*^ {2}synth .*^Effects:\n.*^ {2}reverb /ms);
+  });
+
+  test("tells what a setting can be, and what it does", async () => {
+    const { output } = await moonliner("sounds", "compressor");
+    expect(output).toMatch(/^ {2}thresholdDb: From -60 to 0 dB, usually -18\.\n {6}How loud/m);
+    expect(output).toContain('can listen to another track: `sidechain: "kick"`');
+    expect((await moonliner("sounds", "duck")).output).toContain("has to listen");
+    expect((await moonliner("sounds", "lowPass", "cutoff")).output).toContain("Moves by ratio.");
+  });
+
+  test("shows the synth on a page, and the rest on request", async () => {
+    const { output } = await moonliner("sounds", "synth");
+    expect(output.split("\n").length).toBeLessThan(130);
+    const { settings } = JSON.parse(
+      (await moonliner("sounds", "synth", "--json")).output,
+    ) as Description;
+    for (const { name } of settings.filter(({ name }) => !name.includes("To"))) {
+      expect(output).toContain(`  ${name}: `);
+    }
+
+    const filter = await moonliner("sounds", "synth", "filter1");
+    expect(filter.output).toContain("  lfo1ToFilter1Semitones: ");
+    expect(filter.output).not.toContain("  filter2CutoffHz: ");
+  });
+
+  test("a name that doesn't exist lists those that do", async () => {
+    const { code, errors } = await moonliner("sounds", "flute");
+    expect(code).toBe(1);
+    expect(errors).toMatch(/no instrument or effect flute\. There are .*synth.*reverb/);
+    expect((await moonliner("sounds", "synth", "flute")).code).toBe(1);
   });
 });

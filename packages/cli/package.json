@@ -1,6 +1,6 @@
 {
   "name": "moonliner",
-  "description": "Find the mistakes in a song that is written as code",
+  "description": "Find the mistakes in a song that is written as code, and the sounds for it",
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",

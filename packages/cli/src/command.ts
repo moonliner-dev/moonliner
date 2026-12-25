@@ -67,7 +67,7 @@ ${table([...rows, HELP])}`;
 }
 
 /** Rows with two columns. */
-function table(rows: readonly (readonly string[])[]): string {
+export function table(rows: readonly (readonly string[])[]): string {
   const width = Math.max(...rows.map(([first = ""]) => first.length));
   return rows.map(([first = "", second]) => `  ${first.padEnd(width)}  ${second}`).join("\n");
 }

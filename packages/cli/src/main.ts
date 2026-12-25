@@ -4,9 +4,10 @@ import packageJson from "../package.json" with { type: "json" };
 import { check } from "./check.ts";
 import { type Command, help, overview } from "./command.ts";
 import { Mistake, WrongUsage } from "./mistake.ts";
+import { sounds } from "./sounds.ts";
 import { failed } from "./terminal.ts";
 
-const commands: Record<string, Command> = { check };
+const commands: Record<string, Command> = { check, sounds };
 
 async function main([name, ...rest]: string[]): Promise<void> {
   if (name === undefined || name === "help" || name === "--help" || name === "-h") {

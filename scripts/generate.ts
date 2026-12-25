@@ -8,25 +8,8 @@
 
 import { $ } from "bun";
 import { compile, type JSONSchema } from "json-schema-to-typescript";
-import type { Description, Moves, Values } from "../packages/engine/src/generated/told.ts";
-
-/** What is said about the way in which a number moves, unless it is the usual way. */
-const moving: Readonly<Record<Moves, string>> = {
-  evenly: "",
-  byRatio: " Moves by ratio.",
-  inTicks: " Follows the tempo.",
-  never: " Can't move.",
-};
-
-/** What the end of a name says about its numbers. */
-const UNITS: Readonly<Record<string, string>> = {
-  Hz: " Hz",
-  Db: " dB",
-  Seconds: " seconds",
-  Ticks: " ticks",
-  Semitones: " semitones",
-  Cents: " cents",
-};
+import { limits } from "../packages/cli/src/limits.ts";
+import type { Description, Values } from "../packages/engine/src/generated/told.ts";
 
 /**
  * Moves each reference that has a description of its own into an `allOf`. The compiler would
@@ -39,21 +22,12 @@ function keepReference(_key: string, value: unknown) {
   return { description: value.description, allOf: [{ $ref: value.$ref }] };
 }
 
-function settingSchema({ name, about, values }: Description["settings"][number]): JSONSchema {
-  if (values.kind === "recording") {
-    return { description: `${about} The id of a recording in the score.`, type: "string" };
-  }
-  if (values.kind === "choice") {
-    const [usual] = values.options;
-    return { description: `${about} Usually "${usual}".`, enum: values.options };
-  }
-  const { usual, lowest, highest, moves } = values;
-  const unit = Object.keys(UNITS).find((unit) => name.endsWith(unit)) ?? "";
-  const range = `From ${lowest} to ${highest}${UNITS[unit] ?? ""}, usually ${usual}.`;
-  return {
-    description: `${about} ${range}${moving[moves]}`,
-    tsType: moves === "never" ? "number" : "Knob",
-  };
+function settingSchema(setting: Description["settings"][number]): JSONSchema {
+  const { about, values } = setting;
+  const description = `${about} ${limits(setting)}`;
+  if (values.kind === "recording") return { description, type: "string" };
+  if (values.kind === "choice") return { description, enum: values.options };
+  return { description, tsType: values.moves === "never" ? "number" : "Knob" };
 }
 
 /** An object with the settings of a sound. */

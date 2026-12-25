@@ -3,7 +3,7 @@ import { type Engine, engine } from "./engine.ts";
 import init from "./generated/engine.js";
 
 export type { Engine, Instrument, Recording, Sounds } from "./engine.ts";
-export type { Description, Descriptions, Report, Times } from "./generated/told.ts";
+export type { Description, Descriptions, Moves, Report, Times } from "./generated/told.ts";
 export type { Player } from "./player.ts";
 
 /** Frames in one second. */
