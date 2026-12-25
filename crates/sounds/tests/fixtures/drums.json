@@ -1,0 +1,149 @@
+{
+  "808 kick": {
+    "instrument": "kick",
+    "pitch": 31,
+    "length": 240,
+    "settings": {
+      "dropSemitones": 22,
+      "dropSeconds": 0.06,
+      "decaySeconds": 1.2,
+      "decayCurve": 1,
+      "clickLevel": 0.25,
+      "clickHz": 2000,
+      "driveDb": 0,
+      "highCutHz": 5000
+    }
+  },
+  "808 bass": {
+    "instrument": "kick",
+    "pitch": 26,
+    "length": 1920,
+    "settings": {
+      "dropSemitones": 22,
+      "dropSeconds": 0.06,
+      "decaySeconds": 3,
+      "decayCurve": 0.5,
+      "clickLevel": 0.12,
+      "driveDb": 12,
+      "highCutHz": 2500,
+      "stops": "withNote"
+    }
+  },
+  "909 kick": {
+    "instrument": "kick",
+    "pitch": 31,
+    "length": 240,
+    "settings": {
+      "dropSemitones": 28,
+      "dropSeconds": 0.1,
+      "decaySeconds": 0.6,
+      "decayCurve": 0.8,
+      "clickLevel": 1,
+      "clickHz": 5000,
+      "driveDb": 3
+    }
+  },
+  "hardtekk kick": {
+    "instrument": "kick",
+    "pitch": 33,
+    "length": 240,
+    "settings": {
+      "dropSemitones": 48,
+      "dropSeconds": 0.12,
+      "decaySeconds": 0.32,
+      "decayCurve": 0.4,
+      "clickLevel": 1,
+      "clickHz": 3500,
+      "driveDb": 34,
+      "highCutHz": 6000
+    }
+  },
+  "909 snare": {
+    "instrument": "snare",
+    "pitch": 60,
+    "length": 240,
+    "settings": {
+      "tuneHz": 190,
+      "dropSemitones": 10,
+      "bodyDecaySeconds": 0.2,
+      "snapDecaySeconds": 0.35,
+      "snapHz": 5000
+    }
+  },
+  "trap snare": {
+    "instrument": "snare",
+    "pitch": 60,
+    "length": 240,
+    "settings": {
+      "tuneHz": 240,
+      "dropSemitones": 12,
+      "bodyLevel": 0.6,
+      "bodyDecaySeconds": 0.12,
+      "snapLevel": 1,
+      "snapDecaySeconds": 0.4,
+      "snapHz": 6500,
+      "driveDb": 6
+    }
+  },
+  "house clap": {
+    "instrument": "clap",
+    "pitch": 60,
+    "length": 240,
+    "settings": { "decaySeconds": 0.45, "toneHz": 1300, "width": 0.5 }
+  },
+  "808 rim": {
+    "instrument": "rim",
+    "pitch": 60,
+    "length": 240,
+    "settings": { "tuneHz": 1710, "shellHz": 457, "decaySeconds": 0.03, "driveDb": 12 }
+  },
+  "trap hat": {
+    "instrument": "hat",
+    "pitch": 60,
+    "length": 120,
+    "settings": { "noise": 0.6, "lowCutHz": 9000, "closedDecaySeconds": 0.08 }
+  },
+  "808 open hat": {
+    "instrument": "hat",
+    "pitch": 60,
+    "length": 960,
+    "settings": { "noise": 0, "lowCutHz": 6000, "openDecaySeconds": 0.9 }
+  },
+  "crash": {
+    "instrument": "cymbal",
+    "pitch": 60,
+    "length": 240,
+    "settings": { "decaySeconds": 4, "noise": 0.7, "strikeLevel": 0.4 }
+  },
+  "ride": {
+    "instrument": "cymbal",
+    "pitch": 60,
+    "length": 240,
+    "settings": {
+      "decaySeconds": 2.5,
+      "noise": 0.3,
+      "lowCutHz": 9000,
+      "strikeLevel": 0.3,
+      "bellLevel": 0.7,
+      "bellHz": 3300
+    }
+  },
+  "808 low tom": {
+    "instrument": "tom",
+    "pitch": 41,
+    "length": 240,
+    "settings": {
+      "dropSemitones": 1.5,
+      "decaySeconds": 0.6,
+      "overtones": 0,
+      "clickLevel": 0.12,
+      "driveDb": 0
+    }
+  },
+  "tambourine": {
+    "instrument": "shaker",
+    "pitch": 60,
+    "length": 240,
+    "settings": { "jingles": 0.8, "beadsPerSecond": 400, "decaySeconds": 0.5 }
+  }
+}

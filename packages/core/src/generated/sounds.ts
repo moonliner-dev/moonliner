@@ -378,6 +378,47 @@ export interface Sounds {
       resonance?: Knob;
     };
     /**
+     * Plays shakers, maracas and tambourines. Note 60 plays them as they are set, and other notes higher or lower.
+     */
+    shaker: {
+      /**
+       * What the beads sound like. 3000 is a cabasa or a wooden shaker, 8000 usual, and 12000 fine sand. From 500 to 16000, usually 8000.
+       */
+      toneHz?: Knob;
+      /**
+       * How many beads fall. 100 rattles like a few dry peas, 3000 is usual, and from 8000 up it is a smooth hiss. From 20 to 20000, usually 3000.
+       */
+      beadsPerSecond?: Knob;
+      /**
+       * How long the beads take to get to the other side. 0 is a hard shake that is right on time, and 0.05 a lazy one that is loudest a little later. Each hit keeps the value that it starts with. From 0 to 0.5, usually 0.
+       */
+      swellSeconds?: Knob;
+      /**
+       * How long it then takes to fade. 0.06 is a tight maraca, 0.12 usual, and 0.5 a tambourine that rings. Each hit keeps the value that it starts with. From 0.01 to 3, usually 0.12.
+       */
+      decaySeconds?: Knob;
+      /**
+       * How much of it is metal and not beads. 0 is a shaker, and from 0.5 up it is a tambourine or sleigh bells. From 0 to 1, usually 0.
+       */
+      jingles?: Knob;
+      /**
+       * How far the beads spread from left to right. At 0 they are all in the middle. From 0 to 1, usually 0.
+       */
+      width?: Knob;
+      /**
+       * How hard the shaker is driven. More of it is denser and rougher. From 0 to 48, usually 6.
+       */
+      driveDb?: Knob;
+      /**
+       * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.3.
+       */
+      variation?: Knob;
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0.
+       */
+      seed?: number;
+    };
+    /**
      * Plays snare drums. Note 60 plays the drum as it is set, and other notes higher or lower.
      */
     snare: {
@@ -1199,6 +1240,47 @@ export interface Sounds {
        * How long it then takes to move all the way. From 0 to 20, usually 0.
        */
       lfo2FadeSeconds?: Knob;
+    };
+    /**
+     * Plays toms, congas and other drums that are tuned. The drum plays the pitch of the note, which is 41 for a low tom and 50 for a high one.
+     */
+    tom: {
+      /**
+       * How far above the note the drum starts before its pitch falls. 2 is an 808 or a conga, 5 a tom that is hit hard, and from 12 up it sounds like the electronic drums of the eighties. Each hit keeps the value that it starts with. From 0 to 48, usually 4.
+       */
+      dropSemitones?: Knob;
+      /**
+       * How long the pitch takes to fall to the note. 0.05 only adds a knock, and from 0.2 up the fall can be heard as a slide. Each hit keeps the value that it starts with. From 0.002 to 2, usually 0.1.
+       */
+      dropSeconds?: Knob;
+      /**
+       * How long the drum rings. 0.3 is a conga or a damped tom, 0.8 usual, and 2 an open floor tom. Each hit keeps the value that it starts with. From 0.02 to 6, usually 0.8.
+       */
+      decaySeconds?: Knob;
+      /**
+       * How much of the skin is heard next to the note. At 0 it is as pure as an 808, 0.3 sounds like a real drum, and 1 hollow like a barrel. More of it leaves less of the note, which is a little quieter. From 0 to 1, usually 0.3.
+       */
+      overtones?: Knob;
+      /**
+       * How loud the click is at the start. It helps the drum to be heard on small speakers and in a full mix. From 0 to 1, usually 0.5.
+       */
+      clickLevel?: Knob;
+      /**
+       * What the click sounds like. 1000 is a knock on wood, 3000 the snap of a stick, and 10000 only a tick. From 200 to 16000, usually 2500.
+       */
+      clickHz?: Knob;
+      /**
+       * How hard the drum is driven. 6 makes it fuller, and from 18 up it growls. From 0 to 48, usually 3.
+       */
+      driveDb?: Knob;
+      /**
+       * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.1.
+       */
+      variation?: Knob;
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0.
+       */
+      seed?: number;
     };
   };
   /**

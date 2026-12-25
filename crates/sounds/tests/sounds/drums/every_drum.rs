@@ -20,7 +20,7 @@ fn starts_on_time_and_never_gets_too_loud() {
         let peak_level = peak(&audio);
         // Together they make a kit, in which the metal is far quieter than the skins.
         let expected = match drum {
-            "hat" => 0.12..0.35,
+            "hat" | "shaker" => 0.12..0.35,
             "cymbal" | "cowbell" => 0.3..0.5,
             _ => 0.6..1.0,
         };
@@ -53,6 +53,7 @@ fn has_room_for_the_loudest_parts() {
     let drums = [
         ("kick", 31.0, &click),
         ("rim", 60.0, &click),
+        ("tom", 45.0, &click),
         ("snare", 60.0, &snare),
     ];
     for (drum, pitch, settings) in drums {
@@ -66,7 +67,7 @@ fn has_room_for_the_loudest_parts() {
 /// A drive makes the quiet parts of a sound louder, of which noise has more than a tone.
 #[test]
 fn stays_as_loud_when_its_noise_is_driven() {
-    for drum in ["clap", "cymbal", "hat", "snare"] {
+    for drum in ["clap", "cymbal", "hat", "shaker", "snare"] {
         let level = |drive: f64| {
             let settings = json!({ "driveDb": drive, "variation": 0 });
             db(power(&play_start(samples(30.0), drum, &settings, &[at(0, 60.0)])).sqrt())
@@ -158,7 +159,7 @@ fn sounds_softer_and_duller_when_it_is_hit_softly() {
         let duller = db(highs(&soft) / highs(&hard));
         // A skin loses its highs. Wires, metal and hands keep almost all of them.
         let expected = match drum {
-            "kick" => -24.1..-22.0,
+            "kick" | "tom" => -24.1..-22.0,
             "rim" | "cowbell" => -18.2..-16.0,
             _ => -14.6..-13.0,
         };
@@ -211,6 +212,12 @@ fn follows_a_knob_while_it_rings_and_never_clicks() {
             60.0,
             json!({ "tuneHz": 100, "snapLevel": 0, "bodyDecaySeconds": 2 }),
             [("driveDb", 0.0, 12.0), ("bodyLevel", 0.2, 1.0)],
+        ),
+        (
+            "tom",
+            45.0,
+            json!({ "dropSemitones": 0, "clickLevel": 0, "decaySeconds": 3 }),
+            [("driveDb", 0.0, 12.0), ("overtones", 0.0, 1.0)],
         ),
     ] {
         for (knob, from, to) in knobs {

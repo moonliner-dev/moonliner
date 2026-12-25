@@ -6,8 +6,11 @@ mod cymbal;
 mod every_drum;
 mod hat;
 mod kick;
+mod named;
 mod rim;
+mod shaker;
 mod snare;
+mod tom;
 
 use moonliner_engine::Frame;
 use serde_json::Value;
@@ -18,14 +21,16 @@ use crate::{
 };
 
 /// Every drum, with the pitch at which it is usually played.
-pub const DRUMS: [(&str, f64); 7] = [
+pub const DRUMS: [(&str, f64); 9] = [
     ("clap", 60.0),
     ("cowbell", 60.0),
     ("cymbal", 60.0),
     ("hat", 60.0),
     ("kick", 31.0),
     ("rim", 60.0),
+    ("shaker", 60.0),
     ("snare", 60.0),
+    ("tom", 45.0),
 ];
 
 /// A short note at full velocity.
