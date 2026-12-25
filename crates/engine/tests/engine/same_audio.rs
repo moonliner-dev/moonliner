@@ -29,5 +29,5 @@ fn gives_the_same_audio_on_every_computer() {
     let checksum = bytes.fold(0xcbf2_9ce4_8422_2325, |hash: u64, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
     });
-    assert_eq!(checksum, 0xc526_31a9_d221_d184);
+    assert_eq!(checksum, 0xac00_16b0_4c1e_5c20);
 }

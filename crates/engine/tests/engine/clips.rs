@@ -52,6 +52,18 @@ fn sounds_whole_when_it_is_cut_in_two() {
     }
 }
 
+/// The second clip fades in, so it starts just before the first.
+#[test]
+fn plays_clips_that_start_together() {
+    let first = json!({ "at": 960, "length": 960, "recording": "ramp" });
+    let second = json!({ "at": 960, "length": 960, "recording": "ramp", "skipSeconds": 0.5 });
+    let both = play(&json!([first, second]));
+    let alone = (play(&json!([first])), play(&json!([second])));
+    for (i, frame) in both.iter().enumerate() {
+        assert_near(frame[1], alone.0[i][1] + alone.1[i][1]);
+    }
+}
+
 #[test]
 fn plays_clips_over_each_other() {
     let clip = json!({ "at": 0, "length": 1920, "recording": "ramp", "gainDb": -20 });

@@ -98,7 +98,15 @@ impl<'a> Settings<'a> {
         });
         if chosen.is_none() {
             let names: Vec<_> = options.iter().map(|(option, _)| *option).collect();
-            self.wrong(name, &format!("must be one of these: {}", list(&names)));
+            match given {
+                Some(Setting::Text(text)) => self.problems.push(Problem::unknown(
+                    self.path_of(name),
+                    text,
+                    "options",
+                    &names,
+                )),
+                _ => self.wrong(name, &format!("must be one of these: {}", names.join(", "))),
+            }
         }
         chosen.unwrap_or(&options[0]).1
     }
@@ -120,7 +128,7 @@ impl<'a> Settings<'a> {
                 return usual.into();
             }
         };
-        let path = format!("{}.settings.{name}", self.path);
+        let path = self.path_of(name);
         let problems_before = self.problems.len();
         match knob {
             Knob::Fixed(value) => self
@@ -141,17 +149,22 @@ impl<'a> Settings<'a> {
 
     fn wrong(&mut self, name: &str, message: &str) {
         self.problems.push(Problem {
-            path: format!("{}.settings.{name}", self.path),
+            path: self.path_of(name),
             message: message.to_owned(),
         });
     }
 
+    fn path_of(&self, name: &str) -> String {
+        format!("{}.settings.{name}", self.path)
+    }
+
     /// Everything that is wrong, once the instrument or effect has read all it needs.
     pub(crate) fn finish(mut self) -> Vec<Problem> {
-        let names = list(&self.asked);
         for name in self.given.keys() {
             if !self.asked.contains(&name.as_str()) {
-                self.wrong(name, &format!("isn't one of the settings: {names}"));
+                let path = self.path_of(name);
+                self.problems
+                    .push(Problem::unknown(path, name, "settings", &self.asked));
             }
         }
         if self.has_sidechain && !self.uses_sidechain {
@@ -161,14 +174,5 @@ impl<'a> Settings<'a> {
             });
         }
         self.problems
-    }
-}
-
-/// Some names for a message.
-pub(crate) fn list(names: &[&str]) -> String {
-    if names.is_empty() {
-        "there are none".to_owned()
-    } else {
-        names.join(", ")
     }
 }

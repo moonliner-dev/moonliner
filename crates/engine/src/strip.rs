@@ -43,8 +43,15 @@ pub(crate) struct Cue {
 /// What a cue plays. Its voice is only made when it starts, because a voice can need a lot
 /// of memory and a song can have many thousands of them.
 pub(crate) enum Sound {
-    Note(Arc<dyn Instrument>, Note),
+    /// A note of a part, by its place there.
+    Note(Arc<Part>, usize),
     Clip(Clip),
+}
+
+/// An instrument, and all the notes that it plays.
+pub(crate) struct Part {
+    pub(crate) instrument: Box<dyn Instrument>,
+    pub(crate) notes: Vec<Note>,
 }
 
 /// A sound that has started.
@@ -128,7 +135,7 @@ impl Cue {
             end: self.end,
             gain: self.gain,
             voice: match self.sound {
-                Sound::Note(instrument, note) => instrument.play(note),
+                Sound::Note(part, index) => part.instrument.play(&part.notes, index),
                 Sound::Clip(clip) => Box::new(clip),
             },
         }

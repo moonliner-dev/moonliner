@@ -6,22 +6,29 @@ use crate::{
 };
 
 /// Turns notes into sound.
+///
+/// Both functions get all the notes of the track and the place of the one that they are
+/// about. Most instruments only look at that one. The others are there for a closed hi-hat
+/// that stops an open one, or for a note that slides in from the one before.
 pub trait Instrument: Send + Sync {
     /// When the sound of a note is over. This is after the end of the note if it fades out.
-    fn end(&self, note: &Note) -> Time {
-        note.end
+    fn end(&self, notes: &[Note], index: usize) -> Time {
+        notes[index].end
     }
 
     /// Starts to play a note. This is called when its time has come.
-    fn play(&self, note: Note) -> Box<dyn Voice>;
+    fn play(&self, notes: &[Note], index: usize) -> Box<dyn Voice>;
 }
 
 /// A note for an instrument to play.
+#[derive(Clone, Debug)]
 pub struct Note {
     /// When the note starts.
     pub start: Time,
     /// When the note is let go.
     pub end: Time,
+    /// The key that is played, as a MIDI note number.
+    pub pitch: f64,
     /// How hard the note is played, from 0 to 1.
     pub velocity: f64,
     /// The pitch in hertz, which moves if the note slides.
@@ -30,8 +37,8 @@ pub struct Note {
 
 /// The sound of one note.
 ///
-/// It can only depend on the note and on the settings of the instrument. A note therefore
-/// sounds the same whatever else is played, and can be worked out on its own.
+/// It can only depend on the notes and the settings of its instrument. It therefore sounds
+/// the same whatever other tracks play, and can be worked out on its own.
 pub trait Voice: Send {
     /// Writes the next piece of the sound into `out`, which is silent and at most a block
     /// long. `start` is the time of its first frame. The first call is at the start of the
@@ -54,7 +61,8 @@ pub trait Effect: Send {
     }
 
     /// How long the effect goes on after the sound that goes in has stopped, such as the
-    /// time that a reverb rings.
+    /// time that a reverb rings. This is on top of the latency. If a knob changes it, it is
+    /// the longest that it can be.
     fn tail(&self) -> Time {
         0
     }

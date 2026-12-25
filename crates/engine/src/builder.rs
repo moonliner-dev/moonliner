@@ -11,9 +11,9 @@ use crate::{
     clip::Clip,
     control::Control,
     library::{Library, Recordings},
-    settings::{Settings, list},
-    sound::{Effect, Instrument, Note},
-    strip::{Cue, Fader, Input, Sidechain, Slot, Sound, Strip},
+    settings::Settings,
+    sound::{Effect, Note},
+    strip::{Cue, Fader, Input, Part, Sidechain, Slot, Sound, Strip},
 };
 
 pub(crate) struct Builder<'a> {
@@ -142,31 +142,33 @@ impl<'a> Builder<'a> {
         let score::Instrument { name, settings } = &track.instrument;
         let path = format!("{path}.instrument");
         let Some(make) = library.instruments.get(name) else {
-            self.unknown(library.instruments.keys(), &path);
+            let known: Vec<_> = library.instruments.keys().map(String::as_str).collect();
+            let path = format!("{path}.name");
+            self.problems
+                .push(Problem::unknown(path, name, "instruments", &known));
             return Vec::new();
         };
         let mut settings = Settings::new(settings, false, &path, &self.timeline);
-        let instrument: Arc<dyn Instrument> = make(&mut settings).into();
+        let instrument = make(&mut settings);
         self.problems.extend(settings.finish());
 
-        let cues = track.notes.iter().map(|written| {
-            let note = Note {
-                start: self.time(written.at),
-                end: self.time(written.at + written.length),
-                velocity: written.velocity,
-                frequency: Control::frequency(
-                    written.pitch,
-                    &written.bend,
-                    written.at,
-                    &self.timeline,
-                ),
-            };
-            Cue {
-                start: note.start,
-                end: instrument.end(&note),
-                gain: Control::gain(&written.gain_db, written.at, &self.timeline),
-                sound: Sound::Note(instrument.clone(), note),
-            }
+        let timeline = &self.timeline;
+        let notes = track.notes.iter().map(|note| Note {
+            start: self.time(note.at),
+            end: self.time(note.at + note.length),
+            pitch: note.pitch,
+            velocity: note.velocity,
+            frequency: Control::frequency(note.pitch, &note.bend, note.at, timeline),
+        });
+        let part = Arc::new(Part {
+            instrument,
+            notes: notes.collect(),
+        });
+        let cues = track.notes.iter().enumerate().map(|(i, note)| Cue {
+            start: part.notes[i].start,
+            end: part.instrument.end(&part.notes, i),
+            gain: Control::gain(&note.gain_db, note.at, timeline),
+            sound: Sound::Note(part.clone(), i),
         });
         cues.collect()
     }
@@ -183,7 +185,10 @@ impl<'a> Builder<'a> {
                 sound: Sound::Clip(sound),
             })
         });
-        cues.collect()
+        // A clip that fades in starts a little early, and maybe before the one before it.
+        let mut cues: Vec<_> = cues.collect();
+        cues.sort_by_key(|cue| cue.start);
+        cues
     }
 
     fn time(&self, tick: Tick) -> Time {
@@ -200,9 +205,13 @@ impl<'a> Builder<'a> {
 
         let cues_end = parts.cues.iter().map(|cue| cue.end);
         let cables_end = cables.iter().map(|cable| self.ends[cable.from]);
-        let sounds_end = cues_end.chain(cables_end).max().unwrap_or(0);
-        let tails: Time = effects.iter().map(|fitted| fitted.effect.tail()).sum();
-        self.ends.push(sounds_end + tails);
+        let mut end = cues_end.chain(cables_end).max().unwrap_or(0);
+        for Fitted { effect, sidechain } in &effects {
+            // An effect can make sound from what it listens to.
+            end = end.max(sidechain.map_or(0, |from| self.ends[from]));
+            end = end.saturating_add(effect.tail());
+        }
+        self.ends.push(end);
 
         let lag = self.earliest_lag(&cables, &effects);
         let mut late = lag;
@@ -268,7 +277,10 @@ impl<'a> Builder<'a> {
     fn effect(&mut self, effect: &score::Effect, path: &str) -> Option<Fitted> {
         let library = self.library;
         let Some(make) = library.effects.get(&effect.name) else {
-            self.unknown(library.effects.keys(), path);
+            let known: Vec<_> = library.effects.keys().map(String::as_str).collect();
+            let path = format!("{path}.name");
+            self.problems
+                .push(Problem::unknown(path, &effect.name, "effects", &known));
             return None;
         };
         let sidechain = effect.sidechain.as_ref();
@@ -279,15 +291,6 @@ impl<'a> Builder<'a> {
         let effect = make(&mut settings);
         self.problems.extend(settings.finish());
         Some(Fitted { effect, sidechain })
-    }
-
-    /// Reports an instrument or effect that the library doesn't have.
-    fn unknown<'b>(&mut self, names: impl Iterator<Item = &'b String>, path: &str) {
-        let names: Vec<_> = names.map(String::as_str).collect();
-        self.problems.push(Problem {
-            path: format!("{path}.name"),
-            message: format!("isn't one of those in the library: {}", list(&names)),
-        });
     }
 
     /// Runs cables from a strip to where its sound goes.

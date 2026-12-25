@@ -47,6 +47,26 @@ fn follows_a_tempo_that_changes_smoothly() {
     }
 }
 
+/// The time between two corners has to pass evenly.
+#[test]
+fn finds_where_the_tempo_changes() {
+    let mut score = song();
+    score.tempo = serde_json::from_value(json!({ "keys": [
+        { "at": 1000, "value": 60, "ease": "hold" },
+        { "at": 2000, "value": 120 },
+        { "at": 2600, "value": 90 },
+    ] }))
+    .unwrap();
+    let timeline = timeline(score);
+    let changes = |from, to| timeline.tempo_changes(from, to).collect::<Vec<_>>();
+    assert_eq!(
+        changes(0.0, 17280.0),
+        [1000.0, 2000.0, 2240.0, 2480.0, 2600.0]
+    );
+    assert_eq!(changes(2000.0, 2480.0), [2240.0]);
+    assert!(changes(3000.0, 9000.0).is_empty());
+}
+
 #[test]
 fn counts_bars_across_a_meter_change() {
     let timeline = timeline(song());

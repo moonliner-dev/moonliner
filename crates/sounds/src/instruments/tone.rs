@@ -25,12 +25,14 @@ impl Tone {
 }
 
 impl Instrument for Tone {
-    fn end(&self, note: &Note) -> Time {
-        note.end + samples(self.release.at(note.end))
+    fn end(&self, notes: &[Note], index: usize) -> Time {
+        let end = notes[index].end;
+        end + samples(self.release.at(end))
     }
 
-    fn play(&self, note: Note) -> Box<dyn Voice> {
-        let end = self.end(&note);
+    fn play(&self, notes: &[Note], index: usize) -> Box<dyn Voice> {
+        let note = notes[index].clone();
+        let end = self.end(notes, index);
         Box::new(ToneVoice {
             attack: f64::from(samples(self.attack.at(note.start))),
             release: f64::from(end - note.end),
@@ -61,7 +63,13 @@ impl Voice for ToneVoice {
         for ((frame, hertz), now) in out.iter_mut().zip(frequency).zip(start..) {
             let rise = (f64::from(now - self.note.start) / self.attack).min(1.0);
             let fall = (f64::from(self.end - now) / self.release).min(1.0);
-            let wave = libm::sin(TAU * self.turns);
+            // Above half the sample rate, the samples would describe a lower tone instead.
+            let is_possible = hertz < f64::from(SAMPLE_RATE / 2);
+            let wave = if is_possible {
+                libm::sin(TAU * self.turns)
+            } else {
+                0.0
+            };
             *frame = [wave * rise * fall * self.level; 2];
             self.turns += hertz / f64::from(SAMPLE_RATE);
         }

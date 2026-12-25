@@ -41,34 +41,82 @@ fn keeps_the_same_power_as_a_sound_moves() {
     }
 }
 
-/// Moves a knob over the second and third quarter note, and compares every sample.
+/// The level of a sound that is always at full level, after an effect that changes its
+/// volume.
+fn levels(tempo: &Value, settings: &Value) -> Vec<f64> {
+    let recordings = Recordings::from([("one".to_owned(), vec![[1.0; 2]; 400_000].into())]);
+    let clip = json!({ "at": 0, "length": 3840, "recording": "one" });
+    let volume = json!({ "name": "test/volume", "settings": settings });
+    let song = song(&json!({
+        "tempo": tempo,
+        "recordings": [{ "id": "one", "file": "one.wav" }],
+        "audioTracks": [{
+            "id": "a", "clips": [clip], "channel": { "effects": [volume] }
+        }],
+    }));
+    let audio = render_with(&song, &[], &recordings).0;
+    audio.iter().map(|frame| frame[0]).collect()
+}
+
 #[test]
 fn moves_a_knob_on_every_sample() {
-    let level_at = |effect: &Value| {
-        // A recording that is at full level all the time.
-        let recordings = Recordings::from([("one".to_owned(), vec![[1.0; 2]; 96_000].into())]);
-        let mut song = song(&json!({
-            "recordings": [{ "id": "one", "file": "one.wav" }],
-            "audioTracks": [{
-                "id": "a",
-                "clips": [{ "at": 0, "length": 3840, "recording": "one" }],
-            }],
-        }));
-        song["audioTracks"][0]["channel"] = json!({ "effects": [effect] });
-        render_with(&song, &[], &recordings).0
-    };
     let times = json!({ "keys": [{ "at": 960, "value": 1 }, { "at": 2880, "value": 4 }] });
+    let evenly = levels(&json!(120), &json!({ "times": times }));
+    let by_ratio = json!({ "timesByRatio": times, "moves": "byRatio" });
+    let by_ratio = levels(&json!(120), &by_ratio);
+    // The clip fades out in the last 96 samples.
+    for (i, now) in (0..4 * QUARTER - 96).zip(0_u32..).step_by(7) {
+        // The part of the way from the first key to the second.
+        let way = ((f64::from(now) - 24_000.0) / 48_000.0).clamp(0.0, 1.0);
+        assert!((evenly[i] - (1.0 + 3.0 * way)).abs() < 1e-9, "at {i}");
+        assert!((by_ratio[i] - libm::pow(4.0, way)).abs() < 1e-9, "at {i}");
+    }
+}
 
-    let evenly = level_at(&json!({ "name": "test/volume", "settings": { "times": times } }));
-    let by_ratio = level_at(&json!({
-        "name": "test/volume", "settings": { "timesByRatio": times, "moves": "byRatio" }
-    }));
-    for i in (0..4 * QUARTER).step_by(7) {
-        let moved = f64::from(u32::try_from(i.saturating_sub(QUARTER)).unwrap()) / 48_000.0;
-        let moved = moved.min(1.0);
-        let close = |actual: f64, expected: f64| (actual - expected).abs() < 1e-9;
-        assert!(close(evenly[i][0], 1.0 + 3.0 * moved), "at {i}");
-        assert!(close(by_ratio[i][0], libm::pow(4.0, moved)), "at {i}");
+/// Whatever the tempo does, a knob is halfway between two keys on the beat that is halfway
+/// between them, and moves evenly from beat to beat.
+#[test]
+fn moves_a_knob_with_the_beat() {
+    let times = json!({ "keys": [{ "at": 0, "value": 0 }, { "at": 3840, "value": 4 }] });
+    let sudden = json!({ "keys": [
+        { "at": 0, "value": 60, "ease": "hold" }, { "at": 1920, "value": 240 }
+    ] });
+    let smooth = json!({ "keys": [{ "at": 0, "value": 60 }, { "at": 3840, "value": 180 }] });
+    // Where the third quarter note starts: after two seconds, or after the integral of one
+    // over the tempo, which is twice the logarithm of 2.
+    let third_beats = [96_000, 66_542];
+    for (tempo, third_beat) in [sudden, smooth].iter().zip(third_beats) {
+        let levels = levels(tempo, &json!({ "times": times }));
+        assert_near(levels[third_beat], 2.0);
+    }
+}
+
+#[test]
+fn never_leaves_the_range_of_a_knob() {
+    // Rounding would take this pan past the left speaker, and the square root of a negative
+    // number isn't one.
+    let pan = json!({ "keys": [
+        { "at": 1001, "value": 0.639_999_999_999_999_9 }, { "at": 3438, "value": -1 },
+    ] });
+    let mut song = tracks(&[tone("a", &json!({ "pan": pan }))]);
+    song["tempo"] = json!(90);
+    assert!(
+        render(&song)
+            .iter()
+            .flatten()
+            .all(|sample| sample.is_finite())
+    );
+}
+
+#[test]
+fn jumps_on_the_sample_of_a_note() {
+    for tempo in 60..200 {
+        let gain = json!({ "keys": [
+            { "at": 0, "value": -96, "ease": "hold" }, { "at": 960, "value": 0 },
+        ] });
+        let mut song = tracks(&[click("a", &json!({ "gainDb": gain }))]);
+        song["tempo"] = json!(tempo);
+        assert_near(peak(&render(&song)), 1.0);
     }
 }
 
@@ -91,6 +139,18 @@ fn lets_an_effect_ring_out_after_the_song() {
     song["master"] = json!({ "effects": [echo(2.0)] });
     // The song lasts 4 quarter notes, and the last repeat of a repeat is after 6 more.
     assert_eq!(sounding(&render(&song)).last(), Some(&(7 * QUARTER)));
+}
+
+#[test]
+fn rings_out_after_a_sound_that_only_an_effect_hears() {
+    let echo = json!({ "name": "test/echo", "settings": { "seconds": 1.0 } });
+    let hear = json!({ "name": "test/add-sidechain", "sidechain": "late" });
+    let mut song = tracks(&[
+        click("early", &json!({ "effects": [hear, echo] })),
+        click("late", &json!({})),
+    ]);
+    song["tracks"][1]["notes"][0]["at"] = json!(2880);
+    assert_eq!(sounding(&render(&song)).last(), Some(&(5 * QUARTER)));
 }
 
 #[test]

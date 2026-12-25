@@ -167,7 +167,7 @@ fn explains_wrong_notes_and_clips() {
         (
             "/audioTracks/0/clips/0/recording",
             json!("snow"),
-            "audioTracks[0].clips[0].recording: must be the id of a recording",
+            "audioTracks[0].clips[0].recording: is \"snow\", but must be one of the recordings: rain",
         ),
         (
             "/audioTracks/0/clips",
@@ -196,7 +196,7 @@ fn explains_wrong_channels() {
         (
             "/tracks/1/channel/effects/1/sidechain",
             json!("drums"),
-            "tracks[1].channel.effects[1].sidechain: must be the id of a track or a bus",
+            "tracks[1].channel.effects[1].sidechain: is \"drums\", but must be one of the tracks and buses: piano, low-bass, weather, hall",
         ),
         (
             "/tracks/0/channel/gainDb",
@@ -211,7 +211,7 @@ fn explains_wrong_channels() {
         (
             "/tracks/0/channel/sends/0/to",
             json!("weather"),
-            "tracks[0].channel.sends[0].to: must be the id of a bus",
+            "tracks[0].channel.sends[0].to: is \"weather\", but must be one of the buses: hall",
         ),
         (
             "/tracks/0/channel/sends/0/gainDb",
@@ -221,7 +221,7 @@ fn explains_wrong_channels() {
         (
             "/audioTracks/0/channel/output",
             json!("piano"),
-            "audioTracks[0].channel.output: must be the id of a bus",
+            "audioTracks[0].channel.output: is \"piano\", but must be one of the buses: hall",
         ),
         (
             "/master/gainDb",

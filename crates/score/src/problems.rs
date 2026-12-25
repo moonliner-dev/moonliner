@@ -51,6 +51,21 @@ impl fmt::Display for Problems {
 }
 
 impl Problem {
+    /// The problem with a name that stands for nothing. `kind` says what it should be, such
+    /// as `buses`.
+    #[must_use]
+    pub fn unknown(path: String, name: &str, kind: &str, known: &[&str]) -> Self {
+        let message = if known.is_empty() {
+            format!("is \"{name}\", but there are no {kind}")
+        } else {
+            format!(
+                "is \"{name}\", but must be one of the {kind}: {}",
+                known.join(", ")
+            )
+        };
+        Self { path, message }
+    }
+
     /// The problem with a value that isn't in a range, unless it is.
     pub fn out_of_range<T: PartialOrd + fmt::Display>(
         value: &T,
@@ -97,10 +112,10 @@ struct Checker<'a> {
     problems: Vec<Problem>,
     /// Where the song ends.
     length: Tick,
-    recordings: HashSet<&'a str>,
+    recordings: Vec<&'a str>,
     /// The ids of all tracks and buses.
-    sources: HashSet<&'a str>,
-    buses: HashSet<&'a str>,
+    sources: Vec<&'a str>,
+    buses: Vec<&'a str>,
 }
 
 impl<'a> Checker<'a> {
@@ -346,11 +361,12 @@ impl<'a> Checker<'a> {
 
     fn clip(&mut self, clip: &Clip, path: impl Fn() -> String) {
         self.stretch(clip.at, clip.length, &path);
-        self.require(
-            self.recordings.contains(clip.recording.as_str()),
-            || format!("{}.recording", path()),
-            "must be the id of a recording",
-        );
+        if !self.recordings.contains(&&*clip.recording) {
+            let path = format!("{}.recording", path());
+            let known = &self.recordings;
+            self.problems
+                .push(Problem::unknown(path, &clip.recording, "recordings", known));
+        }
         self.in_range(clip.skip_seconds, &(0.0..=MAX_SECONDS), || {
             format!("{}.skipSeconds", path())
         });
@@ -390,7 +406,10 @@ impl<'a> Checker<'a> {
     }
 
     fn bus(&mut self, id: &str, path: impl FnOnce() -> String) {
-        self.require(self.buses.contains(id), path, "must be the id of a bus");
+        if !self.buses.contains(&id) {
+            self.problems
+                .push(Problem::unknown(path(), id, "buses", &self.buses));
+        }
     }
 
     fn effects(&mut self, effects: &[Effect], path: &str) {
@@ -400,12 +419,13 @@ impl<'a> Checker<'a> {
             for (name, setting) in &effect.settings {
                 self.setting(setting, &format!("{path}.settings.{name}"));
             }
-            if let Some(id) = &effect.sidechain {
-                self.require(
-                    self.sources.contains(id.as_str()),
-                    || format!("{path}.sidechain"),
-                    "must be the id of a track or a bus",
-                );
+            if let Some(id) = &effect.sidechain
+                && !self.sources.contains(&&**id)
+            {
+                let path = format!("{path}.sidechain");
+                let known = &self.sources;
+                self.problems
+                    .push(Problem::unknown(path, id, "tracks and buses", known));
             }
         }
     }

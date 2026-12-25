@@ -86,6 +86,22 @@ fn swells_while_a_note_is_held() {
 }
 
 #[test]
+fn lets_a_note_stop_the_one_before() {
+    let hit = |at| json!({ "at": at, "length": 1, "pitch": 42, "velocity": 1 });
+    let song = song(&json!({ "tracks": [{
+        "id": "hat",
+        "instrument": { "name": "test/hat" },
+        "notes": [hit(0), hit(240), hit(960)],
+    }] }));
+    let audio = render(&song);
+    let sixteenth = QUARTER / 4;
+    // The first is cut short, and the others last for a quarter of a second.
+    let expected = (0..3 * sixteenth).chain(QUARTER..QUARTER + 12_000);
+    assert_eq!(sounding(&audio), expected.collect::<Vec<_>>());
+    assert_eq!(peak(&audio), 1.0);
+}
+
+#[test]
 fn keeps_playing_until_the_song_is_over() {
     let silence = render(&song(&json!({})));
     assert_eq!(silence.len(), 4 * QUARTER);

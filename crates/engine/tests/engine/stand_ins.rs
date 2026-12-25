@@ -11,6 +11,7 @@ pub fn library() -> Library {
     let mut library = Library::default();
     library.add_instrument("test/wave", |_| Wave);
     library.add_instrument("test/click", Click::new);
+    library.add_instrument("test/hat", |_| Hat);
     library.add_effect("test/volume", Volume::new);
     library.add_effect("test/echo", Echo::new);
     library.add_effect("test/look-ahead", LookAhead::new);
@@ -22,8 +23,11 @@ pub fn library() -> Library {
 struct Wave;
 
 impl Instrument for Wave {
-    fn play(&self, note: Note) -> Box<dyn Voice> {
-        Box::new(WaveVoice { note, turns: 0.0 })
+    fn play(&self, notes: &[Note], index: usize) -> Box<dyn Voice> {
+        Box::new(WaveVoice {
+            note: notes[index].clone(),
+            turns: 0.0,
+        })
     }
 }
 
@@ -56,12 +60,13 @@ impl Click {
 }
 
 impl Instrument for Click {
-    fn end(&self, note: &Note) -> Time {
-        note.end + 1
+    fn end(&self, notes: &[Note], index: usize) -> Time {
+        notes[index].end + 1
     }
 
-    fn play(&self, note: Note) -> Box<dyn Voice> {
-        Box::new(ClickVoice(if self.at_end { note.end } else { note.start }))
+    fn play(&self, notes: &[Note], index: usize) -> Box<dyn Voice> {
+        let Note { start, end, .. } = notes[index];
+        Box::new(ClickVoice(if self.at_end { end } else { start }))
     }
 }
 
@@ -74,6 +79,28 @@ impl Voice for ClickVoice {
                 *frame = [1.0; 2];
             }
         }
+    }
+}
+
+/// Plays each note at a full level for a quarter of a second. The next note stops it.
+struct Hat;
+
+impl Instrument for Hat {
+    fn end(&self, notes: &[Note], index: usize) -> Time {
+        let end = notes[index].start + samples(0.25);
+        notes.get(index + 1).map_or(end, |next| end.min(next.start))
+    }
+
+    fn play(&self, _: &[Note], _: usize) -> Box<dyn Voice> {
+        Box::new(HatVoice)
+    }
+}
+
+struct HatVoice;
+
+impl Voice for HatVoice {
+    fn process(&mut self, _: Time, out: &mut [Frame]) {
+        out.fill([1.0; 2]);
     }
 }
 

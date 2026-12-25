@@ -41,24 +41,31 @@ fn lists_everything_that_does_not_fit() {
     }));
     song["tracks"][0]["instrument"] = json!({ "name": "test/organ" });
 
-    let unknown = "isn't one of those in the library:";
-    let effects = "test/add-sidechain, test/echo, test/look-ahead, test/volume";
+    let effects = "but must be one of the effects: test/add-sidechain, test/echo, \
+                   test/look-ahead, test/volume";
     let (a, b) = ("tracks[0].channel.effects", "tracks[1].channel.effects");
     let expected = [
         "recordings[0]: isn't loaded".to_owned(),
-        format!("tracks[0].instrument.name: {unknown} test/click, test/wave"),
+        "tracks[0].instrument.name: is \"test/organ\", but must be one of the instruments: \
+         test/click, test/hat, test/wave"
+            .to_owned(),
         format!("{a}[0].settings.times: is 11, but must be from 0 to 10"),
         format!("{a}[1].settings.times.keys[1].value: is -1, but must be from 0 to 10"),
         format!("{a}[2].settings.times: must be a number or a curve"),
-        format!("{a}[3].settings.moves: must be one of these: evenly, byRatio"),
+        format!(
+            "{a}[3].settings.moves: is \"up\", but must be one of the options: evenly, byRatio"
+        ),
         format!("{a}[4].settings.moves: must be one of these: evenly, byRatio"),
-        format!("{a}[5].settings.tims: isn't one of the settings: times, timesByRatio, moves"),
+        format!(
+            "{a}[5].settings.tims: is \"tims\", but must be one of the settings: \
+             times, timesByRatio, moves"
+        ),
         format!("{b}[0].sidechain: has no use here, because this effect only hears its own sound"),
         format!("{b}[1].settings.seconds: can't change during a song"),
         format!("{b}[2].settings.seconds: is 1000000000, but must be from 0.01 to 2"),
-        format!("{b}[3].settings.size: isn't one of the settings: there are none"),
-        format!("{b}[4].name: {unknown} {effects}"),
-        format!("master.effects[0].name: {unknown} {effects}"),
+        format!("{b}[3].settings.size: is \"size\", but there are no settings"),
+        format!("{b}[4].name: is \"reverb\", {effects}"),
+        format!("master.effects[0].name: is \"limiter\", {effects}"),
     ];
     assert_eq!(problems(&song), expected);
 }

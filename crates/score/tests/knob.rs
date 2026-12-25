@@ -10,7 +10,7 @@ fn corners(ease: &serde_json::Value) -> Vec<(f64, f64)> {
         "keys": [{ "at": 500, "value": 100, "ease": ease }, { "at": 1500, "value": 200 }]
     });
     let knob: Knob = serde_json::from_value(knob).expect("the knob has the right shape");
-    knob.corners()
+    knob.corners(|value| value)
 }
 
 #[test]
@@ -41,5 +41,17 @@ fn follows_a_bezier_curve_as_in_css() {
 
 #[test]
 fn stays_where_it_is_with_one_value() {
-    assert_eq!(Knob::from(5.0).corners(), [(0.0, 5.0)]);
+    assert_eq!(Knob::from(5.0).corners(|value| value), [(0.0, 5.0)]);
+}
+
+#[test]
+fn draws_the_same_shape_on_another_scale() {
+    let knob = json!({ "keys": [
+        { "at": 0, "value": 1, "ease": [0.3, 0.3, 0.7, 0.7] }, { "at": 640, "value": 100 },
+    ] });
+    let knob: Knob = serde_json::from_value(knob).unwrap();
+    // This bezier curve is a straight line. On a scale of tens, 1 is at 0 and 100 at 2.
+    for (at, height) in knob.corners(libm::log10) {
+        assert!((height - at / 320.0).abs() < 1e-9, "{height} at {at}");
+    }
 }

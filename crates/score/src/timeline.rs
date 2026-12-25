@@ -8,6 +8,9 @@ use crate::{
     model::{Meter, Tick},
 };
 
+/// Ticks in a sixteenth note.
+const SIXTEENTH: f64 = 240.0;
+
 /// Finds where any tick of a score falls, in seconds and in bars.
 ///
 /// Every answer is worked out from the last tempo key or time signature before the tick, so
@@ -78,12 +81,33 @@ impl Timeline {
     }
 
     /// The time of a tick, in seconds from the start of the song. It can be between two
-    /// whole ticks.
+    /// whole ticks. Before the song, time passes as at its start.
     #[must_use]
     pub fn seconds(&self, tick: impl Into<f64>) -> f64 {
         let tick = tick.into();
         let next = self.tempo.partition_point(|span| span.at <= tick);
-        self.tempo[next - 1].seconds_at(tick)
+        self.tempo[next.max(1) - 1].seconds_at(tick)
+    }
+
+    /// Ticks between these two at which time starts to pass faster or slower. A line that is
+    /// straight in ticks has to have a corner at each of them to be straight in seconds.
+    ///
+    /// While the tempo changes smoothly, there is one after every sixteenth note, which is
+    /// more than enough for the ear.
+    pub fn tempo_changes(&self, from: f64, to: f64) -> impl Iterator<Item = f64> {
+        let first = self.tempo.partition_point(|span| span.at <= from).max(1) - 1;
+        let spans = self.tempo[first..].iter().enumerate();
+        spans
+            .take_while(move |(_, span)| span.at < to)
+            .flat_map(move |(i, span)| {
+                let next = self.tempo.get(first + i + 1).map_or(to, |next| next.at);
+                let is_steady = span.bpm_per_tick == 0.0;
+                (0_u32..)
+                    .take_while(move |&step| step == 0 || !is_steady)
+                    .map(move |step| span.at + f64::from(step) * SIXTEENTH)
+                    .take_while(move |&tick| tick < next.min(to))
+                    .filter(move |&tick| tick > from)
+            })
     }
 
     /// The bar and beat of a tick.
@@ -109,7 +133,7 @@ pub(crate) fn duration(tempo: &Knob, length: Tick) -> f64 {
 }
 
 fn tempo_spans(tempo: &Knob) -> Vec<TempoSpan> {
-    let corners = tempo.corners();
+    let corners = tempo.corners(|bpm| bpm);
     // The tempo is level before the first corner.
     let start = (0.0, corners[0].1);
     let mut spans: Vec<TempoSpan> = Vec::with_capacity(corners.len() + 1);

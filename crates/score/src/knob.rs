@@ -90,32 +90,35 @@ impl From<f64> for Knob {
 
 impl Knob {
     /// The value as corners of a line that runs straight from each to the next, given as
-    /// ticks and values. Before the first corner and after the last one it is level. A jump
+    /// ticks and heights. Before the first corner and after the last one it is level. A jump
     /// is two corners at the same tick.
+    ///
+    /// `height` says how high each value is on the scale that the line is drawn on, such as
+    /// its logarithm.
     #[must_use]
-    pub fn corners(&self) -> Vec<(f64, f64)> {
+    pub fn corners(&self, height: impl Fn(f64) -> f64) -> Vec<(f64, f64)> {
         let curve = match self {
-            Self::Fixed(value) => return vec![(0.0, *value)],
+            Self::Fixed(value) => return vec![(0.0, height(*value))],
             Self::Moving(curve) => curve,
         };
         let mut corners = Vec::with_capacity(curve.keys.len());
         for (i, key) in curve.keys.iter().enumerate() {
-            let at = f64::from(key.at);
-            corners.push((at, key.value));
+            let (at, from) = (f64::from(key.at), height(key.value));
+            corners.push((at, from));
             let Some(next) = curve.keys.get(i + 1) else {
                 break;
             };
             match key.ease {
                 Ease::Linear => {}
-                Ease::Hold => corners.push((f64::from(next.at), key.value)),
+                Ease::Hold => corners.push((f64::from(next.at), from)),
                 Ease::Bezier([x1, y1, x2, y2]) => {
                     let ticks = f64::from(next.at) - at;
-                    let rise = next.value - key.value;
+                    let rise = height(next.value) - from;
                     corners.extend((1..PIECES).map(|piece| {
                         let t = f64::from(piece) / f64::from(PIECES);
                         (
                             at + ticks * bezier(x1, x2, t),
-                            key.value + rise * bezier(y1, y2, t),
+                            from + rise * bezier(y1, y2, t),
                         )
                     }));
                 }

@@ -25,8 +25,8 @@
 //! }
 //!
 //! impl Instrument for Square {
-//!     fn play(&self, note: Note) -> Box<dyn Voice> {
-//!         Box::new(SquareVoice { note, turns: 0.0 })
+//!     fn play(&self, notes: &[Note], index: usize) -> Box<dyn Voice> {
+//!         Box::new(SquareVoice { note: notes[index].clone(), turns: 0.0 })
 //!     }
 //! }
 //!
