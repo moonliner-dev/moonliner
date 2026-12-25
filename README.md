@@ -57,7 +57,7 @@ cargo run --example render -- song.json song.wav
 | [`crates/engine`](crates/engine)   | The engine: turns a score into audio                 |
 | [`crates/sounds`](crates/sounds)   | The instruments and effects that come with Moonliner |
 | [`crates/meters`](crates/meters)   | Meters: measure what a song sounds like              |
-| [`packages/core`](packages/core)   | TypeScript types, generated from the score format    |
+| [`packages/core`](packages/core)   | TypeScript types, generated from the Rust crates     |
 | [`docs/decisions`](docs/decisions) | Why things are the way they are                      |
 
 ## Contributing
