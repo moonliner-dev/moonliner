@@ -1,8 +1,10 @@
 //! The synthesiser.
 
+mod crossing;
 mod envelope;
 mod filters;
 mod knobs;
+mod layers;
 mod modulation;
 mod oscillators;
 

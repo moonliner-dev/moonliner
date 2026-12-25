@@ -45,7 +45,7 @@ fn routes() -> Vec<(String, String)> {
 fn lets_every_source_move_every_dial() {
     let base = json!({
         "aStart": "same", "aPosition": 0.3, "aLevel": 0.4, "bLevel": 0.4, "bStart": "same",
-        "bPosition": 0.3,
+        "bPosition": 0.3, "aUnison": 3, "bUnison": 3, "aDetuneCents": 10, "bDetuneCents": 10,
         "level": 0.5, "filter1Type": "vowel", "filter2Type": "lowPass12",
         "filterRouting": "parallel", "releaseSeconds": 0.002,
         // These are always at 1.
@@ -56,7 +56,7 @@ fn lets_every_source_move_every_dial() {
     // An octave above middle C, where the key is at 1 as well.
     let notes = [note(0, 120, 523.251_130_601_197_3)];
     let routes = routes();
-    assert!(routes.len() > 70);
+    assert!(routes.len() > 100);
     let unmoved = render(&base, &notes);
     for (source, dial) in routes {
         // Chance is never exactly 1, and the velocity has its own way to move the level.
@@ -73,6 +73,8 @@ fn lets_every_source_move_every_dial() {
             }
         } else if knob.ends_with("Resonance") {
             (knob, 5.0, json!(5.0 + std::f64::consts::FRAC_1_SQRT_2))
+        } else if knob.ends_with("Cents") {
+            (knob, 30.0, json!(40))
         } else {
             let before = base[&knob].as_f64().unwrap_or(0.0);
             (knob, 0.3, json!(before + 0.3))

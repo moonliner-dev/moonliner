@@ -23,9 +23,13 @@ export interface Sounds {
        */
       aTable?: "shapes" | "sine" | "triangle" | "saw" | "square" | "pulse" | "vowels" | "bells" | "organ" | "digital";
       /**
-       * Where in the wave a note starts: at a random place, which is the same in every render, or always at the same one. Usually "random".
+       * Where in the wave a note starts: at a random place, which is the same in every render, or always at the same one. Many voices that start the same are louder at first, like a hit. Usually "random".
        */
       aStart?: "random" | "same";
+      /**
+       * How many voices oscillator a has. All together are as loud as one. From 1 to 16, usually 1.
+       */
+      aUnison?: number;
       /**
        * Where oscillator a is, from the left at -1 to the right at 1. From -1 to 1, usually 0.
        */
@@ -34,6 +38,10 @@ export interface Sounds {
        * How far into the wave oscillator a is, where 1 is a whole turn. This is on top of a random start. From 0 to 1, usually 0.
        */
       aPhase?: Knob;
+      /**
+       * How far the voices are spread between the left and the right. At 0 they are all in the middle. Needs an `aUnison` of more than 1. From 0 to 1, usually 0.5.
+       */
+      aWidth?: Knob;
       /**
        * Where oscillator a is in its table, from the first wave at 0 to the last at 1. Between two waves it is a mix of both. Does nothing if `aTable` is a single wave. From 0 to 1, usually 0.
        */
@@ -127,13 +135,37 @@ export interface Sounds {
        */
       lfo2ToASemitones?: Knob;
       /**
+       * How far the outer voices are out of tune. The others are evenly between them. Needs an `aUnison` of more than 1. From 0 to 100, usually 12.
+       */
+      aDetuneCents?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -100 to 100, usually 0.
+       */
+      envelope1ToADetuneCents?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -100 to 100, usually 0.
+       */
+      envelope2ToADetuneCents?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -100 to 100, usually 0.
+       */
+      lfo1ToADetuneCents?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -100 to 100, usually 0.
+       */
+      lfo2ToADetuneCents?: Knob;
+      /**
        * The waves of oscillator b. `sine`, `triangle`, `saw` and `square` are one wave each. In the others, `bPosition` goes from wave to wave. `shapes`: a sine at 0, a triangle at 0.333, a saw at 0.667 and a square at 1. `pulse`: up for 50% of the time at 0, like a square, and for 5% at 1. This is the choice for 8-bit music, whose thin pulses are at 0.556 (25%) and 0.833 (12.5%). `vowels`: a, e, i, o and u, every 0.25. `bells`: from soft to bright. `organ`: one drawbar after the other. `digital`: a sine in fewer and fewer steps, which gets gritty. Usually "shapes".
        */
       bTable?: "shapes" | "sine" | "triangle" | "saw" | "square" | "pulse" | "vowels" | "bells" | "organ" | "digital";
       /**
-       * Where in the wave a note starts: at a random place, which is the same in every render, or always at the same one. Usually "random".
+       * Where in the wave a note starts: at a random place, which is the same in every render, or always at the same one. Many voices that start the same are louder at first, like a hit. Usually "random".
        */
       bStart?: "random" | "same";
+      /**
+       * How many voices oscillator b has. All together are as loud as one. From 1 to 16, usually 1.
+       */
+      bUnison?: number;
       /**
        * Where oscillator b is, from the left at -1 to the right at 1. From -1 to 1, usually 0.
        */
@@ -142,6 +174,10 @@ export interface Sounds {
        * How far into the wave oscillator b is, where 1 is a whole turn. This is on top of a random start. From 0 to 1, usually 0.
        */
       bPhase?: Knob;
+      /**
+       * How far the voices are spread between the left and the right. At 0 they are all in the middle. Needs an `bUnison` of more than 1. From 0 to 1, usually 0.5.
+       */
+      bWidth?: Knob;
       /**
        * Where oscillator b is in its table, from the first wave at 0 to the last at 1. Between two waves it is a mix of both. Does nothing if `bTable` is a single wave. From 0 to 1, usually 0.
        */
@@ -234,6 +270,130 @@ export interface Sounds {
        * What LFO 2 adds at its highest and takes away at its lowest. From -48 to 48, usually 0.
        */
       lfo2ToBSemitones?: Knob;
+      /**
+       * How far the outer voices are out of tune. The others are evenly between them. Needs an `bUnison` of more than 1. From 0 to 100, usually 12.
+       */
+      bDetuneCents?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -100 to 100, usually 0.
+       */
+      envelope1ToBDetuneCents?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -100 to 100, usually 0.
+       */
+      envelope2ToBDetuneCents?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -100 to 100, usually 0.
+       */
+      lfo1ToBDetuneCents?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -100 to 100, usually 0.
+       */
+      lfo2ToBDetuneCents?: Knob;
+      /**
+       * How far oscillator b pushes the wave of a back and forth, where 1 is a whole turn. This is known as frequency modulation, and 0.16 is a modulation index of 1. b needs no level for it. The tone is harmonic if b is a whole number of times as high as a: `bSemitones` at 12 is 2:1 and 19.02 is 3:1. From 0 to 1, usually 0.
+       */
+      fmAmount?: Knob;
+      /**
+       * What full velocity adds. From -1 to 1, usually 0.
+       */
+      velocityToFmAmount?: Knob;
+      /**
+       * What each octave above middle C adds and each below takes away. From -1 to 1, usually 0.
+       */
+      keyToFmAmount?: Knob;
+      /**
+       * What chance adds or takes away at most, for each note. From -1 to 1, usually 0.
+       */
+      chanceToFmAmount?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToFmAmount?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToFmAmount?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToFmAmount?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToFmAmount?: Knob;
+      /**
+       * How much oscillator a is multiplied by b, which is known as ring modulation. b needs no level for it. From 0 to 1, usually 0.
+       */
+      ringAmount?: Knob;
+      /**
+       * Whether oscillator a starts its wave again with every turn of b. Its pitch then changes the colour of the sound, and b sets the pitch. Usually "off".
+       */
+      sync?: "off" | "on";
+      /**
+       * How loud the sub is. From 0 to 1, usually 0.
+       */
+      subLevel?: Knob;
+      /**
+       * What full velocity adds. From -1 to 1, usually 0.
+       */
+      velocityToSubLevel?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToSubLevel?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToSubLevel?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToSubLevel?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToSubLevel?: Knob;
+      /**
+       * How far the sub is below the note. -12 is an octave. Only used if there is a sub. From -48 to 0, usually -12.
+       */
+      subSemitones?: Knob;
+      /**
+       * The wave of the sub. Usually "sine".
+       */
+      subShape?: "sine" | "triangle" | "saw" | "square";
+      /**
+       * Whether the sub goes through the filters, or around them, which keeps the bass firm however the filters move. Usually "filters".
+       */
+      subRouting?: "filters" | "direct";
+      /**
+       * How loud the noise is. From 0 to 1, usually 0.
+       */
+      noiseLevel?: Knob;
+      /**
+       * What full velocity adds. From -1 to 1, usually 0.
+       */
+      velocityToNoiseLevel?: Knob;
+      /**
+       * What envelope 1 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope1ToNoiseLevel?: Knob;
+      /**
+       * What envelope 2 adds at its highest. From -1 to 1, usually 0.
+       */
+      envelope2ToNoiseLevel?: Knob;
+      /**
+       * What LFO 1 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo1ToNoiseLevel?: Knob;
+      /**
+       * What LFO 2 adds at its highest and takes away at its lowest. From -1 to 1, usually 0.
+       */
+      lfo2ToNoiseLevel?: Knob;
+      /**
+       * The colour of the noise, from dark at -1 to bright at 1. At 0 it is white, which has as much of every frequency. Only used if there is noise. From -1 to 1, usually 0.
+       */
+      noiseColor?: Knob;
       /**
        * How far the sound is above the note. From -48 to 48, usually 0.
        */

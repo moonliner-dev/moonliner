@@ -4,8 +4,11 @@ mod dial;
 mod filter;
 mod formants;
 mod lfo;
+mod modulator;
+mod noise;
 mod oscillator;
 mod routing;
+mod sub;
 mod tables;
 mod wavetable;
 
@@ -13,14 +16,25 @@ use moonliner_engine::{Frame, Instrument, Note, SILENCE, Settings, Time, Voice};
 
 use crate::{
     controls::{Dial, Envelope, Phrase, PhraseBlock, UsualEnvelope, VelocityToLevel, seed},
-    dsp::{Blocks, Decimator, FAST_BLOCK, Memo, Pan, Random, TIMES, ratio},
+    dsp::{
+        Blocks, Decimator, FAST_BLOCK, FLAT_Q, FilterShape, Memo, Pan, Random, StateVariable,
+        TIMES, ratio, slower,
+    },
 };
 use dial::RoutedDial;
 use filter::Filter;
+use modulator::Modulation;
+use noise::Noise;
 use oscillator::Oscillator;
 use routing::{EnvelopesAndLfos, Source, Sources};
+use sub::Sub;
 
-/// Two oscillators that go through two filters and an amplifier.
+/// Where a filter starts to take away what is too low to hear, in hertz. An oscillator that is
+/// changed by another gets such a part. If it never moves, it is known as a DC offset. With many
+/// voices it wobbles, which would move a speaker for nothing and make a driven filter pump.
+const TOO_LOW: f64 = 20.0;
+
+/// Two oscillators, a sub and noise that go through two filters and an amplifier.
 ///
 /// Envelopes, oscillators that are too slow to hear and the note itself can move almost every
 /// dial. Each part reads its own settings, and keeps all that it needs while it plays. A note takes
@@ -29,6 +43,10 @@ use routing::{EnvelopesAndLfos, Source, Sources};
 pub(crate) struct Synth {
     a: Oscillator,
     b: Oscillator,
+    modulation: Modulation,
+    high_pass: StateVariable,
+    sub: Sub,
+    noise: Noise,
     semitones: RoutedDial,
     filters: [Filter; 2],
     path: Path,
@@ -61,6 +79,10 @@ impl Synth {
         Self {
             a: Oscillator::new(settings, "a", 1.0),
             b: Oscillator::new(settings, "b", 0.0),
+            modulation: Modulation::new(settings),
+            high_pass: StateVariable::new(),
+            sub: Sub::new(settings),
+            noise: Noise::new(settings),
             semitones: RoutedDial::plain(
                 settings,
                 &Source::NOT_VELOCITY,
@@ -114,8 +136,22 @@ impl Synth {
         }
         let a = self.a.settle(sources, &hertz);
         let b = self.b.settle(sources, &hertz);
-        self.a.add_to(out, sources, times, &a);
-        self.b.add_to(out, sources, times, &b);
+        let modulator = self
+            .modulation
+            .is_used()
+            .then(|| self.modulation.listen_to(&mut self.b, &b, sources));
+        self.a.add_to(out, sources, times, &a, modulator.as_ref());
+        if modulator.is_some() {
+            for frame in out.iter_mut() {
+                let (hertz, high_pass) = (slower(TOO_LOW), FilterShape::HighPass);
+                *frame = self.high_pass.process(*frame, high_pass, hertz, FLAT_Q);
+            }
+        }
+        self.b.add_to(out, sources, times, &b, None);
+        if !self.sub.is_direct() {
+            self.sub.add_to(out, sources, times, &hertz);
+        }
+        self.noise.add_to(out, sources, times);
 
         let [first, second] = &mut self.filters;
         match self.path {
@@ -133,6 +169,10 @@ impl Synth {
                     *frame = [0, 1].map(|side| f64::midpoint(frame[side], other[side]));
                 }
             }
+        }
+
+        if self.sub.is_direct() {
+            self.sub.add_to(out, sources, times, &hertz);
         }
 
         let envelope = self.envelope.values(phrase.start, phrase.end);
@@ -159,15 +199,18 @@ impl Instrument for Synth {
         let start = note.start;
         let mut synth = self.clone();
         let mut random = Random::of(note, self.seed);
-        synth.a.start(&mut random);
-        synth.b.start(&mut random);
+        let is_modulated = synth.modulation.is_used();
+        synth.a.start(&mut random, is_modulated);
+        synth.b.start(&mut random, is_modulated);
+        synth.noise.start(&mut random);
         let last = notes[notes.len() - 1].start;
         synth.free.start(start, last, &mut random);
         let is_driven = synth.filters.iter().any(Filter::is_driven);
+        let needs_room = is_driven || is_modulated;
         Box::new(SynthVoice {
             synth,
             phrase: Phrase::new(note, self.seed),
-            decimator: is_driven.then(Decimator::new),
+            decimator: needs_room.then(Decimator::new),
             blocks: Blocks::new(start),
         })
     }
