@@ -69,7 +69,8 @@ export interface Score {
 }
 /**
  * A value that moves from key to key. It stays at the first key until that key is
- * reached, and at the last one from there on.
+ * reached, and at the last one from there on. To have another value until then, start with a key
+ * at 0 for it.
  */
 export interface Curve {
   /**
@@ -186,7 +187,9 @@ export interface Instrument {
    */
   name: string;
   /**
-   * The settings that differ from the usual ones. Each instrument has its own.
+   * The settings that differ from the usual ones. Each instrument has its own. The keys of a
+   * curve count from the start of the song. A setting that says that it moves by ratio is at
+   * 1000 halfway from 100 to 10000, and the others move evenly.
    */
   settings?: {
     [k: string]: Setting;
@@ -263,7 +266,9 @@ export interface Effect {
    */
   name: string;
   /**
-   * The settings that differ from the usual ones. Each effect has its own.
+   * The settings that differ from the usual ones. Each effect has its own. The keys of a curve
+   * count from the start of the song. A setting that says that it moves by ratio is at 1000
+   * halfway from 100 to 10000, and the others move evenly.
    */
   settings?: {
     [k: string]: Setting;
