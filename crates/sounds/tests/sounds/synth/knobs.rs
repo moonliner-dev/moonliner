@@ -13,10 +13,17 @@ fn base(knob: &str) -> Value {
         "aStart": "same", "bStart": "same", "bLevel": 0.3,
         "filter1Type": "lowPass12", "filter2Type": "bandPass",
         "filterRouting": "parallel", "level": 0.8, "sustain": 0.5, "decaySeconds": 0.1,
+        "lfo1RateHz": 1, "lfo1Phase": 0.2, "lfo1ToLevel": 0.1,
+        "lfo2RateHz": 1, "lfo2Phase": 0.2, "lfo2ToPan": 0.1,
+        "envelope1Sustain": 0.5, "envelope1DecaySeconds": 0.1, "envelope1ToALevel": -0.2,
+        "envelope2Sustain": 0.5, "envelope2DecaySeconds": 0.1, "envelope2ToBLevel": 0.2,
     });
+    let (part, stage) = knob.split_at(knob.find("Seconds").unwrap_or(knob.len()));
     if knob.contains("Vowel") {
         return set(&base, "filter1Type", "vowel");
-    } else if !knob.ends_with("Seconds") {
+    } else if let Some(lfo) = knob.strip_suffix("CycleTicks") {
+        return set(&base, &format!("{lfo}Timing"), "tempo");
+    } else if stage.is_empty() || part.starts_with("lfo") {
         return base;
     }
     // The stage of an envelope has to last until the knob jumps.

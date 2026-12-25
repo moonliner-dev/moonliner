@@ -196,11 +196,14 @@ fn plain_row() -> Row {
 /// The settings that let every part of the synth be heard, and what moves it.
 fn synth_rows() -> Vec<Row> {
     let settings = json!({
-        "aStart": "same", "aPosition": 0.3, "bStart": "same", "bPosition": 0.3,
+        // With this seed, every note has a chance that is well above 0.
+        "seed": 2, "aStart": "same", "aPosition": 0.3, "bStart": "same", "bPosition": 0.3,
         "bLevel": 0.6, "level": 0.7,
         "filterRouting": "parallel", "filter1Type": "lowPass12", "filter1CutoffHz": 1000,
         "filter2Type": "bandPass",
         "sustain": 0.6, "decaySeconds": 0.05,
+        "envelope1ToFilter1Semitones": 36, "envelope2ToLevel": -0.4,
+        "lfo1ToSemitones": 5, "lfo2ToPan": 1, "envelope2ToFilter2Semitones": 12,
     });
     // At 0, what is never used is left out, and a note is worked out in another way. No knob that
     // decides this starts there.
@@ -230,9 +233,24 @@ fn synth_rows() -> Vec<Row> {
         ("Sustain", 0.2, 0.8),
         ("Curve", -1.0, 1.0),
     ];
+    let lfo = [
+        ("RateHz", 5.0, 15.0),
+        ("Phase", 0.0, 0.5),
+        ("DelaySeconds", 0.0, 0.05),
+        ("FadeSeconds", 0.0, 0.1),
+    ];
+
     let vowels = set(&settings, "filter1Type", "vowel");
+    let (to_vowels, others): (Vec<_>, Vec<_>) = routes()
+        .into_iter()
+        .partition(|(route, _, _)| route.ends_with("Vowel"));
+    let (_to_voices, to_others) = others
+        .into_iter()
+        .partition(|(route, _, _)| route.ends_with("Cents"));
     let mut rows = vec![
         row("synth", settings.clone(), &whole),
+        ("synth", settings.clone(), to_others),
+        ("synth", vowels.clone(), to_vowels),
         row("synth", vowels, &[("filter1Vowel", 0.0, 0.5)]),
     ];
     let mut add = |part: &str, setting: &str, value: Value, knobs: &[(&str, f64, f64)]| {
@@ -245,7 +263,20 @@ fn synth_rows() -> Vec<Row> {
     for part in ["filter1", "filter2"] {
         add(part, "level", json!(0.7), &filter);
     }
-    add("", "releaseSeconds", json!(0.1), &envelope);
+    // The voice has to last until a free envelope has faded.
+    for part in ["", "envelope1", "envelope2"] {
+        add(part, "releaseSeconds", json!(0.1), &envelope);
+    }
+    for part in ["lfo1", "lfo2"] {
+        let timing = format!("{part}Timing");
+        add(part, &timing, json!("hertz"), &lfo);
+        add(
+            part,
+            &timing,
+            json!("tempo"),
+            &[("CycleTicks", 100.0, 400.0)],
+        );
+    }
     rows
 }
 
@@ -262,6 +293,53 @@ fn knobs_of(part: &str, knobs: &[(&str, f64, f64)]) -> Vec<Knob> {
         (name, from, to)
     });
     named.collect()
+}
+
+/// The settings that let something move a dial of the synth.
+fn routes() -> Vec<Knob> {
+    let dials = [
+        ("Semitones", 5.0),
+        ("Level", 0.3),
+        ("Pan", 0.6),
+        ("APosition", 0.5),
+        ("ALevel", -0.5),
+        ("ASemitones", 5.0),
+        ("BPosition", 0.5),
+        ("BLevel", 0.4),
+        ("BSemitones", 5.0),
+        ("Filter1Semitones", 24.0),
+        ("Filter1Resonance", 5.0),
+        ("Filter1Vowel", 0.5),
+        ("Filter2Semitones", 24.0),
+        ("Filter2Resonance", 5.0),
+    ];
+    let sources = [
+        "velocity",
+        "key",
+        "chance",
+        "envelope1",
+        "envelope2",
+        "lfo1",
+        "lfo2",
+    ];
+    let routes = sources
+        .iter()
+        .flat_map(|source| dials.map(|(dial, amount)| (format!("{source}To{dial}"), 0.0, amount)));
+    let is_there = |(route, _, _): &Knob| {
+        let (source, dial) = route.split_once("To").expect("it is a route");
+        match source {
+            // How the velocity moves the level is a setting of its own.
+            "velocity" => !["Level", "Pan"].contains(&dial) && !is_tuning(dial),
+            "key" | "chance" => dial != "Filter1Vowel" && !dial.ends_with("Resonance"),
+            _ => true,
+        }
+    };
+    routes.filter(is_there).collect()
+}
+
+/// Whether a dial of the synth is a pitch.
+fn is_tuning(dial: &str) -> bool {
+    ["Semitones", "ASemitones", "BSemitones"].contains(&dial)
 }
 
 /// All knobs that can move, each with the name of its sound and its usual value.

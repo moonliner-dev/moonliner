@@ -7,13 +7,21 @@
 
 use std::array::from_fn;
 
-use moonliner_engine::{BLOCK, Frame, SAMPLE_RATE, Settings, Time};
+use moonliner_engine::{BLOCK, Frame, SAMPLE_RATE, Settings};
 
-use super::formants::{Formant, formants};
+use super::{
+    dial::RoutedDial,
+    formants::{Formant, formants},
+    routing::{Source, Sources},
+};
 use crate::{
     controls::{Dial, HIGHEST, LOWEST, named},
     dsp::{Drive, FIRST_Q, FLAT_Q, FilterShape, Line, Memo, StateVariable, or_silence, pressed},
 };
+
+/// The most semitones that a source can move the cutoff by, which is from one end of what can
+/// be heard to the other.
+const FURTHEST: f64 = 120.0;
 
 /// The cutoff at which the vowels are those of a man. Above it, the mouth is smaller.
 const MOUTH: f64 = 1000.0;
@@ -25,11 +33,11 @@ const LOUDNESS: f64 = 3.0;
 #[derive(Clone)]
 pub(super) struct Filter {
     kind: FilterType,
-    cutoff: Dial,
-    resonance: Dial,
+    cutoff: RoutedDial,
+    resonance: RoutedDial,
     drive_db: Dial,
     /// Only the first filter can speak.
-    vowel: Option<Dial>,
+    vowel: Option<RoutedDial>,
     drive: Drive,
     formants: Memo<f64, [Formant; 3]>,
     filters: [StateVariable; 3],
@@ -58,8 +66,9 @@ impl Filter {
         let about = " `vowel` is a mouth, which is deeper below 1000 Hz and higher \
                      above it. It gets quieter as the resonance rises.";
         let kind = Self::kind(settings, part, about, &[("vowel", FilterType::Vowel)]);
-        let vowel = Dial::new(
+        let vowel = RoutedDial::plain(
             settings,
+            &Source::VELOCITY_AND_FREE,
             &named(part, "Vowel"),
             &format!(
                 "The vowel: a, e, i, o and u, every 0.25. Only used if `{part}Type` is `vowel`."
@@ -103,31 +112,35 @@ impl Filter {
         settings: &mut Settings<'_>,
         part: &str,
         kind: FilterType,
-        vowel: Option<Dial>,
+        vowel: Option<RoutedDial>,
     ) -> Self {
+        let semitones = named(part, "Semitones");
         let cutoff = Dial::ratio(
             settings,
             &named(part, "CutoffHz"),
-            &format!("Where the filter starts to work. Does nothing while `{part}Type` is `off`."),
+            &format!(
+                "Where the filter starts to work. `{}` at 12 lets it follow the note. Does \
+                 nothing while `{part}Type` is `off`.",
+                named("keyTo", &semitones)
+            ),
             1000.0,
             LOWEST..=HIGHEST,
         );
         Self {
             kind,
-            cutoff,
-            resonance: Dial::ratio(
-                settings,
-                &named(part, "Resonance"),
-                &format!(
+            cutoff: RoutedDial::new(settings, cutoff, &Source::ALL, &semitones, FURTHEST),
+            resonance: {
+                let name = named(part, "Resonance");
+                let about = format!(
                     "How much the cutoff itself stands out, where 1 is as loud as it came in. \
                      0.707 is neutral, and from about 4 up the cutoff whistles. A band-pass and a \
                      notch get narrower instead, and a comb rings for longer. Does nothing while \
                      `{part}Type` is `off`."
-                ),
-                FLAT_Q,
-                0.5..=20.0,
-            )
-            .evenly(),
+                );
+                // Others move it by an amount, and not by a ratio.
+                let dial = Dial::ratio(settings, &name, &about, FLAT_Q, 0.5..=20.0).evenly();
+                RoutedDial::new(settings, dial, &Source::VELOCITY_AND_FREE, &name, 20.0)
+            },
             drive_db: Dial::new(
                 settings,
                 &named(part, "DriveDb"),
@@ -154,13 +167,13 @@ impl Filter {
 
     /// Filters the sound of a block, in which there are `times` samples for each one that is
     /// heard.
-    pub(super) fn process(&mut self, audio: &mut [Frame], start: Time, times: u8) {
+    pub(super) fn process(&mut self, audio: &mut [Frame], sources: &mut Sources<'_>, times: u8) {
         if self.kind == FilterType::Off {
             return;
         }
-        let (cutoffs, resonances) = (self.cutoff.values(start), self.resonance.values(start));
-        let drives = self.drive_db.values(start);
-        let vowels = self.vowel.as_mut().map(|vowel| vowel.values(start));
+        let (cutoffs, resonances) = (self.cutoff.values(sources), self.resonance.values(sources));
+        let drives = self.drive_db.values(sources.phrase.start);
+        let vowels = self.vowel.as_mut().map(|vowel| vowel.values(sources));
         let vowels = vowels.unwrap_or([0.0; BLOCK]);
         let is_driven = self.is_driven();
         // To the filter, more samples in a second are the same as a lower cutoff.

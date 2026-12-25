@@ -1,35 +1,42 @@
 //! A synthesiser, which is what most electronic music is made with.
 
+mod dial;
 mod filter;
 mod formants;
+mod lfo;
 mod oscillator;
+mod routing;
 mod tables;
 mod wavetable;
 
-use moonliner_engine::{BLOCK, Frame, Instrument, Note, SILENCE, Settings, Time, Voice};
+use moonliner_engine::{Frame, Instrument, Note, SILENCE, Settings, Time, Voice};
 
 use crate::{
-    controls::{Dial, Envelope, UsualEnvelope, VelocityToLevel, seed},
+    controls::{Dial, Envelope, Phrase, PhraseBlock, UsualEnvelope, VelocityToLevel, seed},
     dsp::{Blocks, Decimator, FAST_BLOCK, Memo, Pan, Random, TIMES, ratio},
 };
+use dial::RoutedDial;
 use filter::Filter;
 use oscillator::Oscillator;
+use routing::{EnvelopesAndLfos, Source, Sources};
 
 /// Two oscillators that go through two filters and an amplifier.
 ///
-/// Each part reads its own settings, and keeps all that it needs while it plays. A note takes a fresh
-/// copy of them.
+/// Envelopes, oscillators that are too slow to hear and the note itself can move almost every
+/// dial. Each part reads its own settings, and keeps all that it needs while it plays. A note takes
+/// a fresh copy of them.
 #[derive(Clone)]
 pub(crate) struct Synth {
     a: Oscillator,
     b: Oscillator,
-    semitones: Dial,
+    semitones: RoutedDial,
     filters: [Filter; 2],
     path: Path,
     envelope: Envelope,
-    level: Dial,
+    level: RoutedDial,
     velocity: VelocityToLevel,
-    pan: Dial,
+    pan: RoutedDial,
+    free: EnvelopesAndLfos,
     seed: u64,
     ratio: Memo<f64, f64>,
     sides: Pan,
@@ -54,8 +61,9 @@ impl Synth {
         Self {
             a: Oscillator::new(settings, "a", 1.0),
             b: Oscillator::new(settings, "b", 0.0),
-            semitones: Dial::new(
+            semitones: RoutedDial::plain(
                 settings,
+                &Source::NOT_VELOCITY,
                 "semitones",
                 "How far the sound is above the note.",
                 0.0,
@@ -73,62 +81,64 @@ impl Synth {
                 &[("series", Path::Series), ("parallel", Path::Parallel)],
             ),
             envelope: Envelope::new(settings, "", "the sound", &usual_envelope, shortest_attack),
-            level: Dial::new(
-                settings,
-                "level",
-                "How loud every note is. Notes that play at once add up, and at the usual level \
-                 four of them have room.",
-                0.25,
-                0.0..=1.0,
-            ),
+            level: {
+                let about = "How loud every note is. Notes that play at once add up, and at the usual \
+                             level four of them have room.";
+                let dial = Dial::new(settings, "level", about, 0.25, 0.0..=1.0);
+                // The velocity has a setting of its own for this.
+                RoutedDial::new(settings, dial, &Source::NOT_VELOCITY, "level", 1.0)
+            },
             velocity: VelocityToLevel::new(settings, 1.0),
-            pan: Dial::new(
+            pan: RoutedDial::plain(
                 settings,
+                &Source::NOT_VELOCITY,
                 "pan",
                 "Where the whole synth is, from the left at -1 to the right at 1.",
                 0.0,
                 -1.0..=1.0,
             ),
+            free: EnvelopesAndLfos::new(settings, seed),
             seed,
             ratio: Memo::new(),
             sides: Pan::new(),
         }
     }
 
-    /// Adds the block of a note from `start` onwards to `out`, in which there are `times` samples
-    /// for each one that is heard.
-    fn add_to(&mut self, out: &mut [Frame], note: &Note, start: Time, times: u8) {
-        let mut hertz = note.frequency.values(start);
-        for (hertz, semitones) in hertz.iter_mut().zip(self.semitones.values(start)) {
+    /// Adds a block of a voice to `out`, in which there are `times` samples for each one that
+    /// is heard.
+    fn add_to(&mut self, out: &mut [Frame], phrase: &PhraseBlock, times: u8) {
+        let sources = &mut Sources::new(&mut self.free, phrase);
+        let mut hertz = phrase.hertz;
+        for (hertz, semitones) in hertz.iter_mut().zip(self.semitones.values(sources)) {
             *hertz *= self.ratio.get(semitones, ratio);
         }
-        let a = self.a.settle(start, &hertz);
-        let b = self.b.settle(start, &hertz);
-        self.a.add_to(out, start, times, &a);
-        self.b.add_to(out, start, times, &b);
+        let a = self.a.settle(sources, &hertz);
+        let b = self.b.settle(sources, &hertz);
+        self.a.add_to(out, sources, times, &a);
+        self.b.add_to(out, sources, times, &b);
 
         let [first, second] = &mut self.filters;
         match self.path {
             Path::Series => {
-                first.process(out, start, times);
-                second.process(out, start, times);
+                first.process(out, sources, times);
+                second.process(out, sources, times);
             }
             Path::Parallel => {
                 let mut other = [[0.0; 2]; FAST_BLOCK];
                 let other = &mut other[..out.len()];
                 other.copy_from_slice(out);
-                first.process(out, start, times);
-                second.process(other, start, times);
+                first.process(out, sources, times);
+                second.process(other, sources, times);
                 for (frame, other) in out.iter_mut().zip(other) {
                     *frame = [0, 1].map(|side| f64::midpoint(frame[side], other[side]));
                 }
             }
         }
 
-        let envelope = self.envelope.values(start, note.end);
-        let levels = self.level.values(start);
-        let [left, right] = self.sides.sides(&self.pan.values(start));
-        let velocities = self.velocity.levels(start, &[note.velocity; BLOCK]);
+        let envelope = self.envelope.values(phrase.start, phrase.end);
+        let levels = self.level.values(sources);
+        let [left, right] = self.sides.sides(&self.pan.values(sources));
+        let velocities = self.velocity.levels(phrase.start, &phrase.velocities);
         for (i, frames) in out.chunks_exact_mut(times.into()).enumerate() {
             let gain = envelope[i] * levels[i] * velocities[i];
             let sides = [left[i] * gain, right[i] * gain];
@@ -151,10 +161,12 @@ impl Instrument for Synth {
         let mut random = Random::of(note, self.seed);
         synth.a.start(&mut random);
         synth.b.start(&mut random);
+        let last = notes[notes.len() - 1].start;
+        synth.free.start(start, last, &mut random);
         let is_driven = synth.filters.iter().any(Filter::is_driven);
         Box::new(SynthVoice {
             synth,
-            note: note.clone(),
+            phrase: Phrase::new(note, self.seed),
             decimator: is_driven.then(Decimator::new),
             blocks: Blocks::new(start),
         })
@@ -164,7 +176,7 @@ impl Instrument for Synth {
 /// Plays a note.
 struct SynthVoice {
     synth: Synth,
-    note: Note,
+    phrase: Phrase,
     /// Makes room for overtones that aren't in the waves.
     decimator: Option<Decimator>,
     blocks: Blocks,
@@ -173,7 +185,7 @@ struct SynthVoice {
 impl Voice for SynthVoice {
     fn process(&mut self, _: Time, out: &mut [Frame]) {
         let mut play = |start, times, out: &mut [Frame]| {
-            self.synth.add_to(out, &self.note, start, times);
+            self.synth.add_to(out, &self.phrase.play(start), times);
         };
         self.blocks.fill(out, |start| match &mut self.decimator {
             None => {

@@ -127,6 +127,16 @@ impl Dial {
     /// The values in the block that starts at a time. Each call goes on where the one before
     /// stopped.
     pub(crate) fn values(&mut self, start: Time) -> [f64; BLOCK] {
+        self.moved_values(start, |_| {})
+    }
+
+    /// The same if something else moves the dial as well. It gets the values as they are on the
+    /// scale, which are semitones if the dial turns by ratio. The dial still stays in its range.
+    pub(crate) fn moved_values(
+        &mut self,
+        start: Time,
+        turn: impl FnOnce(&mut [f64; BLOCK]),
+    ) -> [f64; BLOCK] {
         let mut places = self.knob.values(start);
         match &mut self.scale {
             Scale::Linear => {}
@@ -135,6 +145,9 @@ impl Dial {
             } => places = places.map(|value| memo.get(value, semitones)),
             Scale::Gain(memo) => places = places.map(|db| memo.get(db, gain)),
         }
+        turn(&mut places);
+        let [lowest, highest] = self.range;
+        places = places.map(|place| place.clamp(lowest, highest));
         match &mut self.lag {
             Some((lag, seconds)) => {
                 places = places.map(|place| lag.towards(place, *seconds));
