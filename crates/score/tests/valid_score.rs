@@ -434,10 +434,6 @@ fn explains_text_that_is_not_a_score() {
             "tracks[1] (low-bass).instrument.settings.drive: invalid type: boolean `true`, expected a text, a number or a curve such as { \"keys\": [...] }",
         ),
         (
-            SONG.replacen("\"value\": 9000", "\"valeu\": 9000", 1),
-            "tracks[1] (low-bass).channel.effects[0].settings.cutoffHz.keys[1].valeu: unknown field `valeu`",
-        ),
-        (
             SONG.replacen("\"hold\"", "\"bouncy\"", 1),
             "tempo.keys[0].ease: invalid value: string \"bouncy\", expected \"linear\", \"hold\" or four numbers",
         ),
@@ -454,6 +450,42 @@ fn explains_text_that_is_not_a_score() {
         let expected = format!("the score can't be read: {expected}");
         assert!(error.starts_with(&expected), "{error}");
     }
+}
+
+/// A field that is misspelt is often missing as well, and both have to be corrected.
+#[test]
+fn lists_misspelt_fields_with_all_that_is_wrong() {
+    let misspelt = SONG.replacen("\"title\"", "\"loud\": 1, \"title\"", 1);
+    let misspelt = misspelt.replacen("\"tempo\"", "\"beat\": 1, \"tempo\"", 1);
+    let problems = |json: &str| match ValidScore::from_json(json) {
+        Err(ScoreError::Invalid(Problems(problems))) => {
+            problems.iter().map(ToString::to_string).collect::<Vec<_>>()
+        }
+        other => panic!("{other:?}"),
+    };
+    let far = misspelt.replacen("\"pan\": -0.25", "\"pan\": -2", 1);
+    let [loud, beat, pan] = &problems(&far)[..] else {
+        panic!("there are three");
+    };
+    assert!(loud.starts_with("loud: unknown field `loud`, expected one of `version`, `title`"));
+    assert!(beat.starts_with("beat: unknown field `beat`"), "{beat}");
+    assert_eq!(
+        pan,
+        "tracks[0] (piano).channel.pan: is -2, but must be from -1 to 1"
+    );
+
+    let value = misspelt.replacen("\"value\": 9000", "\"valeu\": 9000", 1);
+    let keys = "tracks[1] (low-bass).channel.effects[0].settings.cutoffHz.keys[1]";
+    let [.., valeu, missing] = &problems(&value)[..] else {
+        panic!("there are four");
+    };
+    assert!(valeu.starts_with(&format!("{keys}.valeu: unknown field `valeu`")));
+    assert_eq!(*missing, format!("{keys}: missing field `value`"));
+
+    // Nobody reads thousands of them.
+    let many = (0..1000).map(|i| format!("\"field{i}\": 1,"));
+    let many = SONG.replacen('{', &format!("{{{}", many.collect::<String>()), 1);
+    assert_eq!(problems(&many).len(), 20);
 }
 
 #[test]
