@@ -10,6 +10,7 @@
 
 mod clips;
 mod descriptions;
+mod endings;
 mod knobs;
 mod mixer;
 mod notes;

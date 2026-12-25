@@ -33,7 +33,7 @@ fn render() -> Result<(), Box<dyn Error>> {
             sample_format: SampleFormat::Float,
         },
     )?;
-    for sample in renderer.flatten().flatten() {
+    for sample in renderer.until_silent().flatten() {
         #[expect(
             clippy::cast_possible_truncation,
             reason = "the file has 32-bit samples"
