@@ -94,7 +94,7 @@ const { instruments, effects } =
 const sounds: JSONSchema = {
   title: "Sounds",
   description:
-    'The settings of everything that comes with Moonliner, such as `Sounds["instruments"]["tone"]`.',
+    'The settings of everything that comes with Moonliner, such as `Sounds["instruments"]["synth"]`.',
   properties: {
     instruments: settingsSchema("The instruments, by name.", instruments),
     effects: settingsSchema("The effects, by name.", effects),

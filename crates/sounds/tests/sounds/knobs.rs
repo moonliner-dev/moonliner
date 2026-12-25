@@ -182,17 +182,6 @@ fn movement_rows() -> Vec<Row> {
     ]
 }
 
-fn plain_row() -> Row {
-    row(
-        "tone",
-        json!({}),
-        &[
-            ("attackSeconds", 0.001, 0.05),
-            ("releaseSeconds", 0.01, 0.1),
-        ],
-    )
-}
-
 /// The settings that let every part of the synth be heard, and what moves it.
 fn synth_rows() -> Vec<Row> {
     let settings = json!({
@@ -489,11 +478,6 @@ fn never_clicks_when_a_knob_of_an_effect_jumps() {
             }
         }
     }
-}
-
-#[test]
-fn moves_every_knob_of_the_tone() {
-    assert_moves_between_notes(vec![plain_row()]);
 }
 
 #[test]

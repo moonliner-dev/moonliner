@@ -182,7 +182,7 @@ export interface Track {
  */
 export interface Instrument {
   /**
-   * The name of an instrument that comes with Moonliner, such as `tone`, or of one by
+   * The name of an instrument that comes with Moonliner, such as `synth`, or of one by
    * somebody else, such as `owner/organ`. The names of Moonliner are in camel case, as
    * everything else that a score is made of.
    */
