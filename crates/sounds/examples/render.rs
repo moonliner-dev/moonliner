@@ -3,7 +3,7 @@
 use std::{env, error::Error, fs};
 
 use hound::{SampleFormat, WavSpec, WavWriter};
-use moonliner_engine::{SAMPLE_RATE, render};
+use moonliner_engine::{Recordings, Renderer, SAMPLE_RATE};
 use moonliner_score::ValidScore;
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -13,6 +13,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .map_err(|_| "give the path of a score, and the path of the WAV file to write")?;
 
     let score = ValidScore::from_json(&fs::read_to_string(score)?)?;
+    let renderer = Renderer::new(&score, &moonliner_sounds::library(), &Recordings::new())?;
     let mut writer = WavWriter::create(
         wav,
         WavSpec {
@@ -22,8 +23,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             sample_format: SampleFormat::Float,
         },
     )?;
-    for sample in render(&score).into_iter().flatten() {
-        writer.write_sample(sample)?;
+    for sample in renderer.flatten().flatten() {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the file has 32-bit samples"
+        )]
+        writer.write_sample(sample as f32)?;
     }
     writer.finalize()?;
     Ok(())

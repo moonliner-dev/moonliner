@@ -2,13 +2,15 @@
 //!
 //! The limits are named here. The JSON Schema and the checks both use them.
 
-use std::{fmt, ops::RangeInclusive};
+use std::{collections::BTreeMap, fmt, ops::RangeInclusive};
 
 use schemars::JsonSchema;
 use serde::{
     Deserialize, Deserializer, Serialize,
     de::{Error, Unexpected, Visitor},
 };
+
+use crate::knob::{Knob, Setting};
 
 /// A point in time or a length, counted in ticks. There are 960 in a quarter note.
 pub type Tick = u32;
@@ -21,16 +23,20 @@ pub(crate) const METER_BEATS: RangeInclusive<u32> = 1..=32;
 pub(crate) const METER_UNITS: [u32; 6] = [1, 2, 4, 8, 16, 32];
 pub(crate) const GAIN_DB: RangeInclusive<f64> = -96.0..=24.0;
 pub(crate) const PAN: RangeInclusive<f64> = -1.0..=1.0;
+pub(crate) const BEND: RangeInclusive<f64> = -48.0..=48.0;
 pub(crate) const PITCH: RangeInclusive<f64> = 0.0..=127.0;
 pub(crate) const VELOCITY: RangeInclusive<f64> = 0.0..=1.0;
-pub(crate) const TRACK_ID: &str = "^[a-z0-9]+(-[a-z0-9]+)*$";
-pub(crate) const INSTRUMENT: &str = "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*@[1-9][0-9]*$";
+pub(crate) const ID: &str = "^[a-z0-9]+(-[a-z0-9]+)*$";
+pub(crate) const NAME: &str = "^([a-z0-9]+(-[a-z0-9]+)*/)?[a-z0-9]+(-[a-z0-9]+)*$";
 
-/// A whole song. Every time in it is a whole number of ticks.
+/// The name of the last stop in the mixer, which no track or bus can use as its id.
+pub(crate) const MASTER: &str = "master";
+
+/// A whole song. Every time in it is a whole number of ticks, unless it says otherwise.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Score {
-    /// The version of the score format. Always 0 for now.
+    /// The version of the score format, which is not the version of Moonliner. Always 1.
     #[schemars(extend("const" = crate::VERSION))]
     #[serde(deserialize_with = "whole_number")]
     pub version: u32,
@@ -41,29 +47,32 @@ pub struct Score {
     #[schemars(range(min = 1))]
     #[serde(deserialize_with = "whole_number")]
     pub length: Tick,
-    /// Every tempo in the song, in order. The first one starts at 0.
-    #[schemars(length(min = 1))]
-    pub tempo: Vec<Tempo>,
-    /// Every time signature in the song, in order. The first one starts at 0.
-    #[schemars(length(min = 1))]
+    /// Quarter notes per minute, from 20 to 400.
+    #[schemars(extend("minimum" = BPM.start(), "maximum" = BPM.end()))]
+    pub tempo: Knob,
+    /// Every time signature in the song, in order. There is at least 1, and it starts at 0.
     pub meter: Vec<Meter>,
     /// The named parts of the song, in order.
+    #[serde(default)]
     pub sections: Vec<Section>,
-    /// The parts that play.
+    /// Moments that something outside the song can line up with, such as a cut in a video.
+    #[serde(default)]
+    pub markers: Vec<Marker>,
+    /// The audio files that the song uses.
+    #[serde(default)]
+    pub recordings: Vec<Recording>,
+    /// The tracks that play notes.
+    #[serde(default)]
     pub tracks: Vec<Track>,
-}
-
-/// A tempo, which holds until the next one.
-#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Tempo {
-    /// Where the tempo starts, in ticks (960 in a quarter note). This must come before the
-    /// end of the song.
-    #[serde(deserialize_with = "whole_number")]
-    pub at: Tick,
-    /// Quarter notes per minute, from 20 to 400.
-    #[schemars(range(min = *BPM.start(), max = *BPM.end()))]
-    pub bpm: f64,
+    /// The tracks that play recordings.
+    #[serde(default)]
+    pub audio_tracks: Vec<AudioTrack>,
+    /// Places in the mixer where several tracks come together.
+    #[serde(default)]
+    pub buses: Vec<Bus>,
+    /// What happens to the whole mix at the end.
+    #[serde(default)]
+    pub master: Master,
 }
 
 /// A time signature, which holds until the next one.
@@ -97,25 +106,46 @@ pub struct Section {
     pub name: String,
 }
 
-/// One instrument and the notes it plays.
+/// A named moment.
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Marker {
+    /// The moment, in ticks (960 in a quarter note). It can't be after the end of the song.
+    #[serde(deserialize_with = "whole_number")]
+    pub at: Tick,
+    /// A name that no other marker has. It can't be empty.
+    #[schemars(length(min = 1))]
+    pub name: String,
+}
+
+/// An audio file.
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Recording {
+    /// A name that no other recording has. It is made of lowercase letters and digits,
+    /// with single hyphens only between them.
+    #[schemars(regex(pattern = ID))]
+    pub id: String,
+    /// Where the file is, as a path from the score or as a URL.
+    #[schemars(length(min = 1))]
+    pub file: String,
+}
+
+/// An instrument and the notes it plays.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Track {
-    /// A name that no other track has. It is made of lowercase letters and digits, with
-    /// single hyphens only between them.
-    #[schemars(regex(pattern = TRACK_ID))]
+    /// A name that no other track or bus has. It is made of lowercase letters and digits,
+    /// with single hyphens only between them, and can't be `master`.
+    #[schemars(regex(pattern = ID))]
     pub id: String,
-    /// The instrument, as `family/name@version`. For example, `bass/round-low@1`.
-    #[schemars(regex(pattern = INSTRUMENT))]
-    pub instrument: String,
-    /// The volume of the track, in decibels from -96 to 24. 0 leaves it unchanged.
-    #[schemars(range(min = *GAIN_DB.start(), max = *GAIN_DB.end()))]
-    pub gain_db: f64,
-    /// The place between the speakers: -1 is left, 0 is the middle and 1 is right.
-    #[schemars(range(min = *PAN.start(), max = *PAN.end()))]
-    pub pan: f64,
+    /// What plays the notes.
+    pub instrument: Instrument,
     /// The notes, ordered by start and then by pitch. No two can share both.
     pub notes: Vec<Note>,
+    /// Where the sound goes from here.
+    #[serde(default)]
+    pub channel: Channel,
 }
 
 /// One note.
@@ -137,6 +167,147 @@ pub struct Note {
     /// How hard the note is played, from 0 to 1.
     #[schemars(range(min = *VELOCITY.start(), max = *VELOCITY.end()))]
     pub velocity: f64,
+    /// How far the note slides from its pitch, from -48 to 48 semitones. The keys of a
+    /// curve count from the start of the note.
+    #[serde(default)]
+    #[schemars(extend("minimum" = BEND.start(), "maximum" = BEND.end()))]
+    pub bend: Knob,
+    /// How much louder or softer the note gets, in decibels from -96 to 24. The keys of a
+    /// curve count from the start of the note.
+    #[serde(default)]
+    #[schemars(extend("minimum" = GAIN_DB.start(), "maximum" = GAIN_DB.end()))]
+    pub gain_db: Knob,
+}
+
+/// Recordings that play one after the other, or over each other.
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AudioTrack {
+    /// A name that no other track or bus has. It is made of lowercase letters and digits,
+    /// with single hyphens only between them, and can't be `master`.
+    #[schemars(regex(pattern = ID))]
+    pub id: String,
+    /// The pieces of recordings, ordered by start.
+    pub clips: Vec<Clip>,
+    /// Where the sound goes from here.
+    #[serde(default)]
+    pub channel: Channel,
+}
+
+/// A piece of a recording, played as it was recorded.
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Clip {
+    /// Where the clip starts, in ticks (960 in a quarter note).
+    #[serde(deserialize_with = "whole_number")]
+    pub at: Tick,
+    /// How long the clip lasts, in ticks (960 in a quarter note). It is at least 1, and the
+    /// clip must finish by the end of the song. If the recording ends first, silence
+    /// follows.
+    #[schemars(range(min = 1))]
+    #[serde(deserialize_with = "whole_number")]
+    pub length: Tick,
+    /// The id of the recording.
+    pub recording: String,
+    /// The seconds to skip at the start of the recording.
+    #[serde(default)]
+    #[schemars(range(min = 0))]
+    pub skip: f64,
+    /// How much louder or softer the clip gets, in decibels from -96 to 24. The keys of a
+    /// curve count from the start of the clip.
+    #[serde(default)]
+    #[schemars(extend("minimum" = GAIN_DB.start(), "maximum" = GAIN_DB.end()))]
+    pub gain_db: Knob,
+}
+
+/// Something that makes sound from notes.
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Instrument {
+    /// The name of an instrument that comes with Moonliner, such as `tone`, or of one by
+    /// somebody else, such as `owner/organ`.
+    #[schemars(regex(pattern = NAME))]
+    pub name: String,
+    /// The settings that differ from the usual ones. Each instrument has its own.
+    #[serde(default)]
+    pub settings: BTreeMap<String, Setting>,
+}
+
+/// Something that changes the sound of a track, a bus or the whole mix.
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Effect {
+    /// The name of an effect that comes with Moonliner, or of one by somebody else, such as
+    /// `owner/crusher`.
+    #[schemars(regex(pattern = NAME))]
+    pub name: String,
+    /// The settings that differ from the usual ones. Each effect has its own.
+    #[serde(default)]
+    pub settings: BTreeMap<String, Setting>,
+    /// The id of a track or bus that the effect listens to. A compressor on the bass that
+    /// listens to the kick makes room for it, for example. The effect hears it after its
+    /// effects and before its volume, so it can be turned down and still be heard here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "String")]
+    pub sidechain: Option<String>,
+}
+
+/// The way of a sound through the mixer: first the effects, then volume and pan, and from
+/// there to other places.
+#[derive(Clone, Debug, Default, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, default)]
+pub struct Channel {
+    /// The effects, in the order that the sound goes through them.
+    pub effects: Vec<Effect>,
+    /// The volume, in decibels from -96 to 24. 0 leaves it unchanged.
+    #[schemars(extend("minimum" = GAIN_DB.start(), "maximum" = GAIN_DB.end()))]
+    pub gain_db: Knob,
+    /// The place between the speakers, from -1 to 1: -1 is left, 0 is the middle and 1 is
+    /// right.
+    #[schemars(extend("minimum" = PAN.start(), "maximum" = PAN.end()))]
+    pub pan: Knob,
+    /// Buses that get a copy of the sound, such as one with a reverb.
+    pub sends: Vec<Send>,
+    /// The id of the bus that the sound goes to. Without one it goes to the master.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "String")]
+    pub output: Option<String>,
+}
+
+/// A copy of a sound, taken after its volume and pan.
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Send {
+    /// The id of the bus that gets the copy.
+    pub to: String,
+    /// The volume of the copy, in decibels from -96 to 24.
+    #[serde(default)]
+    #[schemars(extend("minimum" = GAIN_DB.start(), "maximum" = GAIN_DB.end()))]
+    pub gain_db: Knob,
+}
+
+/// A place in the mixer where several sounds come together, such as all the drums.
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Bus {
+    /// A name that no other track or bus has. It is made of lowercase letters and digits,
+    /// with single hyphens only between them, and can't be `master`.
+    #[schemars(regex(pattern = ID))]
+    pub id: String,
+    /// Where the sound goes from here.
+    #[serde(default)]
+    pub channel: Channel,
+}
+
+/// The last stop of the whole mix.
+#[derive(Clone, Debug, Default, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, default)]
+pub struct Master {
+    /// The effects, in the order that the sound goes through them.
+    pub effects: Vec<Effect>,
+    /// The volume after the effects, in decibels from -96 to 24. 0 leaves it unchanged.
+    #[schemars(extend("minimum" = GAIN_DB.start(), "maximum" = GAIN_DB.end()))]
+    pub gain_db: Knob,
 }
 
 impl Meter {

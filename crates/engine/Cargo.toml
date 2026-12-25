@@ -13,7 +13,6 @@ libm.workspace = true
 moonliner-score.workspace = true
 
 [dev-dependencies]
-hound.workspace = true
 serde_json.workspace = true
 
 [lints]

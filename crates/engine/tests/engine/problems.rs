@@ -1,0 +1,61 @@
+//! What is said about a score that doesn't fit the library.
+
+use moonliner_engine::Recordings;
+use serde_json::{Value, json};
+
+use crate::studio::{click, renderer, song, tone};
+
+fn problems(song: &Value) -> Vec<String> {
+    let problems = renderer(song, &Recordings::new())
+        .err()
+        .expect("the score doesn't fit")
+        .0;
+    problems.iter().map(ToString::to_string).collect()
+}
+
+#[test]
+fn lists_everything_that_does_not_fit() {
+    let volume = |settings| json!({ "name": "test/volume", "settings": settings });
+    let curve = |value| json!({ "keys": [{ "at": 0, "value": 1 }, { "at": 1, "value": value }] });
+    let mut song = song(&json!({
+        "recordings": [{ "id": "rain", "file": "rain.wav" }],
+        "tracks": [
+            tone("a", &json!({ "effects": [
+                volume(json!({ "times": 11 })),
+                volume(json!({ "times": curve(-1) })),
+                volume(json!({ "times": "loud" })),
+                volume(json!({ "moves": "up" })),
+                volume(json!({ "moves": 2 })),
+                volume(json!({ "tims": 2 })),
+            ] })),
+            click("b", &json!({ "effects": [
+                { "name": "test/volume", "sidechain": "a" },
+                { "name": "test/echo", "settings": { "seconds": curve(2) } },
+                { "name": "test/look-ahead", "settings": { "size": 1 } },
+                { "name": "reverb" },
+            ] })),
+        ],
+        "master": { "effects": [{ "name": "limiter" }] },
+    }));
+    song["tracks"][0]["instrument"] = json!({ "name": "test/organ" });
+
+    let has = "isn't in the library, which has";
+    let effects = "test/echo, test/look-ahead, test/only-sidechain, test/volume";
+    let (a, b) = ("tracks[0].channel.effects", "tracks[1].channel.effects");
+    let expected = [
+        "recordings[0]: isn't loaded".to_owned(),
+        format!("tracks[0].instrument.name: {has} test/click, test/wave"),
+        format!("{a}[0].settings.times: is 11, but must be from 0 to 10"),
+        format!("{a}[1].settings.times.keys[1].value: is -1, but must be from 0 to 10"),
+        format!("{a}[2].settings.times: must be a number or a curve"),
+        format!("{a}[3].settings.moves: must be one of evenly, byRatio"),
+        format!("{a}[4].settings.moves: must be one of evenly, byRatio"),
+        format!("{a}[5].settings.tims: isn't a setting here, there are only moves, times"),
+        format!("{b}[0].sidechain: has no use here, because this effect only hears its own sound"),
+        format!("{b}[1].settings.seconds: can't change during a song"),
+        format!("{b}[2].settings.size: isn't a setting here, there are none"),
+        format!("{b}[3].name: {has} {effects}"),
+        format!("master.effects[0].name: {has} {effects}"),
+    ];
+    assert_eq!(problems(&song), expected);
+}

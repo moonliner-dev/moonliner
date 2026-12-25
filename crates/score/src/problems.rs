@@ -9,10 +9,12 @@ use regex_lite::Regex;
 
 use crate::{
     VERSION,
+    knob::{Curve, Ease, Knob, Setting},
     model::{
-        BPM, GAIN_DB, INSTRUMENT, MAX_SECONDS, METER_BEATS, METER_UNITS, Meter, Note, PAN, PITCH,
-        Score, TRACK_ID, Tick, Track, VELOCITY,
+        BEND, BPM, Channel, Clip, Effect, GAIN_DB, ID, MASTER, MAX_SECONDS, METER_BEATS,
+        METER_UNITS, Meter, NAME, Note, PAN, PITCH, Score, Tick, VELOCITY,
     },
+    routing::{mixing_order, sources},
     timeline::duration,
 };
 
@@ -25,6 +27,47 @@ pub struct Problem {
     pub message: String,
 }
 
+/// Everything that is wrong with a score.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Problems(pub Vec<Problem>);
+
+/// The most problems that a message lists.
+const MAX_LISTED: usize = 20;
+
+impl std::error::Error for Problems {}
+
+impl fmt::Display for Problems {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self(problems) = self;
+        write!(f, "the score has {} problem(s):", problems.len())?;
+        for problem in problems.iter().take(MAX_LISTED) {
+            write!(f, "\n- {problem}")?;
+        }
+        if problems.len() > MAX_LISTED {
+            write!(f, "\nand {} more", problems.len() - MAX_LISTED)?;
+        }
+        Ok(())
+    }
+}
+
+impl Problem {
+    /// The problem with a value that isn't in a range, unless it is.
+    pub fn out_of_range<T: PartialOrd + fmt::Display>(
+        value: &T,
+        range: &RangeInclusive<T>,
+        path: impl FnOnce() -> String,
+    ) -> Option<Self> {
+        (!range.contains(value)).then(|| Self {
+            path: path(),
+            message: format!(
+                "is {value}, but must be from {} to {}",
+                range.start(),
+                range.end()
+            ),
+        })
+    }
+}
+
 impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.path, self.message)
@@ -35,18 +78,46 @@ impl Score {
     /// Lists every value that is wrong. The list is empty if the score is valid.
     #[must_use]
     pub fn problems(&self) -> Vec<Problem> {
-        let mut checker = Checker::default();
-        checker.score(self);
+        let mut checker = Checker::new(self);
+        checker.time(self);
+        checker.names(self);
+        checker.tracks(self);
+        checker.audio_tracks(self);
+        for (i, bus) in self.buses.iter().enumerate() {
+            checker.channel(&bus.channel, &format!("buses[{i}].channel"));
+        }
+        checker.effects(&self.master.effects, "master");
+        checker.song_knob(&self.master.gain_db, &GAIN_DB, "master.gainDb");
         checker.problems
     }
 }
 
-#[derive(Default)]
-struct Checker {
+struct Checker<'a> {
     problems: Vec<Problem>,
+    /// Where the song ends.
+    length: Tick,
+    recordings: HashSet<&'a str>,
+    /// The ids of all tracks and buses.
+    sources: HashSet<&'a str>,
+    buses: HashSet<&'a str>,
 }
 
-impl Checker {
+impl<'a> Checker<'a> {
+    fn new(score: &'a Score) -> Self {
+        Self {
+            problems: Vec::new(),
+            // With no length, everything would seem to come after the end.
+            length: if score.length > 0 {
+                score.length
+            } else {
+                Tick::MAX
+            },
+            recordings: score.recordings.iter().map(|r| r.id.as_str()).collect(),
+            sources: sources(score).map(|(_, id)| id).collect(),
+            buses: score.buses.iter().map(|bus| bus.id.as_str()).collect(),
+        }
+    }
+
     /// Notes the problem if a check failed. A long score has millions of checks, so
     /// the path is only written out when it is needed.
     fn require(&mut self, ok: bool, path: impl FnOnce() -> String, message: &str) {
@@ -58,44 +129,17 @@ impl Checker {
         }
     }
 
-    fn in_range<T>(&mut self, value: T, range: &RangeInclusive<T>, path: impl FnOnce() -> String)
-    where
-        T: Copy + PartialOrd + fmt::Display,
-    {
-        if !range.contains(&value) {
-            let (start, end) = (range.start(), range.end());
-            let message = format!("is {value}, but must be from {start} to {end}");
-            self.require(false, path, &message);
-        }
+    fn in_range<T: Copy + PartialOrd + fmt::Display>(
+        &mut self,
+        value: T,
+        range: &RangeInclusive<T>,
+        path: impl FnOnce() -> String,
+    ) {
+        self.problems
+            .extend(Problem::out_of_range(&value, range, path));
     }
 
-    /// Changes must be in order and come before the song ends.
-    fn starts(&mut self, name: &str, starts: &[Tick], length: Tick) {
-        for (i, pair) in starts.windows(2).enumerate() {
-            self.require(
-                pair[1] > pair[0],
-                || format!("{name}[{}].at", i + 1),
-                "must be later than the one before",
-            );
-        }
-        for (i, &at) in starts.iter().enumerate() {
-            self.require(
-                at < length,
-                || format!("{name}[{i}].at"),
-                "must come before the end of the song",
-            );
-        }
-    }
-
-    fn starts_at_zero(&mut self, name: &str, starts: &[Tick]) {
-        self.require(
-            starts.first() == Some(&0),
-            || name.to_owned(),
-            "must have a first entry that starts at 0",
-        );
-    }
-
-    fn score(&mut self, score: &Score) {
+    fn time(&mut self, score: &Score) {
         self.require(
             score.version == VERSION,
             || "version".to_owned(),
@@ -107,20 +151,8 @@ impl Checker {
             || "length".to_owned(),
             "must be at least 1",
         );
-        // With no length, everything would seem to come after the end.
-        let length = if score.length > 0 {
-            score.length
-        } else {
-            Tick::MAX
-        };
-
-        let tempo: Vec<_> = score.tempo.iter().map(|tempo| tempo.at).collect();
-        self.starts_at_zero("tempo", &tempo);
-        self.starts("tempo", &tempo, length);
-        for (i, tempo) in score.tempo.iter().enumerate() {
-            self.in_range(tempo.bpm, &BPM, || format!("tempo[{i}].bpm"));
-        }
-        // The duration means nothing if the length or a tempo is wrong.
+        self.song_knob(&score.tempo, &BPM, "tempo");
+        // The duration means nothing if the length or the tempo is wrong.
         if self.problems.len() == problems_before {
             // Rounding can put a song of exactly an hour a hair over it.
             let seconds = duration(&score.tempo, score.length) - 1e-6;
@@ -134,33 +166,44 @@ impl Checker {
             );
         }
 
-        self.meter(&score.meter, length);
-
+        self.meter(&score.meter);
         let sections: Vec<_> = score.sections.iter().map(|section| section.at).collect();
-        self.starts("sections", &sections, length);
-        let mut names = HashSet::new();
-        for (i, section) in score.sections.iter().enumerate() {
-            let path = || format!("sections[{i}].name");
-            self.require(!section.name.is_empty(), path, "must not be empty");
-            self.require(names.insert(&section.name), path, "is already used");
-        }
-
-        let mut ids = HashSet::new();
-        for (i, track) in score.tracks.iter().enumerate() {
-            let path = format!("tracks[{i}]");
+        self.starts("sections", &sections);
+        for (i, marker) in score.markers.iter().enumerate() {
             self.require(
-                ids.insert(&track.id),
-                || format!("{path}.id"),
-                "is already used",
+                marker.at <= self.length,
+                || format!("markers[{i}].at"),
+                "can't be after the end of the song",
             );
-            self.track(track, length, &path);
         }
     }
 
-    fn meter(&mut self, meter: &[Meter], length: Tick) {
+    /// Changes must be in order and come before the song ends.
+    fn starts(&mut self, name: &str, starts: &[Tick]) {
+        for (i, pair) in starts.windows(2).enumerate() {
+            self.require(
+                pair[1] > pair[0],
+                || format!("{name}[{}].at", i + 1),
+                "must be later than the one before",
+            );
+        }
+        for (i, &at) in starts.iter().enumerate() {
+            self.require(
+                at < self.length,
+                || format!("{name}[{i}].at"),
+                "must come before the end of the song",
+            );
+        }
+    }
+
+    fn meter(&mut self, meter: &[Meter]) {
         let starts: Vec<_> = meter.iter().map(|meter| meter.at).collect();
-        self.starts_at_zero("meter", &starts);
-        self.starts("meter", &starts, length);
+        self.require(
+            starts.first() == Some(&0),
+            || "meter".to_owned(),
+            "must have a first entry that starts at 0",
+        );
+        self.starts("meter", &starts);
 
         for (i, meter) in meter.iter().enumerate() {
             self.in_range(meter.beats, &METER_BEATS, || format!("meter[{i}].beats"));
@@ -186,49 +229,248 @@ impl Checker {
         }
     }
 
-    fn track(&mut self, track: &Track, length: Tick, path: &str) {
-        static ID: LazyLock<Regex> = LazyLock::new(|| compile(TRACK_ID));
-        static NAME: LazyLock<Regex> = LazyLock::new(|| compile(INSTRUMENT));
-
-        self.require(
-            ID.is_match(&track.id),
-            || format!("{path}.id"),
-            "must be lowercase letters and digits, with single hyphens only between them",
-        );
-        self.require(
-            NAME.is_match(&track.instrument),
-            || format!("{path}.instrument"),
-            "must look like family/name@version, such as bass/round-low@1",
-        );
-        self.in_range(track.gain_db, &GAIN_DB, || format!("{path}.gainDb"));
-        self.in_range(track.pan, &PAN, || format!("{path}.pan"));
-
-        for (i, note) in track.notes.iter().enumerate() {
-            self.note(note, length, || format!("{path}.notes[{i}]"));
+    /// Every name and id has to be usable, and different from the others of its kind.
+    fn names(&mut self, score: &Score) {
+        let sections = score.sections.iter().map(|section| &section.name);
+        let markers = score.markers.iter().map(|marker| &marker.name);
+        for (list, names) in [
+            ("sections", sections.collect::<Vec<_>>()),
+            ("markers", markers.collect()),
+        ] {
+            let mut seen = HashSet::new();
+            for (i, name) in names.into_iter().enumerate() {
+                let path = || format!("{list}[{i}].name");
+                self.require(!name.is_empty(), path, "must not be empty");
+                self.require(seen.insert(name), path, "is already used");
+            }
         }
-        for (i, pair) in track.notes.windows(2).enumerate() {
-            let (before, after) = (&pair[0], &pair[1]);
+
+        let mut seen = HashSet::new();
+        for (i, recording) in score.recordings.iter().enumerate() {
+            self.id(&recording.id, &mut seen, || format!("recordings[{i}].id"));
             self.require(
-                (before.at, before.pitch) < (after.at, after.pitch),
-                || format!("{path}.notes[{}]", i + 1),
-                "must start later than the note before, or start with it at a higher pitch",
+                !recording.file.is_empty(),
+                || format!("recordings[{i}].file"),
+                "must not be empty",
+            );
+        }
+
+        // Tracks and buses share one set of ids, because both can be listened to.
+        let mut seen = HashSet::from([MASTER]);
+        for (i, track) in score.tracks.iter().enumerate() {
+            self.id(&track.id, &mut seen, || format!("tracks[{i}].id"));
+        }
+        for (i, track) in score.audio_tracks.iter().enumerate() {
+            self.id(&track.id, &mut seen, || format!("audioTracks[{i}].id"));
+        }
+        for (i, bus) in score.buses.iter().enumerate() {
+            self.id(&bus.id, &mut seen, || format!("buses[{i}].id"));
+        }
+        if let Err(ids) = mixing_order(score) {
+            self.require(
+                false,
+                || "buses".to_owned(),
+                &format!("send sound around in a loop: {}", ids.join(" to ")),
             );
         }
     }
 
-    fn note(&mut self, note: &Note, length: Tick, path: impl Fn() -> String) {
+    fn id<'b>(&mut self, id: &'b str, seen: &mut HashSet<&'b str>, path: impl Fn() -> String) {
+        static PATTERN: LazyLock<Regex> = LazyLock::new(|| compile(ID));
         self.require(
-            note.length > 0,
+            PATTERN.is_match(id),
+            &path,
+            "must be lowercase letters and digits, with single hyphens only between them",
+        );
+        self.require(seen.insert(id), path, "is already used");
+    }
+
+    fn tracks(&mut self, score: &Score) {
+        for (i, track) in score.tracks.iter().enumerate() {
+            let path = format!("tracks[{i}]");
+            self.name(&track.instrument.name, &format!("{path}.instrument"));
+            for (name, setting) in &track.instrument.settings {
+                self.setting(setting, &format!("{path}.instrument.settings.{name}"));
+            }
+            for (i, note) in track.notes.iter().enumerate() {
+                self.note(note, || format!("{path}.notes[{i}]"));
+            }
+            for (i, pair) in track.notes.windows(2).enumerate() {
+                let (before, after) = (&pair[0], &pair[1]);
+                self.require(
+                    (before.at, before.pitch) < (after.at, after.pitch),
+                    || format!("{path}.notes[{}]", i + 1),
+                    "must start later than the note before, or start with it at a higher pitch",
+                );
+            }
+            self.channel(&track.channel, &format!("{path}.channel"));
+        }
+    }
+
+    fn note(&mut self, note: &Note, path: impl Fn() -> String) {
+        self.stretch(note.at, note.length, &path);
+        self.in_range(note.pitch, &PITCH, || format!("{}.pitch", path()));
+        self.in_range(note.velocity, &VELOCITY, || format!("{}.velocity", path()));
+        self.knob(&note.bend, &BEND, note.length, || {
+            format!("{}.bend", path())
+        });
+        self.knob(&note.gain_db, &GAIN_DB, note.length, || {
+            format!("{}.gainDb", path())
+        });
+    }
+
+    fn audio_tracks(&mut self, score: &Score) {
+        for (i, track) in score.audio_tracks.iter().enumerate() {
+            let path = format!("audioTracks[{i}]");
+            for (i, clip) in track.clips.iter().enumerate() {
+                self.clip(clip, || format!("{path}.clips[{i}]"));
+            }
+            for (i, pair) in track.clips.windows(2).enumerate() {
+                self.require(
+                    pair[0].at <= pair[1].at,
+                    || format!("{path}.clips[{}].at", i + 1),
+                    "can't be earlier than the clip before",
+                );
+            }
+            self.channel(&track.channel, &format!("{path}.channel"));
+        }
+    }
+
+    fn clip(&mut self, clip: &Clip, path: impl Fn() -> String) {
+        self.stretch(clip.at, clip.length, &path);
+        self.require(
+            self.recordings.contains(clip.recording.as_str()),
+            || format!("{}.recording", path()),
+            "must be the id of a recording",
+        );
+        self.require(
+            clip.skip >= 0.0 && clip.skip.is_finite(),
+            || format!("{}.skip", path()),
+            "must be at least 0",
+        );
+        self.knob(&clip.gain_db, &GAIN_DB, clip.length, || {
+            format!("{}.gainDb", path())
+        });
+    }
+
+    fn stretch(&mut self, at: Tick, length: Tick, path: &impl Fn() -> String) {
+        self.require(
+            length > 0,
             || format!("{}.length", path()),
             "must be at least 1",
         );
         self.require(
-            u64::from(note.at) + u64::from(note.length) <= u64::from(length),
-            &path,
+            u64::from(at) + u64::from(length) <= u64::from(self.length),
+            path,
             "must finish by the end of the song",
         );
-        self.in_range(note.pitch, &PITCH, || format!("{}.pitch", path()));
-        self.in_range(note.velocity, &VELOCITY, || format!("{}.velocity", path()));
+    }
+
+    fn channel(&mut self, channel: &Channel, path: &str) {
+        self.effects(&channel.effects, path);
+        self.song_knob(&channel.gain_db, &GAIN_DB, &format!("{path}.gainDb"));
+        self.song_knob(&channel.pan, &PAN, &format!("{path}.pan"));
+        for (i, send) in channel.sends.iter().enumerate() {
+            self.bus(&send.to, || format!("{path}.sends[{i}].to"));
+            self.song_knob(
+                &send.gain_db,
+                &GAIN_DB,
+                &format!("{path}.sends[{i}].gainDb"),
+            );
+        }
+        if let Some(output) = &channel.output {
+            self.bus(output, || format!("{path}.output"));
+        }
+    }
+
+    fn bus(&mut self, id: &str, path: impl FnOnce() -> String) {
+        self.require(self.buses.contains(id), path, "must be the id of a bus");
+    }
+
+    fn effects(&mut self, effects: &[Effect], path: &str) {
+        for (i, effect) in effects.iter().enumerate() {
+            let path = format!("{path}.effects[{i}]");
+            self.name(&effect.name, &path);
+            for (name, setting) in &effect.settings {
+                self.setting(setting, &format!("{path}.settings.{name}"));
+            }
+            if let Some(id) = &effect.sidechain {
+                self.require(
+                    self.sources.contains(id.as_str()),
+                    || format!("{path}.sidechain"),
+                    "must be the id of a track or a bus",
+                );
+            }
+        }
+    }
+
+    fn name(&mut self, name: &str, path: &str) {
+        static PATTERN: LazyLock<Regex> = LazyLock::new(|| compile(NAME));
+        self.require(
+            PATTERN.is_match(name),
+            || format!("{path}.name"),
+            "must look like tone or owner/organ",
+        );
+    }
+
+    /// The instrument or effect decides which numbers it takes, so only the shape of the
+    /// setting can be checked here.
+    fn setting(&mut self, setting: &Setting, path: &str) {
+        if let Setting::Number(knob) = setting {
+            self.song_knob(knob, &(f64::MIN..=f64::MAX), path);
+        }
+    }
+
+    /// A knob whose keys count from the start of the song.
+    fn song_knob(&mut self, knob: &Knob, range: &RangeInclusive<f64>, path: &str) {
+        self.knob(knob, range, self.length, || path.to_owned());
+    }
+
+    /// `length` is how long the thing that has the knob lasts.
+    fn knob(
+        &mut self,
+        knob: &Knob,
+        range: &RangeInclusive<f64>,
+        length: Tick,
+        path: impl Fn() -> String,
+    ) {
+        match knob {
+            Knob::Fixed(value) => self.in_range(*value, range, path),
+            Knob::Moving(curve) => self.curve(curve, range, length, path),
+        }
+    }
+
+    fn curve(
+        &mut self,
+        curve: &Curve,
+        range: &RangeInclusive<f64>,
+        length: Tick,
+        path: impl Fn() -> String,
+    ) {
+        self.require(
+            !curve.keys.is_empty(),
+            || format!("{}.keys", path()),
+            "must have at least one key",
+        );
+        for (i, key) in curve.keys.iter().enumerate() {
+            let path = || format!("{}.keys[{i}]", path());
+            self.in_range(key.value, range, || format!("{}.value", path()));
+            self.in_range(key.at, &(0..=length), || format!("{}.at", path()));
+            if let Ease::Bezier(points) = key.ease {
+                self.require(
+                    points.iter().all(|point| (0.0..=1.0).contains(point)),
+                    || format!("{}.ease", path()),
+                    "must have four numbers from 0 to 1",
+                );
+            }
+        }
+        for (i, pair) in curve.keys.windows(2).enumerate() {
+            self.require(
+                pair[0].at <= pair[1].at,
+                || format!("{}.keys[{}].at", path(), i + 1),
+                "can't be earlier than the key before",
+            );
+        }
     }
 }
 

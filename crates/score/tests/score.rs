@@ -1,8 +1,9 @@
 //! What a score looks like as JSON.
 
-use moonliner_score::Score;
+use moonliner_score::{Channel, Knob, Score};
+use serde_json::{Value, json};
 
-const CHANGES: &str = include_str!("fixtures/changes.json");
+const SONG: &str = include_str!("fixtures/song.json");
 
 fn read(json: &str) -> Score {
     serde_json::from_str(json).expect("the text has the shape of a score")
@@ -10,7 +11,7 @@ fn read(json: &str) -> Score {
 
 #[test]
 fn reads_and_writes_the_same_score() {
-    let mut score = read(CHANGES);
+    let mut score = read(SONG);
     // A fast but inexact parser reads this number back as 0.9856906946328696.
     score.tracks[0].notes[0].velocity = 0.985_690_694_632_869_5;
     let written = serde_json::to_string(&score).unwrap();
@@ -18,17 +19,58 @@ fn reads_and_writes_the_same_score() {
 }
 
 #[test]
+fn fills_in_what_is_left_out() {
+    let score = read(SONG);
+    assert_eq!(score.tracks[0].notes[0].bend, Knob::Fixed(0.0));
+    assert_eq!(score.audio_tracks[0].channel.gain_db, Knob::Fixed(0.0));
+
+    let least = json!({
+        "version": 1,
+        "title": "Silence",
+        "length": 1,
+        "tempo": 120,
+        "meter": [{ "at": 0, "beats": 4, "unit": 4 }],
+        "tracks": [{ "id": "a", "instrument": { "name": "tone" }, "notes": [] }],
+    });
+    let score = read(&least.to_string());
+    assert_eq!(score.tracks[0].channel, Channel::default());
+    assert!(score.master.effects.is_empty());
+}
+
+/// Every object in the fixture gets a field that nothing knows.
+#[test]
 fn rejects_fields_it_does_not_know() {
-    // One field from each kind of object in a score.
-    for known in ["title", "bpm", "beats", "name", "pan", "pitch"] {
-        let known = format!("\"{known}\"");
-        let json = CHANGES.replacen(&known, &format!("\"swing\": 0.5, {known}"), 1);
-        let error = serde_json::from_str::<Score>(&json)
-            .unwrap_err()
-            .to_string();
+    fn objects(value: &Value, path: &str, found: &mut Vec<String>) {
+        match value {
+            Value::Object(fields) => {
+                // The names of settings belong to the instrument or the effect.
+                if !path.ends_with("/settings") {
+                    found.push(path.to_owned());
+                }
+                for (name, value) in fields {
+                    objects(value, &format!("{path}/{name}"), found);
+                }
+            }
+            Value::Array(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    objects(item, &format!("{path}/{i}"), found);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let song: Value = serde_json::from_str(SONG).unwrap();
+    let mut paths = Vec::new();
+    objects(&song, "", &mut paths);
+    assert!(paths.len() > 30);
+    for path in paths {
+        let mut song = song.clone();
+        song.pointer_mut(&path).unwrap()["swing"] = json!(0.5);
+        let error = serde_json::from_value::<Score>(song).unwrap_err();
         assert!(
-            error.contains("unknown field `swing`"),
-            "beside {known}: {error}"
+            error.to_string().contains("unknown field `swing`"),
+            "in {path}: {error}"
         );
     }
 }
@@ -40,7 +82,10 @@ fn describes_every_limit() {
     let definitions = schema["$defs"].as_object().unwrap().values();
     let mut limits = 0;
     for definition in definitions.chain([&schema]) {
-        for (name, field) in definition["properties"].as_object().unwrap() {
+        let Some(fields) = definition["properties"].as_object() else {
+            continue;
+        };
+        for (name, field) in fields {
             let description = field["description"].as_str().unwrap();
             let numbers: Vec<f64> = description
                 .split(|c: char| !c.is_ascii_digit() && c != '-')
@@ -55,5 +100,6 @@ fn describes_every_limit() {
             }
         }
     }
-    assert_eq!(limits, 6 * 2 + 2);
+    // Eleven fields have two limits, and the length of a song, a note and a clip has one.
+    assert_eq!(limits, 11 * 2 + 3);
 }
