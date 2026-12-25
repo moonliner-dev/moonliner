@@ -8,7 +8,7 @@ use std::{
 
 use moonliner_score::{Knob, Tick, Timeline};
 
-use crate::audio::{BLOCK, Time, samples};
+use crate::audio::{BLOCK, BLOCK_TIME, FADE, SAMPLE_RATE, Time, samples};
 
 /// A knob with a value for every sample. It is cheap to clone, so every voice can have its
 /// own.
@@ -149,6 +149,65 @@ impl Control {
                 (&[.., (_, level)], []) | ([], &[(_, level), ..]) => level,
                 ([], []) => unreachable!("a knob has at least one key"),
             });
+        }
+        values
+    }
+}
+
+/// A gain or a pan, which doesn't jump, because the sound would click. It fades just before the
+/// moment of the jump, as a clip does before a cut. What starts at that moment is then heard as it
+/// should be from its first sample onwards.
+pub(crate) struct Faded {
+    control: Control,
+    jumps: Vec<Jump>,
+}
+
+struct Jump {
+    /// When the fade starts, and when the jump is over.
+    start: Time,
+    end: Time,
+    /// The value from then on.
+    after: f64,
+}
+
+impl From<Control> for Faded {
+    fn from(control: Control) -> Self {
+        let mut jumps: Vec<Jump> = Vec::new();
+        if let Movement::Moving { corners, scale } = &control.0 {
+            // The corners are at whole samples.
+            let time = |corner: &(f64, f64)| samples(corner.0 / f64::from(SAMPLE_RATE));
+            for corners in corners.chunk_by(|corner, next| time(corner) == time(next)) {
+                let last = corners[corners.len() - 1];
+                if corners.len() > 1 {
+                    let end = time(&last);
+                    let before = jumps.last().map_or(Time::MIN, |jump| jump.end);
+                    jumps.push(Jump {
+                        start: (end - samples(FADE)).max(before),
+                        end,
+                        after: scale.value(last.1),
+                    });
+                }
+            }
+        }
+        Self { control, jumps }
+    }
+}
+
+impl Faded {
+    pub(crate) fn values(&self, start: Time) -> [f64; BLOCK] {
+        let mut values = self.control.values(start);
+        let next = self.jumps.partition_point(|jump| jump.end <= start);
+        for jump in &self.jumps[next..] {
+            if jump.start >= start + BLOCK_TIME {
+                break;
+            }
+            for (value, now) in values.iter_mut().zip(start..) {
+                if (jump.start..jump.end).contains(&now) {
+                    let way = f64::from(now - jump.start) / f64::from(jump.end - jump.start);
+                    // This has no corners at its ends.
+                    *value += (jump.after - *value) * way * way * (3.0 - 2.0 * way);
+                }
+            }
         }
         values
     }

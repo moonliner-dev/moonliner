@@ -5,7 +5,7 @@ use std::{sync::Arc, vec};
 use crate::{
     audio::{BLOCK, BLOCK_TIME, Block, Delay, Frame, SILENCE, Time},
     clip::Clip,
-    control::Control,
+    control::Faded,
     sound::{Effect, Instrument, Note, Voice},
 };
 
@@ -36,7 +36,7 @@ pub(crate) struct Strip {
 pub(crate) struct Cue {
     pub(crate) start: Time,
     pub(crate) end: Time,
-    pub(crate) gain: Control,
+    pub(crate) gain: Faded,
     pub(crate) sound: Sound,
 }
 
@@ -58,14 +58,14 @@ pub(crate) struct Part {
 pub(crate) struct Playing {
     start: Time,
     end: Time,
-    gain: Control,
+    gain: Faded,
     voice: Box<dyn Voice>,
 }
 
 /// Sound that comes from an earlier strip.
 pub(crate) struct Input {
     pub(crate) from: usize,
-    pub(crate) gain: Control,
+    pub(crate) gain: Faded,
     pub(crate) wait: Delay,
 }
 
@@ -84,8 +84,8 @@ pub(crate) struct Sidechain {
 
 pub(crate) struct Fader {
     pub(crate) lag: Time,
-    pub(crate) gain: Control,
-    pub(crate) pan: Control,
+    pub(crate) gain: Faded,
+    pub(crate) pan: Faded,
 }
 
 impl Strip {

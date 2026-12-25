@@ -41,6 +41,10 @@ pub fn samples(seconds: f64) -> Time {
     }
 }
 
+/// Seconds that a sound takes to fade where it would otherwise click, such as where a clip cuts
+/// into its recording.
+pub(crate) const FADE: f64 = 0.002;
+
 /// Holds audio back by some samples.
 pub(crate) struct Delay {
     /// The frames that are held back, as a ring.

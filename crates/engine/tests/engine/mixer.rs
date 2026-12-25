@@ -136,6 +136,50 @@ fn never_leaves_the_range_of_a_knob() {
     );
 }
 
+/// A track that is muted with `hold`, for example. It fades before the moment, and so what starts
+/// then is at its full level, as the next test says.
+#[test]
+fn never_clicks_when_a_volume_or_a_pan_jumps() {
+    let jump_at = |at: u32, from: f64, to: f64| {
+        json!({ "keys": [
+            { "at": 0, "value": from, "ease": "hold" }, { "at": at, "value": to },
+        ] })
+    };
+    let jump = |from, to| jump_at(1923, from, to);
+    let gain = |from, to| json!({ "gainDb": jump(from, to) });
+    let mut held = tracks(&[tone("a", &json!({}))]);
+    held["tracks"][0]["notes"][0]["gainDb"] = jump(0.0, -96.0);
+    let mut sent = tracks(&[tone("a", &json!({ "gainDb": -96 }))]);
+    sent["buses"] = json!([{ "id": "bus" }]);
+    sent["tracks"][0]["channel"] =
+        json!({ "sends": [{ "to": "bus", "gainDb": jump(-96.0, 0.0) }] });
+    for song in [
+        tracks(&[tone("a", &gain(0.0, -96.0))]),
+        tracks(&[tone("a", &gain(-96.0, 0.0))]),
+        // This fade starts in the first block of the song.
+        tracks(&[tone("a", &json!({ "gainDb": jump_at(5, 0.0, -96.0) }))]),
+        tracks(&[tone("a", &json!({ "pan": jump(-1.0, 1.0) }))]),
+        tracks(&[tone("a", &json!({ "pan": jump(0.0, 1.0) }))]),
+        held,
+        sent,
+    ] {
+        let audio = render(&song);
+        // The corners of the tone itself are at most 0.005 where it is the loudest, and a jump from
+        // full level has one of up to 1.
+        for frames in audio[..4 * QUARTER].windows(3) {
+            let corner =
+                [0, 1].map(|side| frames[0][side] - 2.0 * frames[1][side] + frames[2][side]);
+            assert!(peak(&[corner]) < 0.05, "{corner:?} in {song}");
+        }
+        let right = |quarter: usize| {
+            let audio = audio[quarter * QUARTER..].iter().take(QUARTER);
+            peak(&audio.map(|[_, right]| [*right; 2]).collect::<Vec<_>>())
+        };
+        assert!((right(0) - right(3)).abs() > 0.4, "nothing jumps in {song}");
+    }
+}
+
+/// The note clicks on its first sample, and the fade has to be over by then at any tempo.
 #[test]
 fn jumps_on_the_sample_of_a_note() {
     for tempo in 60..200 {
