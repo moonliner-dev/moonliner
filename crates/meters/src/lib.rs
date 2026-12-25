@@ -19,8 +19,18 @@
 //! assert!(true_peak(&square_wave) > -20.0);
 //! ```
 
+mod hearing;
 mod loudness;
+mod mono;
+mod spectrum;
+mod tone;
 mod true_peak;
 
-pub use loudness::{Loudness, loudness};
+pub use hearing::{Ear, Excitation, PLACES};
+pub use loudness::{Energy, Loudness, loudness, lufs};
+pub use mono::mono_loss;
+pub use tone::{BANDS, Band, tone};
 pub use true_peak::true_peak;
+
+/// Audio samples in one second.
+const SAMPLE_RATE: u16 = 48_000;
