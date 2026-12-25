@@ -6,6 +6,7 @@
 use std::fmt::{self, Display, Formatter};
 
 use moonliner_score::{Effect, Knob, Note, Setting, ValidScore};
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::{
@@ -55,7 +56,7 @@ const SAME_NOTES: f64 = 0.8;
 const SAME_START: u32 = 60;
 
 /// Something that is probably wrong.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Remark {
     /// What kind of problem it is.
@@ -73,7 +74,7 @@ pub struct Remark {
 }
 
 /// A kind of problem.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Problem {
     /// A track has notes or clips, and makes no sound.

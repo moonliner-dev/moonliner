@@ -6,12 +6,6 @@
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "exports": "./src/index.ts",
-  "scripts": {
-    "generate": "bun scripts/generate.ts"
-  },
-  "devDependencies": {
-    "json-schema-to-typescript": "16.0.0"
-  },
   "dependencies": {
     "@tonaljs/chord": "6.9.1",
     "@tonaljs/interval": "5.2.1",

@@ -1,10 +1,11 @@
 //! When things happen in a song.
 
 use moonliner_score::{TICKS_PER_QUARTER, Tick, Timeline, ValidScore};
+use schemars::JsonSchema;
 use serde::Serialize;
 
 /// When everything in a song happens, in seconds from its start, so that a video can cut there.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Times {
     /// Where the song ends. Its last sounds can ring on.
@@ -20,7 +21,7 @@ pub struct Times {
 }
 
 /// When a named part of a song starts and ends.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SectionTimes {
     /// Its name in the score.
@@ -32,7 +33,7 @@ pub struct SectionTimes {
 }
 
 /// When a marker is.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MarkerTime {
     /// Its name in the score.

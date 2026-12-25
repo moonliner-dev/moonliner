@@ -1,10 +1,11 @@
 //! What there is to know about an instrument or an effect without hearing it.
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
 /// Describes an instrument or an effect of a [`Library`](crate::Library), for people and for
 /// tools such as editors.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[non_exhaustive]
 #[serde(rename_all = "camelCase")]
 pub struct Description {
@@ -21,7 +22,7 @@ pub struct Description {
 }
 
 /// Describes a setting of an instrument or an effect.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[non_exhaustive]
 #[serde(rename_all = "camelCase")]
 pub struct SettingDescription {
@@ -34,7 +35,7 @@ pub struct SettingDescription {
 }
 
 /// The values that a setting can have.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[non_exhaustive]
 #[serde(
     rename_all = "camelCase",
@@ -64,7 +65,7 @@ pub enum Values {
 }
 
 /// How a number moves along a curve. The easing of a key bends the way, but not the scale.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, JsonSchema, PartialEq, Serialize)]
 #[non_exhaustive]
 #[serde(rename_all = "camelCase")]
 pub enum Moves {

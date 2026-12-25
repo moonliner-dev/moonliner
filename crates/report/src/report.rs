@@ -1,5 +1,6 @@
 //! What a report says.
 
+use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::remarks::Remark;
@@ -12,7 +13,7 @@ pub(crate) const MUCH_IN_MONO: f64 = 5.0;
 /// details.
 ///
 /// Levels are in decibels, and all numbers are rounded to a tenth.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
     /// The name of the song.
@@ -30,7 +31,7 @@ pub struct Report {
 }
 
 /// A stretch of a song.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Place {
     /// The first and the last bar, counted from 1.
@@ -40,7 +41,7 @@ pub struct Place {
 }
 
 /// A song as a whole.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Song {
     /// Where the score ends.
@@ -66,7 +67,7 @@ pub struct Song {
 }
 
 /// The loudest moment of a song.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Loudest {
     /// How far it is above the average.
@@ -76,7 +77,7 @@ pub struct Loudest {
 }
 
 /// A peak that the master turns down.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Pressed {
     /// How much lower it comes out than it would without compressing and limiting.
@@ -86,7 +87,7 @@ pub struct Pressed {
 }
 
 /// A named part of a song.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Section {
     /// Its name in the score.
@@ -104,7 +105,7 @@ pub struct Section {
 }
 
 /// How much of a sound is in a range of frequencies.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Share {
     /// The name of the range, such as `low mids`.
@@ -114,7 +115,7 @@ pub struct Share {
 }
 
 /// What a track is for.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
     /// It plays notes or recordings.
@@ -127,7 +128,7 @@ pub enum Kind {
 }
 
 /// A track or a bus.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Track {
     /// Its id in the score.
@@ -154,7 +155,7 @@ pub struct Track {
 }
 
 /// A track in one section.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Part {
     /// Whether a note or a clip starts there, or one from before can still be heard.
@@ -170,7 +171,7 @@ pub struct Part {
 ///
 /// Its own echoes on other buses count neither for it nor against it. Every moment counts by how
 /// loud the track is in it.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Clearance {
     /// How far it is above everything else in the places where it has its sound, from -30 to 30.
@@ -186,7 +187,7 @@ pub struct Clearance {
 }
 
 /// One bar.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Bar {
     /// Where it is.

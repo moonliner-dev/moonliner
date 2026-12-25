@@ -2,3 +2,4 @@ node_modules/
 target/
 mutants.out*/
 *.tsbuildinfo
+*.wasm

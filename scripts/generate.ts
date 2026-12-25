@@ -1,34 +1,17 @@
 /**
  * Writes the TypeScript that follows from the Rust crates: the types of the score format from
  * `crates/score`, and from `crates/sounds` a function for every instrument and effect with the types
- * of its settings, and the format of an instrument that is made of many recordings. With `--check`,
- * only reports whether what is written is up to date.
+ * of its settings, and the format of an instrument that is made of many recordings. What the engine
+ * tells about a song comes from `crates/player`. With `--check`, only reports whether what is written
+ * is up to date.
  */
 
 import { $ } from "bun";
 import { compile, type JSONSchema } from "json-schema-to-typescript";
-
-interface Description {
-  name: string;
-  about: string;
-  settings: Setting[];
-  takesSidechain: boolean;
-  needsSidechain: boolean;
-}
-
-interface Setting {
-  name: string;
-  about: string;
-  values: Values;
-}
-
-type Values =
-  | { kind: "number"; usual: number; lowest: number; highest: number; moves: keyof typeof moving }
-  | { kind: "choice"; options: string[] }
-  | { kind: "recording" };
+import type { Description, Moves, Values } from "../packages/engine/src/generated/told.ts";
 
 /** What is said about the way in which a number moves, unless it is the usual way. */
-const moving = {
+const moving: Readonly<Record<Moves, string>> = {
   evenly: "",
   byRatio: " Moves by ratio.",
   inTicks: " Follows the tempo.",
@@ -56,7 +39,7 @@ function keepReference(_key: string, value: unknown) {
   return { description: value.description, allOf: [{ $ref: value.$ref }] };
 }
 
-function settingSchema({ name, about, values }: Setting): JSONSchema {
+function settingSchema({ name, about, values }: Description["settings"][number]): JSONSchema {
   if (values.kind === "recording") {
     return { description: `${about} The id of a recording in the score.`, type: "string" };
   }
@@ -87,7 +70,7 @@ function soundSchema({ about, settings }: Description): JSONSchema {
   };
 }
 
-function needsValue({ values }: Setting): boolean {
+function needsValue({ values }: { values: Values }): boolean {
   return values.kind === "recording";
 }
 
@@ -119,27 +102,27 @@ export function ${name}(${given}) {
   return written.join("");
 }
 
-async function write(name: string, crate: string, schema: JSONSchema, imports = "", code = "") {
+async function write(path: string, crate: string, schema: JSONSchema, imports = "", code = "") {
   const types = await compile(schema, "", {
     additionalProperties: false,
     bannerComment: `// Generated from crates/${crate} by \`bun run generate\`. Do not edit.${imports}`,
   });
   const text = types + code;
-  const file = Bun.file(new URL(`../src/generated/${name}.ts`, import.meta.url));
+  const file = Bun.file(new URL(`../packages/${path}`, import.meta.url));
   if (!process.argv.includes("--check")) {
     await file.write(text);
   } else if (!(await file.exists()) || (await file.text()) !== text) {
-    console.error(`${name}.ts is out of date. Run \`bun run generate\`.`);
+    console.error(`${path} is out of date. Run \`bun run generate\`.`);
     process.exitCode = 1;
   }
 }
 
 const score = await $`cargo run --quiet --package moonliner-score --example schema`.text();
-await write("score", "score", JSON.parse(score, keepReference));
+await write("core/src/generated/score.ts", "score", JSON.parse(score, keepReference));
 
 const described = await $`cargo run --quiet --package moonliner-sounds --example describe`.text();
 const { instruments, effects, multisample, recorded } = JSON.parse(described, keepReference);
-await write("multisample", "sounds", multisample);
+await write("core/src/generated/multisample.ts", "sounds", multisample);
 
 const sounds: JSONSchema = {
   title: "Sounds",
@@ -157,4 +140,9 @@ const imports = `
 import { effect, instrument, type Sidechain } from "../sounds.ts";
 import type { Knob } from "./score.ts";`;
 const code = functions("instrument", instruments) + functions("effect", effects);
-await write("sounds", "sounds", sounds, imports, code);
+await write("core/src/generated/sounds.ts", "sounds", sounds, imports, code);
+
+const told = await $`cargo run --quiet --package moonliner-player --example told`.text();
+// The comments are for Rust, which has `None` for `null`, and links to its own code.
+const readable = told.replaceAll("`None`", "`null`").replace(/\[(`\w+`)\]\([\w:]+\)/g, "$1");
+await write("engine/src/generated/told.ts", "player", JSON.parse(readable, keepReference));

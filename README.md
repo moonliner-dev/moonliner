@@ -82,16 +82,18 @@ Recordings are read from WAV files, whose paths start at the folder of the song.
 
 ## Where things are
 
-| Folder                             | What it holds                                        |
-| ---------------------------------- | ---------------------------------------------------- |
-| [`crates/score`](crates/score)     | The score format: the only place it is defined       |
-| [`crates/engine`](crates/engine)   | The engine: turns a score into audio                 |
-| [`crates/sounds`](crates/sounds)   | The instruments and effects that come with Moonliner |
-| [`crates/player`](crates/player)   | The player: plays a song from its files              |
-| [`crates/report`](crates/report)   | The report: what an agent reads instead of hearing   |
-| [`crates/meters`](crates/meters)   | Meters: measure sound, without knowing the song      |
-| [`packages/core`](packages/core)   | The functions that songs are written with            |
-| [`docs/decisions`](docs/decisions) | Why things are the way they are                      |
+| Folder                               | What it holds                                        |
+| ------------------------------------ | ---------------------------------------------------- |
+| [`crates/score`](crates/score)       | The score format: the only place it is defined       |
+| [`crates/engine`](crates/engine)     | The engine: turns a score into audio                 |
+| [`crates/sounds`](crates/sounds)     | The instruments and effects that come with Moonliner |
+| [`crates/player`](crates/player)     | The player: plays a song from its files              |
+| [`crates/report`](crates/report)     | The report: what an agent reads instead of hearing   |
+| [`crates/meters`](crates/meters)     | Meters: measure sound, without knowing the song      |
+| [`crates/wasm`](crates/wasm)         | The engine as WebAssembly, for JavaScript            |
+| [`packages/core`](packages/core)     | The functions that songs are written with            |
+| [`packages/engine`](packages/engine) | The engine for Node, Bun and browsers                |
+| [`docs/decisions`](docs/decisions)   | Why things are the way they are                      |
 
 ## Contributing
 

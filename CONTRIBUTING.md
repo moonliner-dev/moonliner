@@ -6,6 +6,7 @@ You need [Rust](https://rustup.rs), [Bun](https://bun.sh) and
 [REUSE](https://reuse.software). Then run:
 
 ```bash
+cargo install --locked wasm-bindgen-cli@0.2.130
 bun install
 bun run check
 ```
@@ -38,6 +39,11 @@ a new feature raises the minor version, and a fix raises the patch version.
 The format is defined in `crates/score` and nowhere else, and the settings of an instrument
 or an effect are where its code is. After a change to either, run `bun run generate` to
 update the TypeScript types, and commit the result.
+
+`packages/engine` has the engine as WebAssembly. `bun run build` builds it, and so does
+`bun run check`. Without Rust's `wasm32-unknown-unknown` target, the check skips it and the tests
+that need it, and says so. CI runs them all. After a change to the functions in `crates/wasm`,
+commit the JavaScript that the build writes.
 
 ## Rules
 

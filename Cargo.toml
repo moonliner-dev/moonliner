@@ -26,6 +26,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 serde_path_to_error = "0.1"
 thiserror = "2"
+# Pinned, because the command of the same name has to have the same version.
+wasm-bindgen = "=0.2.130"
 
 [workspace.lints.rust]
 missing_docs = "warn"
@@ -39,3 +41,10 @@ unwrap_used = "warn"
 # The tests render a lot of audio, which takes minutes without this.
 [profile.test]
 opt-level = 2
+
+# What `bun run build` uses. A song spends minutes in this code, so speed comes before size.
+[profile.wasm]
+inherits = "release"
+codegen-units = 1
+lto = true
+panic = "abort"
