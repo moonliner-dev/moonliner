@@ -305,7 +305,7 @@ fn accepts_clips_that_start_together() {
 #[test]
 fn accepts_names_with_and_without_an_owner() {
     // Only a library knows which names there are without an owner.
-    for name in ["tone", "low_pass", "-", "owner/808-kick"] {
+    for name in ["synth", "low_pass", "-", "owner/808-kick"] {
         assert!(problems_after("/tracks/0/instrument/name", json!(name)).is_empty());
     }
     for name in ["/bass", "owner/", "a/b/c", "a/bass@1", "--/-"] {

@@ -39,7 +39,7 @@ fn fills_in_what_is_left_out() {
         "length": 1,
         "tempo": 120,
         "meter": [{ "at": 0, "beats": 4, "unit": 4 }],
-        "tracks": [{ "id": "a", "instrument": { "name": "tone" }, "notes": [] }],
+        "tracks": [{ "id": "a", "instrument": { "name": "synth" }, "notes": [] }],
     });
     let score = read(&least.to_string());
     assert_eq!(score.tracks[0].channel, Channel::default());

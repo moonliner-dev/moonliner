@@ -84,9 +84,9 @@ fn goes_from_the_input_to_the_crushed_sound() {
 fn counts_from_the_start_of_the_song() {
     let play = |effects: &Value| {
         let note = json!({ "at": 0, "length": 3840, "pitch": 69, "velocity": 1 });
-        let lead = json!({ "id": "a", "instrument": { "name": "tone" }, "notes": [note] });
+        let lead = json!({ "id": "a", "instrument": { "name": "synth" }, "notes": [note] });
         let other = json!({
-            "id": "b", "instrument": { "name": "tone" }, "notes": [],
+            "id": "b", "instrument": { "name": "synth" }, "notes": [],
             "channel": { "effects": effects },
         });
         let crusher = json!({ "name": "bitcrusher", "settings": { "sampleRateHz": 7100 } });

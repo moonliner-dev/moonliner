@@ -2,6 +2,35 @@
 //!
 //! They use nothing of the [engine](moonliner_engine) that isn't open to everybody, so they
 //! also show how to make your own.
+//!
+//! - `instruments` makes sound from notes: the synthesiser.
+//! - `effects` changes sound, with one file for each effect.
+//! - `controls` holds the knobs that several of them have, such as envelopes and tied notes.
+//! - `dsp` holds the maths that they share, such as filters, delay lines and oversampling.
+//!
+//! ```
+//! use moonliner_engine::{Recordings, Renderer};
+//! use moonliner_score::ValidScore;
+//!
+//! let score = ValidScore::from_json(
+//!     r#"{
+//!         "version": 1,
+//!         "title": "One second of A",
+//!         "length": 1920,
+//!         "tempo": 120,
+//!         "meter": [{ "at": 0, "beats": 4, "unit": 4 }],
+//!         "tracks": [{
+//!             "id": "lead",
+//!             "instrument": { "name": "synth", "settings": { "filter1Type": "lowPass24" } },
+//!             "notes": [{ "at": 0, "length": 1920, "pitch": 69, "velocity": 0.8 }]
+//!         }]
+//!     }"#,
+//! )?;
+//! let renderer = Renderer::new(&score, &moonliner_sounds::library(), &Recordings::new())?;
+//! let audio: Vec<_> = renderer.until_silent().flatten().collect();
+//! assert!(audio.len() > 48_000);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
 
 mod controls;
 mod dsp;
@@ -15,11 +44,6 @@ use moonliner_engine::Library;
 #[must_use]
 pub fn library() -> Library {
     let mut library = Library::default();
-    library.add_instrument(
-        "tone",
-        "Plays a plain sine wave, which has no overtones.",
-        instruments::Tone::new,
-    );
     library.add_instrument(
         "synth",
         "Plays basses, leads, pads and all other sounds of electronic music.",

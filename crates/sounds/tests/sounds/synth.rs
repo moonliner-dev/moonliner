@@ -7,6 +7,7 @@ mod knobs;
 mod layers;
 mod modulation;
 mod oscillators;
+mod patches;
 mod phrases;
 
 use moonliner_engine::{Frame, Recordings};
