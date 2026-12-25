@@ -106,6 +106,25 @@ fn space_rows() -> Vec<Row> {
                 ("mix", 0.2, 0.8),
             ],
         ),
+        row(
+            "distortion",
+            json!({}),
+            &[
+                ("driveDb", 0.0, 24.0),
+                ("highCutHz", 1000.0, 10_000.0),
+                ("gainDb", -12.0, 0.0),
+                ("mix", 0.2, 0.8),
+            ],
+        ),
+        row(
+            "bitcrusher",
+            json!({}),
+            &[
+                ("bits", 3.0, 8.0),
+                ("sampleRateHz", 4000.0, 24_000.0),
+                ("mix", 0.2, 0.8),
+            ],
+        ),
     ]
 }
 
@@ -207,7 +226,12 @@ fn moves_every_knob_of_every_effect() {
 
 /// Knobs that are meant to be heard when they jump: the bitcrusher is made of steps, a time or a
 /// width that changes moves the sound on a tape, and a limiter must never be late for its ceiling.
-const HEARD: [(&str, &str); 2] = [("limiter", "ceilingDb"), ("delay", "timeTicks")];
+const HEARD: [(&str, &str); 4] = [
+    ("limiter", "ceilingDb"),
+    ("delay", "timeTicks"),
+    ("bitcrusher", "bits"),
+    ("bitcrusher", "sampleRateHz"),
+];
 
 /// The corners of a tone of 100 Hz are smaller than 0.0002 of its level, and a jump by half of the
 /// level has one of 0.5.

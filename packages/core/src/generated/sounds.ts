@@ -42,6 +42,23 @@ export interface Sounds {
       q?: Knob;
     };
     /**
+     * Makes the sound rough and digital, like an early sampler or a game console.
+     */
+    bitcrusher: {
+      /**
+       * How finely the level is measured. At 8 there is a little grit, and below 4 the sound breaks up and quiet parts disappear. From 1 to 16, usually 8.
+       */
+      bits?: Knob;
+      /**
+       * How many samples there are in a second. The fewer, the duller the sound and the louder the tones that don't belong to it. 12000 is like an old sampler, and below 4000 it is like a broken toy. From 100 to 48000, usually 12000. Moves by ratio.
+       */
+      sampleRateHz?: Knob;
+      /**
+       * How much of the result is crushed. Below 1 the clean sound is heard as well. From 0 to 1, usually 1.
+       */
+      mix?: Knob;
+    };
+    /**
      * Turns down what is loud, which evens a sound out. With a sidechain it reacts to another track instead, so that a kick can make room for itself in a bass.
      */
     compressor: {
@@ -104,6 +121,31 @@ export interface Sounds {
       highCutHz?: Knob;
       /**
        * How loud the repeats are. Up to 0.5 they are added to the sound that came in, which only then gets quieter. On a bus, set it to 1. From 0 to 1, usually 0.2.
+       */
+      mix?: Knob;
+    };
+    /**
+     * Pushes the sound until it changes its shape, which makes it thicker, brighter and rougher.
+     */
+    distortion: {
+      /**
+       * What happens to a sound that is too loud. "soft" gets thick and warm, "tube" also adds octaves, "hard" is harsh and buzzes, and "fold" gets metallic and changes with the level. Usually "soft".
+       */
+      shape?: "soft" | "tube" | "hard" | "fold";
+      /**
+       * How far the sound is pushed into the shape. Up to 6 only its peaks change, 12 is clearly distorted, and from 24 up little of the original is left. Half of it is taken off again, so that the sound gets denser rather than louder. From 0 to 48, usually 12.
+       */
+      driveDb?: Knob;
+      /**
+       * Takes away what is above this, once the sound is distorted. Lower it if the sound fizzes. From 200 to 20000, usually 8000. Moves by ratio.
+       */
+      highCutHz?: Knob;
+      /**
+       * Turns the distorted sound up or down. From -96 to 24, usually 0.
+       */
+      gainDb?: Knob;
+      /**
+       * How much of the result is distorted. Below 1 the clean sound is heard as well, which keeps the bass and the punch. From 0 to 1, usually 1.
        */
       mix?: Knob;
     };
