@@ -3,7 +3,12 @@
 use moonliner_engine::{Frame, Recordings};
 use serde_json::{Value, json};
 
-use crate::studio::{note, play, play_through, render_song, set, slide, solo, with};
+use crate::{
+    drums::DRUMS,
+    studio::{
+        SECOND, jump, note, play, play_start, play_through, render_song, set, slide, solo, with,
+    },
+};
 
 /// FNV-1a, a checksum that is short enough to write here.
 struct Checksum(u64);
@@ -29,7 +34,8 @@ fn gives_the_same_audio_on_every_computer() {
     add_effects(&mut checksum);
     add_synth(&mut checksum);
     add_sampler(&mut checksum);
-    assert_eq!(checksum.0, 11_851_182_744_348_222_707);
+    add_drums(&mut checksum);
+    assert_eq!(checksum.0, 1_306_336_291_520_885_631);
 }
 
 fn chirp() -> Vec<[f32; 2]> {
@@ -215,5 +221,13 @@ fn add_sampler(checksum: &mut Checksum) {
             &song,
             &recordings,
         ));
+    }
+}
+
+fn add_drums(checksum: &mut Checksum) {
+    let settings = json!({ "variation": jump(0.0, 480, 0.8) });
+    for (drum, pitch) in DRUMS {
+        let hits = [(0, 0.0), (481, 1.5), (900, -2.0)].map(|(at, up)| note(at, 1, pitch + up));
+        checksum.add(&play_start(SECOND, drum, &settings, &hits));
     }
 }

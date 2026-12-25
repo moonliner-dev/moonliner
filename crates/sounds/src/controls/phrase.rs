@@ -29,8 +29,9 @@ pub(crate) struct Phrasing {
     seed: u64,
 }
 
+/// How many notes can play at once.
 #[derive(Clone, Copy, PartialEq)]
-enum Mode {
+pub(crate) enum Mode {
     Poly,
     Choke,
     Mono,
@@ -47,7 +48,8 @@ pub(crate) struct Phrase {
     pub(crate) end: Time,
     /// When another note stops the voice.
     cut: Option<Time>,
-    glide: Control,
+    /// There is none if no note ever slides.
+    glide: Option<Control>,
     /// How many octaves away the slide started, and how much of the way is left.
     slide: f64,
     left: f64,
@@ -70,7 +72,7 @@ pub(crate) struct PhraseBlock {
 }
 
 /// Stands in for a note that goes on in the voice of another.
-struct Silent;
+pub(crate) struct Silent;
 
 impl Voice for Silent {
     fn process(&mut self, _: Time, _: &mut [Frame]) {}
@@ -78,7 +80,14 @@ impl Voice for Silent {
 
 impl Phrasing {
     /// The seed is for the chance of each note.
-    pub(crate) fn new(settings: &mut Settings<'_>, seed: u64) -> Self {
+    pub(crate) fn new(settings: &mut Settings<'_>, usual: Mode, seed: u64) -> Self {
+        let mut modes = [
+            ("poly", Mode::Poly),
+            ("choke", Mode::Choke),
+            ("mono", Mode::Mono),
+        ];
+        // The first one is the usual one.
+        modes.sort_by_key(|(_, mode)| *mode != usual);
         Self {
             mode: settings.choice(
                 "mode",
@@ -88,11 +97,7 @@ impl Phrasing {
                  is tied to it: the sound goes on and only its pitch changes, with the envelopes \
                  and the `gainDb` of the first. If it is let go before the other, the voice goes \
                  back to that one.",
-                &[
-                    ("poly", Mode::Poly),
-                    ("choke", Mode::Choke),
-                    ("mono", Mode::Mono),
-                ],
+                &modes,
             ),
             glide: settings.number(
                 "glideSeconds",
@@ -148,7 +153,7 @@ impl Phrasing {
     }
 
     /// The notes that are played by the voice that starts with a note, if there is one.
-    fn phrase(&self, notes: &[Note], index: usize) -> Option<Phrase> {
+    pub(crate) fn phrase(&self, notes: &[Note], index: usize) -> Option<Phrase> {
         if self.is_tied(notes, index) {
             return None;
         }
@@ -172,7 +177,7 @@ impl Phrasing {
                 Mode::Choke => next_start(notes, index),
                 Mode::Mono => next.map(|next| notes[next].start),
             },
-            glide: self.glide.clone(),
+            glide: Some(self.glide.clone()),
             slide: slide.unwrap_or(0.0),
             left: 1.0,
             velocity: Follower::new([0.0, 1.0], TOUCH),
@@ -182,6 +187,26 @@ impl Phrasing {
 }
 
 impl Phrase {
+    /// A note that has nothing to do with any other.
+    pub(crate) fn alone(note: &Note) -> Self {
+        Self {
+            notes: vec![(note.start, note.clone())],
+            now: 0,
+            end: note.end,
+            cut: None,
+            glide: None,
+            slide: 0.0,
+            left: 0.0,
+            velocity: Follower::new([0.0, 1.0], TOUCH),
+            seed: 0,
+        }
+    }
+
+    /// When another note stops the voice, if one does.
+    pub(crate) fn stop(&self) -> Option<Time> {
+        self.cut
+    }
+
     /// When the voice starts.
     pub(crate) fn start(&self) -> Time {
         self.notes[0].0
@@ -217,14 +242,16 @@ impl Phrase {
     /// Whether the pitch stays where it is.
     pub(crate) fn is_still(&self) -> bool {
         let range = self.notes[0].1.frequency.range();
-        let glides = self.slide != 0.0 && *self.glide.range().end() > 0.0;
+        let longest = self.glide.as_ref().map(|glide| *glide.range().end());
+        let glides = self.slide != 0.0 && longest > Some(0.0);
         self.notes.len() == 1 && range.start() >= range.end() && !glides
     }
 
     /// What is played in the block that starts at `start`, which goes on where the last one
     /// stopped.
     pub(crate) fn play(&mut self, start: Time) -> PhraseBlock {
-        let glide = self.glide.values(start);
+        let glide = self.glide.as_ref().map(|glide| glide.values(start));
+        let glide = glide.unwrap_or([0.0; BLOCK]);
         let mut note = &self.notes[self.now].1;
         let mut pitches = note.frequency.values(start);
         let mut chance = chance_of(note, self.seed);
@@ -272,7 +299,7 @@ impl Phrase {
 
 /// When the next note starts that isn't played at the same time. The notes of a chord don't stop
 /// each other.
-fn next_start(notes: &[Note], index: usize) -> Option<Time> {
+pub(crate) fn next_start(notes: &[Note], index: usize) -> Option<Time> {
     let start = notes[index].start;
     let mut later = notes[index..].iter().map(|note| note.start);
     later.find(|later| *later > start)

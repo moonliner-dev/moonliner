@@ -16,7 +16,7 @@ use moonliner_engine::{Frame, Instrument, Note, SILENCE, Settings, Time, Voice};
 
 use crate::{
     controls::{
-        Dial, Envelope, Phrase, PhraseBlock, Phrasing, UsualEnvelope, VelocityToLevel, seed,
+        Dial, Envelope, Mode, Phrase, PhraseBlock, Phrasing, UsualEnvelope, VelocityToLevel, seed,
     },
     dsp::{
         Blocks, Decimator, FAST_BLOCK, FLAT_Q, FilterShape, Memo, Pan, Random, StateVariable,
@@ -80,7 +80,7 @@ impl Synth {
         };
         let seed = seed(settings);
         Self {
-            phrasing: Phrasing::new(settings, seed),
+            phrasing: Phrasing::new(settings, Mode::Poly, seed),
             a: Oscillator::new(settings, "a", 1.0),
             b: Oscillator::new(settings, "b", 0.0),
             modulation: Modulation::new(settings),

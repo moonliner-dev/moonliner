@@ -3,7 +3,7 @@
 //! They use nothing of the [engine](moonliner_engine) that isn't open to everybody, so they
 //! also show how to make your own.
 //!
-//! - `instruments` makes sound from notes: the synthesiser and the sampler.
+//! - `instruments` makes sound from notes: the synthesiser, the sampler and the drums.
 //! - `effects` changes sound, with one file for each effect.
 //! - `controls` holds the knobs that several of them have, such as envelopes and tied notes.
 //! - `dsp` holds the maths that they share, such as filters, delay lines and oversampling.
@@ -64,8 +64,18 @@ pub fn library() -> Library {
         "Plays a recording at any pitch, such as a drum, a voice or a note of a piano.",
         instruments::Sampler::new,
     );
+    add_drums(&mut library);
     add_effects(&mut library);
     library
+}
+
+fn add_drums(library: &mut Library) {
+    library.add_instrument(
+        "kick",
+        "Plays bass drums and 808 basses. The drum ends on the pitch of the note, which is 31 for \
+         a usual kick, and slides with it.",
+        instruments::Kick::new,
+    );
 }
 
 fn add_effects(library: &mut Library) {

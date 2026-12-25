@@ -11,6 +11,71 @@ export interface Sounds {
    */
   instruments: {
     /**
+     * Plays bass drums and 808 basses. The drum ends on the pitch of the note, which is 31 for a usual kick, and slides with it.
+     */
+    kick: {
+      /**
+       * How far above the note the drum starts before its pitch falls, which is what punches. 0 is a plain bass, 22 the round thump of an 808, 36 a house or techno kick, and from 60 up it zaps like a laser. Each hit keeps the value that it starts with. From 0 to 84, usually 36.
+       */
+      dropSemitones?: Knob;
+      /**
+       * How long the pitch takes to fall to the note. 0.03 is a short knock, 0.1 a punch, and from 0.3 up the fall is heard as a dive. Each hit keeps the value that it starts with. From 0.002 to 2, usually 0.07.
+       */
+      dropSeconds?: Knob;
+      /**
+       * How the pitch falls. At 1 it falls fast at first, which is tight and hard. At 0 it falls evenly, which is rounder, and below 0 it stays up and falls late. Each hit keeps the value that it starts with. From -1 to 1, usually 1.
+       */
+      dropCurve?: Knob;
+      /**
+       * How long the drum rings. 0.2 is dry, 0.5 fills the time to the next beat, and an 808 bass needs 1 or more. Each hit keeps the value that it starts with. From 0.02 to 10, usually 0.5.
+       */
+      decaySeconds?: Knob;
+      /**
+       * How the drum fades. At 1 it falls fast at first and rings out softly, like an 808. At 0 it falls evenly, and below 0 it stays loud and stops suddenly, like the kicks of hard dance music. Each hit keeps the value that it starts with. From -1 to 1, usually 0.4.
+       */
+      decayCurve?: Knob;
+      /**
+       * How loud the click is at the start. It helps the drum to be heard on small speakers and in a full mix. From 0 to 1, usually 0.875.
+       */
+      clickLevel?: Knob;
+      /**
+       * What the click sounds like. 1000 is a knock on wood, 3000 the snap of a stick, and 10000 only a tick. From 200 to 16000, usually 3000.
+       */
+      clickHz?: Knob;
+      /**
+       * Takes away what is above this, which matters most if the drum is driven hard. 300 leaves a deep thud, and 20000 leaves all of its bite. From 50 to 20000, usually 10000.
+       */
+      highCutHz?: Knob;
+      /**
+       * What ends the drum. `byItself` lets it ring for as long as it decays, however short the note is. `withNote` also stops it when the note ends, so that an 808 bass can have rests. Usually "byItself".
+       */
+      stops?: "byItself" | "withNote";
+      /**
+       * How many notes can play at once. `poly` lets any number ring over each other. In `choke`, each note starts the sound again and stops the ones before, as a closed hi-hat does with an open one. In `mono`, a note that starts while another is held is tied to it: the sound goes on and only its pitch changes, with the envelopes and the `gainDb` of the first. If it is let go before the other, the voice goes back to that one. Usually "choke".
+       */
+      mode?: "choke" | "poly" | "mono";
+      /**
+       * How long a note takes to slide in from the pitch of the one before. From 0 to 10, usually 0.
+       */
+      glideSeconds?: Knob;
+      /**
+       * Whether every note slides, or only one that starts while the one before is held. Usually "always".
+       */
+      glideMode?: "always" | "tied";
+      /**
+       * How hard the drum is driven. 6 makes it fuller, 18 rough and louder, and from 30 up it is the distorted tone of hardtekk and gabber. From 0 to 48, usually 4.
+       */
+      driveDb?: Knob;
+      /**
+       * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.
+       */
+      variation?: Knob;
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0.
+       */
+      seed?: number;
+    };
+    /**
      * Plays a recording at any pitch, such as a drum, a voice or a note of a piano.
      */
     sampler: {

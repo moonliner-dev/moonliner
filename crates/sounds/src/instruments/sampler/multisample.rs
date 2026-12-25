@@ -22,7 +22,7 @@ use super::{
     voice::{SamplerSound, SamplerVoice},
 };
 use crate::{
-    controls::{Envelope, Phrase, Phrasing},
+    controls::{Envelope, Mode, Phrase, Phrasing},
     dsp::gain,
 };
 
@@ -114,7 +114,7 @@ impl Multisample {
                 zones: zones.clone(),
                 speed: Speed::new(settings),
                 stops: Stops::new(settings, stops),
-                phrasing: Phrasing::new(settings, 0),
+                phrasing: Phrasing::new(settings, Mode::Poly, 0),
                 envelope: Envelope::new(settings, "", "the sound", &envelope, 0.0),
                 touch: Touch::new(settings, velocity_to_level).with_dynamics(settings),
                 low_pass: LowPass::new(settings),
