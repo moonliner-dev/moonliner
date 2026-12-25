@@ -72,4 +72,15 @@ fn add_effects(library: &mut Library) {
         "Puts the sound into a room, from a small chamber to a cathedral.",
         effects::Reverb::new,
     );
+    library.add_effect(
+        "distortion",
+        "Pushes the sound until it changes its shape, which makes it thicker, brighter and \
+         rougher.",
+        effects::Distortion::new,
+    );
+    library.add_effect(
+        "bitcrusher",
+        "Makes the sound rough and digital, like an early sampler or a game console.",
+        effects::Bitcrusher::new,
+    );
 }

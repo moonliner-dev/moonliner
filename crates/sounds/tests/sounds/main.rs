@@ -5,8 +5,10 @@
     reason = "the same input gives exactly the same samples, so some are compared exactly"
 )]
 
+mod bitcrusher;
 mod compressor;
 mod delay;
+mod distortion;
 mod equalizer;
 mod filter;
 mod knobs;
