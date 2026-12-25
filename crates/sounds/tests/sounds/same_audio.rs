@@ -1,7 +1,7 @@
 //! The same score has to give the same audio everywhere.
 
 use moonliner_engine::{Frame, Recordings};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::studio::{note, play, play_through, render_song, set, slide, solo, with};
 
@@ -29,7 +29,7 @@ fn gives_the_same_audio_on_every_computer() {
     add_effects(&mut checksum);
     add_synth(&mut checksum);
     add_sampler(&mut checksum);
-    assert_eq!(checksum.0, 14_216_580_694_250_212_229);
+    assert_eq!(checksum.0, 11_851_182_744_348_222_707);
 }
 
 fn chirp() -> Vec<[f32; 2]> {
@@ -189,6 +189,8 @@ fn add_sampler(checksum: &mut Checksum) {
         "startSeconds": 0.1,
         "endSeconds": 0.9,
         "direction": "backward",
+        "loopStartSeconds": 0.4,
+        "loopEndSeconds": 0.5,
         "stops": "withNote",
         "glideSeconds": slide(0.1, 1920, 0.3),
         "attackSeconds": 0.05,
@@ -197,14 +199,16 @@ fn add_sampler(checksum: &mut Checksum) {
         "releaseSeconds": 0.2,
         "curve": slide(-1.0, 1920, 1.0),
         "velocityToLevel": slide(0.0, 1920, 1.0),
+        "cutoffHz": slide(300.0, 1920, 9000.0),
+        "resonance": slide(4.0, 1920, 0.7),
     });
     let recordings = Recordings::from([("chirp".to_owned(), chirp().into())]);
     let notes = [
         note(0, 960, 60.0),
         set(&note(700, 1220, 66.6), "velocity", 0.6),
     ];
-    for mode in ["poly", "mono", "choke"] {
-        let settings = set(&moving, "mode", mode);
+    for (loops, mode) in [("off", "poly"), ("forward", "mono"), ("pingPong", "choke")] {
+        let settings: Value = with(&moving, &json!({ "loop": loops, "mode": mode }));
         let song = solo("sampler", &settings, &notes);
         checksum.add(&render_song(
             &moonliner_sounds::library(),

@@ -1,5 +1,7 @@
 //! The sampler.
 
+mod loops;
+mod low_pass;
 mod notes;
 mod phrases;
 mod pitch;
