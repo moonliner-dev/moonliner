@@ -15,7 +15,9 @@ hound = "3"
 # Pinned, because another version could change the last digits of the audio.
 libm = "=0.2.16"
 moonliner-engine = { path = "crates/engine" }
+moonliner-meters = { path = "crates/meters" }
 moonliner-score = { path = "crates/score" }
+moonliner-sounds = { path = "crates/sounds" }
 regex-lite = "0.1"
 schemars = { version = "1", features = ["preserve_order"] }
 serde = { version = "1", features = ["derive"] }

@@ -1,0 +1,40 @@
+A bit of everything: 3 bars, 6.0 s
+
+loudness                    -9.6 LUFS  -14 is usual for videos
+loudest 3 seconds            0.3 dB    above that, in bars 1-2 (0.4-3.4 s)
+true peak                   -5.1 dB    0 is full level
+lost in mono                 0.3 dB    5 is a lot
+peak before the master      -5.1 dB    never over full level
+silent from                  5.6 s
+
+SECTION                    intro  a rather long
+bars                           1             2-3
+from second                  0.0             2.0
+loudness, LUFS               -10             -12
+
+TONE, dB of the mix                                usual
+sub, 20-60 Hz                -50             -50   -18 to -6
+bass, 60-250 Hz              -27             -29   -6 to -1
+low mids, 250-500 Hz           0               0   -12 to -5
+mids, 500-2000 Hz            -41             -41   -12 to -5
+presence, 2000-6000 Hz       -43             -41   -18 to -9
+air, 6000-20000 Hz           -34             -31   -26 to -13
+300-3000 Hz, no drums        -11             -11   -10 to 0
+
+TRACKS, dB of the mix                              clearance  buried  mostly under
+chord                         -1              -1       27 dB     0 %
+lead                           .             -21      -13 dB   100 %  chord
+hat                          -29             -27       30 dB     0 %
+muted                     silent               .
+drums                        -29             -27   bus
+hall                          -7              -7   bus
+. is nothing to hear, and silent a track that plays but makes no sound.
+clearance: how far a track is above everything else in the places where it has its sound.
+buried: for how much of its time that is less than -10 dB, where loud moments count more.
+
+BAR                     |    1|    2     3
+loudness, LUFS          |  -10|   -9   -26
+sub and bass, LUFS      |  -17|  -16   -34
+notes                   |    6|    5     4
+highest note            |   C4|   E4     .
+tracks heard            |    2|    3     3
