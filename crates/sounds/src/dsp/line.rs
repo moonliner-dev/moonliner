@@ -2,6 +2,8 @@
 
 use std::array::from_fn;
 
+use moonliner_engine::Frame;
+
 use super::{Lagrange, whole};
 
 /// How many points are read around a place between two samples.
@@ -48,6 +50,13 @@ impl<const N: usize> Line<N> {
         let last = self.next + 2 * self.frames.len() - tap.before - samples;
         let points: [_; POINTS] = from_fn(|i| self.frames[(last - i) % self.frames.len()]);
         from_fn(|sound| tap.between.read(points.map(|frame| frame[sound])))
+    }
+}
+
+impl Line<2> {
+    /// The sound this many samples ago, with a time of its own for each speaker.
+    pub(crate) fn read_each(&self, ago: Frame) -> Frame {
+        [0, 1].map(|side| self.read(ago[side])[side])
     }
 }
 

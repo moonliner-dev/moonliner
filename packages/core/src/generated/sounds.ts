@@ -59,6 +59,43 @@ export interface Sounds {
       mix?: Knob;
     };
     /**
+     * Adds a second sound that drifts slightly out of tune, as if two people played. It makes a sound wide and warm.
+     */
+    chorus: {
+      /**
+       * What sets the speed of the movement: `rateHz`, or `cycleTicks`, which follows the tempo. Usually "hertz".
+       */
+      timing?: "hertz" | "tempo";
+      /**
+       * How often it moves up and down in a second. Below 1 it drifts, and from about 4 up it wobbles. It only counts if `timing` is "hertz". From 0.01 to 10, usually 0.6.
+       */
+      rateHz?: Knob;
+      /**
+       * How long it takes to move up and down once, where 960 is a quarter note. It only counts if `timing` is "tempo". From 240 to 61440, usually 3840.
+       */
+      cycleTicks?: Knob;
+      /**
+       * How differently the two speakers move. At 0 the sound stays in the middle, and at 1 one side goes up while the other goes down, which sounds the widest. From 0 to 1, usually 0.5.
+       */
+      width?: Knob;
+      /**
+       * How late the second sound is. Around 0.01 both melt into one, and from about 0.03 up the start of each note is heard twice. From 0.005 to 0.05, usually 0.012.
+       */
+      delaySeconds?: Knob;
+      /**
+       * How far out of tune the second sound gets. A little is warm, and a lot is seasick. The faster it moves, the less it needs. From 0 to 1, usually 0.2.
+       */
+      depth?: Knob;
+      /**
+       * Keeps the second sound out of everything below this, so that the bass stays firm. Lower it only for a sound without bass. From 20 to 2000, usually 200.
+       */
+      lowCutHz?: Knob;
+      /**
+       * How loud the second sound is. Up to 0.5 it is added to the sound that came in, which only then gets quieter. On a bus, set it to 1. From 0 to 1, usually 0.3.
+       */
+      mix?: Knob;
+    };
+    /**
      * Turns down what is loud, which evens a sound out. With a sidechain it reacts to another track instead, so that a kick can make room for itself in a bass.
      */
     compressor: {
@@ -215,6 +252,47 @@ export interface Sounds {
       highShelfQ?: Knob;
     };
     /**
+     * Sweeps a row of gaps through the sound, like a jet that flies past.
+     */
+    flanger: {
+      /**
+       * What sets the speed of the movement: `rateHz`, or `cycleTicks`, which follows the tempo. Usually "hertz".
+       */
+      timing?: "hertz" | "tempo";
+      /**
+       * How often it moves up and down in a second. Below 1 it drifts, and from about 4 up it wobbles. It only counts if `timing` is "hertz". From 0.01 to 10, usually 0.2.
+       */
+      rateHz?: Knob;
+      /**
+       * How long it takes to move up and down once, where 960 is a quarter note. It only counts if `timing` is "tempo". From 240 to 61440, usually 15360.
+       */
+      cycleTicks?: Knob;
+      /**
+       * How differently the two speakers move. At 0 the sound stays in the middle, and at 1 one side goes up while the other goes down, which sounds the widest. From 0 to 1, usually 0.25.
+       */
+      width?: Knob;
+      /**
+       * How late the second sound is in the middle of the movement. Short is bright and like a jet, and long is hollow and like a pipe. From 0.0005 to 0.01, usually 0.003.
+       */
+      delaySeconds?: Knob;
+      /**
+       * How far the sound sweeps. At 0 it stands still and only sounds hollow, and at 1 it sweeps all the way to the top. From 0 to 1, usually 0.9.
+       */
+      depth?: Knob;
+      /**
+       * How sharply the sweep stands out. At 0 it is soft, and near the top it rings like metal. From 0 to 0.95, usually 0.5.
+       */
+      feedback?: Knob;
+      /**
+       * Which tones ring. With "negative" the sound is thinner and more hollow, and with "positive" it is fuller. Usually "positive".
+       */
+      polarity?: "positive" | "negative";
+      /**
+       * How much of the second sound is heard. The effect is the strongest at 0.5, because the two sounds need each other. From 0 to 1, usually 0.5.
+       */
+      mix?: Knob;
+    };
+    /**
      * Takes away what is below a cutoff, which makes the sound thinner.
      */
     highPass: {
@@ -279,6 +357,47 @@ export interface Sounds {
       q?: Knob;
     };
     /**
+     * Sweeps a few gaps through the sound, which makes it swirl. It is softer than a flanger.
+     */
+    phaser: {
+      /**
+       * How many gaps the sound gets: one for every two stages. "4" is the classic swirl, and more sounds richer and more like a machine. Usually "4".
+       */
+      stages?: "4" | "6" | "8" | "12";
+      /**
+       * What sets the speed of the movement: `rateHz`, or `cycleTicks`, which follows the tempo. Usually "hertz".
+       */
+      timing?: "hertz" | "tempo";
+      /**
+       * How often it moves up and down in a second. Below 1 it drifts, and from about 4 up it wobbles. It only counts if `timing` is "hertz". From 0.01 to 10, usually 0.4.
+       */
+      rateHz?: Knob;
+      /**
+       * How long it takes to move up and down once, where 960 is a quarter note. It only counts if `timing` is "tempo". From 240 to 61440, usually 7680.
+       */
+      cycleTicks?: Knob;
+      /**
+       * How differently the two speakers move. At 0 the sound stays in the middle, and at 1 one side goes up while the other goes down, which sounds the widest. From 0 to 1, usually 0.25.
+       */
+      width?: Knob;
+      /**
+       * The middle of the range that the gaps move through. Low is dark and deep, and high is airy. From 100 to 5000, usually 800.
+       */
+      centerHz?: Knob;
+      /**
+       * How far the gaps go up and down from the center. At 0 they stand still, and at 3 they sweep through almost all of the sound. From 0 to 3, usually 1.5.
+       */
+      depthOctaves?: Knob;
+      /**
+       * How sharply the sweep stands out. At 0 it is soft, and near the top it whistles and lifts the bass. From 0 to 0.95, usually 0.3.
+       */
+      feedback?: Knob;
+      /**
+       * How much of the second sound is heard. The gaps are the deepest at 0.5, because the two sounds need each other. From 0 to 1, usually 0.5.
+       */
+      mix?: Knob;
+    };
+    /**
      * Puts the sound into a room, from a small chamber to a cathedral.
      */
     reverb: {
@@ -314,6 +433,19 @@ export interface Sounds {
        * How loud the room is. Up to 0.5 it is added to the sound that came in, which only then gets quieter. On a bus, set it to 1. From 0 to 1, usually 0.25.
        */
       mix?: Knob;
+    };
+    /**
+     * Makes a sound narrower or wider, and keeps its bass in the middle.
+     */
+    width: {
+      /**
+       * How wide the sound is. 0 puts everything in the middle, 1 leaves it as it is, and more makes it wider. A sound that is the same in both speakers stays so. From 0 to 2, usually 1.5.
+       */
+      width?: Knob;
+      /**
+       * Moves what is below this into the middle, where bass sounds firm on any speaker. At 20 nothing is moved that anybody hears. From 20 to 500, usually 120.
+       */
+      bassMonoHz?: Knob;
     };
   };
 }

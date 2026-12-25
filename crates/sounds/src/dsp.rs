@@ -26,7 +26,7 @@ pub(crate) use lag::Lag;
 pub(crate) use lagrange::Lagrange;
 pub(crate) use line::{Line, Tap};
 pub(crate) use memo::Memo;
-pub(crate) use one_pole::{OnePole, open_to, warp};
+pub(crate) use one_pole::{OnePole, open_to, openness, warp};
 pub(crate) use oversampling::Oversampler;
 pub(crate) use pitch::{octaves, ratio};
 pub(crate) use silence::or_silence;

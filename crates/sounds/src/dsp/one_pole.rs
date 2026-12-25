@@ -35,6 +35,11 @@ impl<const N: usize> OnePole<N> {
         1.1 / hertz.start()
     }
 
+    /// What the capacitors hold.
+    pub(crate) fn held(&self) -> [f64; N] {
+        self.held
+    }
+
     /// The part of the next samples that is below a frequency. What is left of them is the part
     /// above it.
     pub(crate) fn below(&mut self, samples: [f64; N], hertz: f64) -> [f64; N] {
