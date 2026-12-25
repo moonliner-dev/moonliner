@@ -2,6 +2,8 @@
 
 use serde::Serialize;
 
+use crate::remarks::Remark;
+
 /// How much quieter a sound can get in mono before that is a lot, in decibels. Two sides that have
 /// nothing in common lose 3 dB, so more than this means that they work against each other.
 pub(crate) const MUCH_IN_MONO: f64 = 5.0;
@@ -15,6 +17,8 @@ pub(crate) const MUCH_IN_MONO: f64 = 5.0;
 pub struct Report {
     /// The name of the song.
     pub title: String,
+    /// What is probably wrong with it.
+    pub remarks: Vec<Remark>,
     /// The song as a whole.
     pub song: Song,
     /// The named parts of the song. A song without any has a single one.

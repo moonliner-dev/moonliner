@@ -9,6 +9,7 @@ use crate::{
     levels::Levels,
     master::Master,
     places::Stretch,
+    remarks::remarks,
     report::{
         Bar, Clearance, Kind, Loudest, Part, Place, Pressed, Report, Section, Share, Song, Track,
         join,
@@ -34,8 +35,9 @@ pub(crate) fn write(score: &ValidScore, heard: &Heard) -> Report {
     let bars = Stretch::bars(score, &timeline);
     let sections = Stretch::sections(score, &timeline);
     let levels = Levels::new(heard);
-    Report {
+    let mut report = Report {
         title: score.title.clone(),
+        remarks: Vec::new(),
         song: song(score, heard, &timeline, &bars),
         tracks: tracks(score, heard, &levels, &sections),
         bars: bars
@@ -43,7 +45,9 @@ pub(crate) fn write(score: &ValidScore, heard: &Heard) -> Report {
             .map(|at| bar(score, heard, &levels, at))
             .collect(),
         sections: sections.iter().map(|at| section(heard, at)).collect(),
-    }
+    };
+    report.remarks = remarks(&report, score);
+    report
 }
 
 fn song(score: &ValidScore, heard: &Heard, timeline: &Timeline, bars: &[Stretch]) -> Song {

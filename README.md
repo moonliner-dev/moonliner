@@ -10,7 +10,7 @@ This project is at the very start. So far it has three parts:
   and effects, and anybody can add their own. Instruments that are made of many
   recordings, such as a piano, come from a JSON file.
 - The **report** tells an agent what its song sounds like, because it can't hear it: how loud
-  each track is, what drowns, and how the song builds.
+  each track is, what drowns, how the song builds, and what is probably wrong.
 
 Until version 1.0, anything can change from one release to the next.
 
