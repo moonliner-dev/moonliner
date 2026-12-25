@@ -33,10 +33,11 @@ a new feature raises the minor version, and a fix raises the patch version.
 3. If anything else was merged since, start again from step 1. Otherwise merge it. CI then
    makes the tag and the GitHub release.
 
-## Changing the score format
+## Changing the score format or a sound
 
-The format is defined in `crates/score` and nowhere else. After a change, run
-`bun run generate` to update the TypeScript types, and commit the result.
+The format is defined in `crates/score` and nowhere else, and the settings of an instrument
+or an effect are where its code is. After a change to either, run `bun run generate` to
+update the TypeScript types, and commit the result.
 
 ## Rules
 
