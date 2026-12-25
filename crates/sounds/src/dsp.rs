@@ -2,6 +2,7 @@
 
 mod blocks;
 mod decibels;
+mod drive;
 mod dry_wet;
 mod envelope_curve;
 mod feedback;
@@ -20,8 +21,9 @@ mod sinc;
 mod state_variable;
 mod stereo;
 
-pub(crate) use blocks::Blocks;
+pub(crate) use blocks::{BLOCK_TIME, Blocks};
 pub(crate) use decibels::gain;
+pub(crate) use drive::{Drive, pressed};
 pub(crate) use dry_wet::{blend, crossfade};
 pub(crate) use envelope_curve::EnvelopeCurve;
 pub(crate) use feedback::{LONGEST_TAIL, until_quiet};
@@ -32,7 +34,7 @@ pub(crate) use lagrange::Lagrange;
 pub(crate) use line::{Line, Tap};
 pub(crate) use memo::Memo;
 pub(crate) use one_pole::{OnePole, open_to, openness, warp};
-pub(crate) use oversampling::Oversampler;
+pub(crate) use oversampling::{Decimator, FAST_BLOCK, Oversampler, TIMES};
 pub(crate) use pitch::{octaves, ratio};
 pub(crate) use random::Random;
 pub(crate) use silence::or_silence;

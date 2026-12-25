@@ -7,15 +7,18 @@
 
 use std::{array, sync::OnceLock};
 
-use moonliner_engine::Frame;
+use moonliner_engine::{BLOCK, Block, Frame, SILENCE, Time};
 
-use super::windowed_sinc;
+use super::{BLOCK_TIME, windowed_sinc};
 
 /// How many samples there are for each one that is heard.
 pub(crate) const TIMES: u8 = 4;
 
 /// `TIMES` as a number of samples.
 const STEPS: usize = TIMES as usize;
+
+/// How many samples there are in a block at the higher rate.
+pub(crate) const FAST_BLOCK: usize = BLOCK * STEPS;
 
 /// How many samples that are heard the filter between the two rates needs to see on each side.
 ///
@@ -108,5 +111,49 @@ impl Oversampler {
         let newest = self.upsampler.process(frame).map(effect);
         self.output[SEEN_FAST - 1..].copy_from_slice(&newest);
         weigh(self.output.iter(), weights().iter())
+    }
+}
+
+/// Brings a note that is played at the higher rate back to the usual one.
+pub(crate) struct Decimator {
+    /// The samples that are still needed.
+    held: Vec<Frame>,
+    has_started: bool,
+}
+
+impl Decimator {
+    pub(crate) fn new() -> Self {
+        Self {
+            // Before the note there is silence.
+            held: vec![[0.0; 2]; usize::from(SIDE) * STEPS],
+            has_started: false,
+        }
+    }
+
+    /// The next block that is heard, which starts at `start`. `play` gets a time and a silent
+    /// block at the higher rate to add its sound to. It is always asked for sound a block ahead
+    /// of time, and so nothing comes out late.
+    pub(crate) fn process(
+        &mut self,
+        start: Time,
+        mut play: impl FnMut(Time, &mut [Frame]),
+    ) -> Block {
+        let mut add = |start| {
+            let end = self.held.len();
+            self.held.resize(end + FAST_BLOCK, [0.0; 2]);
+            play(start, &mut self.held[end..]);
+        };
+        if !self.has_started {
+            self.has_started = true;
+            add(start);
+        }
+        add(start + BLOCK_TIME);
+
+        let mut block = SILENCE;
+        for (i, frame) in block.iter_mut().enumerate() {
+            *frame = weigh(self.held[i * STEPS..].iter(), weights().iter());
+        }
+        self.held.drain(..FAST_BLOCK);
+        block
     }
 }

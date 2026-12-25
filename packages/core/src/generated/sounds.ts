@@ -79,6 +79,47 @@ export interface Sounds {
        */
       semitones?: Knob;
       /**
+       * What the filter takes away. The low passes take what is above the cutoff, and the high passes what is below it. They fall by 12 or 24 dB per octave. `bandPass` takes what is far from the cutoff, and `notch` what is close to it. `comb` lets the cutoff and all its overtones ring, like a string. It gets no higher than 16 kHz, and the higher it is, the shorter it rings. `vowel` is a mouth, which is deeper below 1000 Hz and higher above it. It gets quieter as the resonance rises. Usually "off".
+       */
+      filter1Type?:
+        "off" | "lowPass12" | "lowPass24" | "highPass12" | "highPass24" | "bandPass" | "notch" | "comb" | "vowel";
+      /**
+       * The vowel: a, e, i, o and u, every 0.25. Only used if `filter1Type` is `vowel`. From 0 to 1, usually 0.
+       */
+      filter1Vowel?: Knob;
+      /**
+       * Where the filter starts to work. Does nothing while `filter1Type` is `off`. From 20 to 20000, usually 1000.
+       */
+      filter1CutoffHz?: Knob;
+      /**
+       * How much the cutoff itself stands out, where 1 is as loud as it came in. 0.707 is neutral, and from about 4 up the cutoff whistles. A band-pass and a notch get narrower instead, and a comb rings for longer. Does nothing while `filter1Type` is `off`. From 0.5 to 20, usually 0.707.
+       */
+      filter1Resonance?: Knob;
+      /**
+       * How hard the filter is driven. This adds overtones and makes quiet sounds louder. It also presses the resonance down, so a filter that is driven hard whistles less. Does nothing while `filter1Type` is `off`. From 0 to 24, usually 0.
+       */
+      filter1DriveDb?: Knob;
+      /**
+       * What the filter takes away. The low passes take what is above the cutoff, and the high passes what is below it. They fall by 12 or 24 dB per octave. `bandPass` takes what is far from the cutoff, and `notch` what is close to it. `comb` lets the cutoff and all its overtones ring, like a string. It gets no higher than 16 kHz, and the higher it is, the shorter it rings. Usually "off".
+       */
+      filter2Type?: "off" | "lowPass12" | "lowPass24" | "highPass12" | "highPass24" | "bandPass" | "notch" | "comb";
+      /**
+       * Where the filter starts to work. Does nothing while `filter2Type` is `off`. From 20 to 20000, usually 1000.
+       */
+      filter2CutoffHz?: Knob;
+      /**
+       * How much the cutoff itself stands out, where 1 is as loud as it came in. 0.707 is neutral, and from about 4 up the cutoff whistles. A band-pass and a notch get narrower instead, and a comb rings for longer. Does nothing while `filter2Type` is `off`. From 0.5 to 20, usually 0.707.
+       */
+      filter2Resonance?: Knob;
+      /**
+       * How hard the filter is driven. This adds overtones and makes quiet sounds louder. It also presses the resonance down, so a filter that is driven hard whistles less. Does nothing while `filter2Type` is `off`. From 0 to 24, usually 0.
+       */
+      filter2DriveDb?: Knob;
+      /**
+       * Whether the sound goes through one filter after the other, or through both side by side. Then each gets half of the sound, and one that is `off` lets its half through as it is. Usually "series".
+       */
+      filterRouting?: "series" | "parallel";
+      /**
        * How long the sound takes to rise when a note starts. From 0.0005 to 20, usually 0.005.
        */
       attackSeconds?: Knob;
