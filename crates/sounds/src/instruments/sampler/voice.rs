@@ -5,6 +5,7 @@ use std::array::from_fn;
 use moonliner_engine::{Block, Frame, SAMPLE_RATE, Time, Voice};
 
 use super::{
+    low_pass::LowPass,
     player::Player,
     speed::{self, Speed},
 };
@@ -31,6 +32,7 @@ pub(super) struct SamplerSound {
     /// The pitch in hertz that is heard in the recording.
     pub(super) root: f64,
     pub(super) speed: Speed,
+    pub(super) low_pass: LowPass,
     /// How the sound comes and goes, and when it starts to fade.
     pub(super) envelope: Envelope,
     pub(super) let_go: Time,
@@ -61,9 +63,10 @@ impl SamplerSound {
         let mut played = self.phrase.play(start);
         self.speed.tune(start, &mut played.hertz);
         let root = self.root;
-        let block = played
+        let mut block = played
             .hertz
             .map(|hertz| self.player.next(speed::of(hertz, root)));
+        self.low_pass.process(start, &mut block);
 
         let levels = self.velocity.levels(start, &played.velocities);
         let envelope = self.envelope.values(start, self.let_go);

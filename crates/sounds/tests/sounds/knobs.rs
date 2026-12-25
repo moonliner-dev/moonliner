@@ -357,26 +357,43 @@ fn is_tuning(dial: &str) -> bool {
 fn sampler_rows() -> Vec<Row> {
     let settings = json!({
         "recording": "noise", "stops": "withNote", "sustain": 0.6, "decaySeconds": 0.05,
-        "endSeconds": 0.5,
+        "endSeconds": 0.5, "cutoffHz": 5000,
     });
-    vec![row(
-        "sampler",
-        settings,
-        &[
-            ("rootPitch", 60.0, 65.0),
-            ("semitones", 0.0, 5.0),
-            ("startSeconds", 0.0, 0.1),
-            ("endSeconds", 0.05, 0.5),
-            ("glideSeconds", 0.0, 0.1),
-            ("attackSeconds", 0.0, 0.05),
-            ("holdSeconds", 0.0, 0.05),
-            ("decaySeconds", 0.01, 0.1),
-            ("sustain", 0.2, 0.8),
-            ("releaseSeconds", 0.01, 0.1),
-            ("curve", -1.0, 1.0),
-            ("velocityToLevel", 0.0, 1.0),
-        ],
-    )]
+    let looped = json!({
+        "recording": "noise", "loop": "forward", "loopStartSeconds": 0.02,
+        "loopEndSeconds": 0.05, "loopCrossfadeSeconds": 0.01,
+    });
+    vec![
+        row(
+            "sampler",
+            settings,
+            &[
+                ("rootPitch", 60.0, 65.0),
+                ("semitones", 0.0, 5.0),
+                ("startSeconds", 0.0, 0.1),
+                ("endSeconds", 0.05, 0.5),
+                ("glideSeconds", 0.0, 0.1),
+                ("attackSeconds", 0.0, 0.05),
+                ("holdSeconds", 0.0, 0.05),
+                ("decaySeconds", 0.01, 0.1),
+                ("sustain", 0.2, 0.8),
+                ("releaseSeconds", 0.01, 0.1),
+                ("curve", -1.0, 1.0),
+                ("velocityToLevel", 0.0, 1.0),
+                ("cutoffHz", 500.0, 5000.0),
+                ("resonance", 0.5, 5.0),
+            ],
+        ),
+        row(
+            "sampler",
+            looped,
+            &[
+                ("loopStartSeconds", 0.02, 0.04),
+                ("loopEndSeconds", 0.05, 0.08),
+                ("loopCrossfadeSeconds", 0.0, 0.02),
+            ],
+        ),
+    ]
 }
 
 /// All knobs that can move, each with the name of its sound and its usual value.

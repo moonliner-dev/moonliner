@@ -39,9 +39,25 @@ export interface Sounds {
        */
       direction?: "forward" | "backward";
       /**
-       * What ends the sound. `byItself` plays the recording to its end, however short the note is, which suits drums. `withNote` lets it fade when the note ends, which suits chords and melodies. Usually "byItself".
+       * What ends the sound. `byItself` plays the recording to its end, however short the note is, which suits drums. `withNote` lets it fade when the note ends, which suits chords and melodies. A loop always stops with the note. Usually "byItself".
        */
       stops?: "byItself" | "withNote";
+      /**
+       * Whether a part of the recording repeats for as long as the note is held, so that a short recording can play a long note. `forward` starts the part again and again, and `pingPong` plays it forwards and backwards in turn. Usually "off".
+       */
+      loop?: "off" | "forward" | "pingPong";
+      /**
+       * Where in the recording the loop starts. After the attack, where the sound has settled, it is heard the least. A `forward` loop has to start above 0 to be smooth, because its end turns into what comes before its start. From 0 to 3600, usually 0.
+       */
+      loopStartSeconds?: Knob;
+      /**
+       * Where in the recording the loop ends, if it is before `endSeconds`. Nothing repeats if this isn't after the start of the loop. From 0 to 3600, usually 3600.
+       */
+      loopEndSeconds?: Knob;
+      /**
+       * How long the end of a `forward` loop takes to turn into its start, which hides the place where it repeats. It can't be longer than the loop, or than what comes before the loop in the recording. From 0 to 10, usually 0.05.
+       */
+      loopCrossfadeSeconds?: Knob;
       /**
        * How many notes can play at once. `poly` lets any number ring over each other. In `choke`, each note starts the sound again and stops the ones before, as a closed hi-hat does with an open one. In `mono`, a note that starts while another is held is tied to it: the sound goes on and only its pitch changes, with the envelopes and the `gainDb` of the first. If it is let go before the other, the voice goes back to that one. Usually "poly".
        */
@@ -82,6 +98,14 @@ export interface Sounds {
        * How much quieter a soft note is. At 0 all notes are equally loud, and at 1 the level is the square of the velocity. From 0 to 1, usually 1.
        */
       velocityToLevel?: Knob;
+      /**
+       * Where the highs start to disappear. A low cutoff sounds dark and far away, and one that rises slowly opens the sound up. At 20000 for the whole song, nothing is changed. From 20 to 20000, usually 20000. Moves by ratio.
+       */
+      cutoffHz?: Knob;
+      /**
+       * How much the cutoff itself stands out, where 1 is as loud as it came in. 0.707 is neutral, and from about 4 up the cutoff whistles. From 0.5 to 20, usually 0.707. Moves by ratio.
+       */
+      resonance?: Knob;
     };
     /**
      * Plays basses, leads, pads and all other sounds of electronic music.
