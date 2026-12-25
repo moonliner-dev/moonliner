@@ -54,6 +54,29 @@ fn tone_rows() -> Vec<Row> {
                 ("highShelfQ", 0.5, 2.0),
             ],
         ),
+        row(
+            "compressor",
+            json!({ "thresholdDb": -12 }),
+            &[
+                ("thresholdDb", -30.0, -15.0),
+                ("ratio", 2.0, 8.0),
+                ("kneeDb", 0.0, 30.0),
+                ("attackSeconds", 0.001, 0.05),
+                ("releaseSeconds", 0.02, 0.1),
+                ("makeUpDb", 0.0, 6.0),
+                ("mix", 0.3, 1.0),
+                ("sidechainLowCutHz", 20.0, 1000.0),
+            ],
+        ),
+        row(
+            "limiter",
+            json!({ "gainDb": 12 }),
+            &[
+                ("gainDb", 0.0, 12.0),
+                ("ceilingDb", -12.0, -3.0),
+                ("releaseSeconds", 0.01, 0.1),
+            ],
+        ),
     ]
 }
 
@@ -155,6 +178,10 @@ fn moves_every_knob_of_every_effect() {
     );
 }
 
+/// Knobs that are meant to be heard when they jump: the bitcrusher is made of steps, a time or a
+/// width that changes moves the sound on a tape, and a limiter must never be late for its ceiling.
+const HEARD: [(&str, &str); 1] = [("limiter", "ceilingDb")];
+
 /// The corners of a tone of 100 Hz are smaller than 0.0002 of its level, and a jump by half of the
 /// level has one of 0.5.
 #[test]
@@ -162,6 +189,9 @@ fn never_clicks_when_a_knob_of_an_effect_jumps() {
     let rows = tone_rows();
     for (name, settings, knobs) in rows {
         for (knob, from, to) in knobs {
+            if HEARD.contains(&(name, &knob)) {
+                continue;
+            }
             for (from, to) in [(from, to), (to, from)] {
                 let settings = set(&settings, &knob, jump(from, 961, to));
                 let audio = play_effect(name, &settings, sine_at(100.0, 0.5));

@@ -50,4 +50,16 @@ fn add_effects(library: &mut Library) {
         "Turns five parts of the sound up or down, from the bass to the air.",
         effects::Equalizer::new,
     );
+    library.add_effect(
+        "compressor",
+        "Turns down what is loud, which evens a sound out. With a sidechain it reacts to another \
+         track instead, so that a kick can make room for itself in a bass.",
+        effects::Compressor::new,
+    );
+    library.add_effect(
+        "limiter",
+        "Keeps a sound under a ceiling without cutting off its peaks. It belongs at the end of \
+         the master.",
+        effects::Limiter::new,
+    );
 }

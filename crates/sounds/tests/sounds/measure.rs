@@ -107,6 +107,14 @@ pub fn unsqueezed(hertz: f64) -> f64 {
     libm::tan(PI * hertz / 48_000.0)
 }
 
+#[track_caller]
+pub fn assert_near(actual: f64, expected: f64, margin: f64) {
+    assert!(
+        (actual - expected).abs() < margin,
+        "expected {expected}, got {actual}"
+    );
+}
+
 /// Checks that a click on the last sample of a song goes on after it, isn't cut off, and isn't
 /// followed by a long silence.
 #[track_caller]

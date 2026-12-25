@@ -5,9 +5,11 @@
     reason = "the same input gives exactly the same samples, so some are compared exactly"
 )]
 
+mod compressor;
 mod equalizer;
 mod filter;
 mod knobs;
+mod limiter;
 mod measure;
 mod same_audio;
 mod studio;

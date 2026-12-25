@@ -4,7 +4,7 @@ use std::ops::RangeInclusive;
 
 use moonliner_engine::{BLOCK, Control, Settings, Time};
 
-use crate::dsp::{Follower, Lag, Memo, octaves, ratio};
+use crate::dsp::{Follower, Lag, Memo, gain, octaves, ratio};
 
 /// All the values that a knob can have.
 pub(crate) type Range = RangeInclusive<f64>;
@@ -26,6 +26,8 @@ pub(crate) const SHARPEN: f64 = 0.02;
 #[derive(Clone)]
 pub(crate) struct Dial {
     knob: Control,
+    /// The lowest and the highest value on the scale.
+    range: [f64; 2],
     follower: Follower,
     /// Takes the place of the follower in a slow dial, with the seconds that it takes.
     lag: Option<(Lag, f64)>,
@@ -41,6 +43,8 @@ enum Scale {
         semitones: Memo<f64, f64>,
         values: Memo<f64, f64>,
     },
+    /// How many times louder a sound gets, where the knob has decibels.
+    Gain(Memo<f64, f64>),
 }
 
 impl Dial {
@@ -73,9 +77,23 @@ impl Dial {
         Self::of(knob, ends, scale)
     }
 
+    /// A slow dial in decibels, whose values are how many times louder the sound gets. It gets to
+    /// silence and back as evenly as to any other level.
+    pub(crate) fn gain(
+        settings: &mut Settings<'_>,
+        name: &str,
+        about: &str,
+        usual: f64,
+        range: Range,
+    ) -> Self {
+        let Self { knob, range, .. } = Self::new(settings, name, about, usual, range);
+        Self::of(knob, range.map(gain), Scale::Gain(Memo::new())).slowly(GLIDE)
+    }
+
     fn of(knob: Control, range: [f64; 2], scale: Scale) -> Self {
         Self {
             knob,
+            range,
             follower: Follower::new(range, TURN),
             lag: None,
             scale,
@@ -89,6 +107,7 @@ impl Dial {
         let lag = Lag::at(match self.scale {
             Scale::Linear => first,
             Scale::Ratio { .. } => semitones(first),
+            Scale::Gain(_) => gain(first),
         });
         self.lag = Some((lag, seconds));
         self
@@ -103,11 +122,12 @@ impl Dial {
     /// stopped.
     pub(crate) fn values(&mut self, start: Time) -> [f64; BLOCK] {
         let mut places = self.knob.values(start);
-        if let Scale::Ratio {
-            semitones: memo, ..
-        } = &mut self.scale
-        {
-            places = places.map(|value| memo.get(value, semitones));
+        match &mut self.scale {
+            Scale::Linear => {}
+            Scale::Ratio {
+                semitones: memo, ..
+            } => places = places.map(|value| memo.get(value, semitones)),
+            Scale::Gain(memo) => places = places.map(|db| memo.get(db, gain)),
         }
         match &mut self.lag {
             Some((lag, seconds)) => {
