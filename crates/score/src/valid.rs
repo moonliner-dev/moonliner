@@ -6,7 +6,10 @@ use serde::Deserialize;
 use serde_json::Value;
 use serde_path_to_error::{Path, Segment};
 
-use crate::{Problems, Score, Source, VERSION, model::whole_number, routing::mixing_order};
+use crate::{
+    Problem, Problems, Score, Source, VERSION, model::whole_number, problems::MAX_LISTED,
+    routing::mixing_order,
+};
 
 /// A score that has passed every check.
 ///
@@ -18,7 +21,7 @@ pub struct ValidScore(Score);
 #[derive(Debug, thiserror::Error)]
 pub enum ScoreError {
     /// The text isn't JSON, or it doesn't have the shape of a score. Reading stops at the
-    /// first such problem.
+    /// first such problem, unless it is a field that no score has.
     #[error("the score can't be read: {}{error}", before_colon(.path.as_deref()))]
     Json {
         /// Where the problem is, if it is in one field.
@@ -29,7 +32,7 @@ pub enum ScoreError {
     /// The score was written for another version of the format.
     #[error("the score has version {0}, but only version {VERSION} can be read")]
     Version(u32),
-    /// The score has the right shape, but some of its values are wrong.
+    /// The score has fields that don't exist, or some of its values are wrong.
     #[error(transparent)]
     Invalid(#[from] Problems),
 }
@@ -54,7 +57,12 @@ impl ValidScore {
         if version != VERSION {
             return Err(ScoreError::Version(version));
         }
-        read::<Score>(json)?.try_into()
+        match read::<Score>(json) {
+            Err(ScoreError::Json { error, .. }) if is_unknown_field(&error) => {
+                Err(Problems(misspelt(serde_json::from_str(json).unwrap_or_default())).into())
+            }
+            score => score?.try_into(),
+        }
     }
 
     /// Everything that makes sound, in an order in which each comes after all that it gets
@@ -105,6 +113,50 @@ fn read<'a, T: Deserialize<'a>>(json: &'a str) -> Result<T, ScoreError> {
         .end()
         .map_err(|error| ScoreError::Json { path: None, error })?;
     Ok(value)
+}
+
+/// Lists everything that is wrong with a score that has fields that don't exist. Each of them is
+/// taken away, so that the rest can be read.
+fn misspelt(mut score: Value) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    loop {
+        let error = match serde_path_to_error::deserialize::<_, Score>(&score) {
+            Ok(score) => {
+                problems.extend(score.problems());
+                return problems;
+            }
+            Err(error) => error,
+        };
+        problems.push(Problem {
+            path: place(error.path(), &score),
+            message: error.inner().to_string(),
+        });
+        // Every round reads the whole score again.
+        let is_unknown = is_unknown_field(error.inner()) && problems.len() < MAX_LISTED;
+        if !(is_unknown && remove(&mut score, error.path())) {
+            return problems;
+        }
+    }
+}
+
+/// Serde only says it in words.
+fn is_unknown_field(error: &serde_json::Error) -> bool {
+    error.to_string().starts_with("unknown field")
+}
+
+/// Takes away the field at a path. Returns whether there was one.
+fn remove(score: &mut Value, path: &Path) -> bool {
+    let mut names: Vec<_> = path.iter().collect();
+    let Some(Segment::Map { key }) = names.pop() else {
+        return false;
+    };
+    let parent = names.into_iter().try_fold(score, |value, name| match name {
+        Segment::Seq { index } => value.get_mut(index),
+        Segment::Map { key } => value.get_mut(key),
+        _ => None,
+    });
+    let fields = parent.and_then(Value::as_object_mut);
+    fields.is_some_and(|fields| fields.remove(key).is_some())
 }
 
 /// A path in a score, with the id of each track, bus or recording that it goes through.

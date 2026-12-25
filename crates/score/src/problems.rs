@@ -33,7 +33,7 @@ pub struct Problem {
 pub struct Problems(pub Vec<Problem>);
 
 /// The most problems, or known names, that a message lists.
-const MAX_LISTED: usize = 20;
+pub(crate) const MAX_LISTED: usize = 20;
 
 impl std::error::Error for Problems {}
 
