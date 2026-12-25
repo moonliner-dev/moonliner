@@ -2,45 +2,63 @@
 
 Write a song as code, and render the same audio every time.
 
-This project is at the very start. So far it has two parts:
+This project is at the very start. So far it has three parts:
 
-- The **score** is a JSON file that holds every note, tempo and section of a song.
-- The **engine** turns a score into audio. For now it plays every instrument as the same
-  plain tone.
+- The **score** is a JSON file that holds a whole song: the notes, the instruments, the
+  mixer, and how every knob moves.
+- The **engine** turns a score into audio. For now the only instrument that comes with it
+  is a plain tone, but anybody can add their own instruments and effects.
+- The **meters** measure what a song sounds like, for agents that can't hear it.
+
+Until version 1.0, anything can change from one release to the next.
 
 ## What a score looks like
 
 ```json
 {
-  "version": 0,
-  "title": "One note",
+  "version": 1,
+  "title": "One note that slides",
   "length": 3840,
-  "tempo": [{ "at": 0, "bpm": 120 }],
+  "tempo": 120,
   "meter": [{ "at": 0, "beats": 4, "unit": 4 }],
-  "sections": [{ "at": 0, "name": "intro" }],
   "tracks": [
     {
-      "id": "piano",
-      "instrument": "piano/grand@1",
-      "gainDb": 0,
-      "pan": 0,
-      "notes": [{ "at": 0, "length": 960, "pitch": 60, "velocity": 0.8 }]
+      "id": "lead",
+      "instrument": { "name": "tone" },
+      "notes": [
+        {
+          "at": 0,
+          "length": 3840,
+          "pitch": 60,
+          "velocity": 0.8,
+          "bend": { "keys": [{ "at": 960, "value": 0 }, { "at": 1920, "value": 7 }] }
+        }
+      ],
+      "channel": { "gainDb": -6 }
     }
   ]
 }
 ```
 
-Times are counted in ticks, with 960 in a quarter note.
+Times are counted in ticks, with 960 in a quarter note. Every knob takes either a number
+or a curve, such as the bend of the note above.
+
+To hear it, save it as `song.json` and run:
+
+```bash
+cargo run --example render -- song.json song.wav
+```
 
 ## Where things are
 
-| Folder                             | What it holds                                     |
-| ---------------------------------- | ------------------------------------------------- |
-| [`crates/score`](crates/score)     | The score format: the only place it is defined    |
-| [`crates/engine`](crates/engine)   | The engine: turns a score into audio              |
-| [`crates/meters`](crates/meters)   | Meters: measure what a song sounds like           |
-| [`packages/core`](packages/core)   | TypeScript types, generated from the score format |
-| [`docs/decisions`](docs/decisions) | Why things are the way they are                   |
+| Folder                             | What it holds                                        |
+| ---------------------------------- | ---------------------------------------------------- |
+| [`crates/score`](crates/score)     | The score format: the only place it is defined       |
+| [`crates/engine`](crates/engine)   | The engine: turns a score into audio                 |
+| [`crates/sounds`](crates/sounds)   | The instruments and effects that come with Moonliner |
+| [`crates/meters`](crates/meters)   | Meters: measure what a song sounds like              |
+| [`packages/core`](packages/core)   | TypeScript types, generated from the score format    |
+| [`docs/decisions`](docs/decisions) | Why things are the way they are                      |
 
 ## Contributing
 

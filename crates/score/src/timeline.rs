@@ -1,18 +1,25 @@
 //! Turning ticks into seconds and into bars.
 
+use std::iter;
+
 use crate::{
     TICKS_PER_QUARTER, ValidScore,
-    model::{Meter, Tempo, Tick},
+    knob::Knob,
+    model::{Meter, Tick},
 };
+
+/// How much the tempo changes from one piece of a line to the next, as a natural logarithm. It
+/// is about 2%.
+const TEMPO_STEP: f64 = 0.02;
 
 /// Finds where any tick of a score falls, in seconds and in bars.
 ///
-/// Every answer is worked out from the start of the tempo or time signature that the
-/// tick falls in. Rounding errors therefore don't build up from note to note.
+/// Every answer is worked out from the last tempo key or time signature before the tick, so
+/// rounding errors don't build up from note to note.
 ///
 /// ```
 /// # let score = moonliner_score::ValidScore::from_json(
-/// #     include_str!("../tests/fixtures/changes.json"),
+/// #     include_str!("../tests/fixtures/song.json"),
 /// # )?;
 /// use moonliner_score::{Position, Timeline};
 ///
@@ -40,11 +47,13 @@ pub struct Position {
     pub tick: Tick,
 }
 
+/// A stretch in which the tempo stays the same or changes evenly.
 #[derive(Clone, Debug)]
 struct TempoSpan {
-    at: Tick,
+    at: f64,
     seconds: f64,
-    seconds_per_tick: f64,
+    bpm: f64,
+    bpm_per_tick: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -72,11 +81,31 @@ impl Timeline {
         }
     }
 
-    /// The time of a tick, in seconds from the start of the song.
+    /// The time of a tick, in seconds from the start of the song. It can be between two
+    /// whole ticks. Before the song, time passes as at its start.
     #[must_use]
-    pub fn seconds(&self, tick: Tick) -> f64 {
+    pub fn seconds(&self, tick: impl Into<f64>) -> f64 {
+        let tick = tick.into();
         let next = self.tempo.partition_point(|span| span.at <= tick);
-        self.tempo[next - 1].seconds_at(tick)
+        self.tempo[next.max(1) - 1].seconds_at(tick)
+    }
+
+    /// Ticks between these two at which time starts to pass faster or slower. A line that is
+    /// straight in ticks has to have a corner at each of them to be straight in seconds.
+    ///
+    /// While the tempo changes smoothly, there is one whenever it has changed by 2%, which is
+    /// more than enough for the ear.
+    pub fn tempo_changes(&self, from: f64, to: f64) -> impl Iterator<Item = f64> {
+        let first = self.tempo.partition_point(|span| span.at <= from).max(1) - 1;
+        let spans = self.tempo[first..].iter().enumerate();
+        spans
+            .take_while(move |(_, span)| span.at < to)
+            .flat_map(move |(i, span)| {
+                let next = self.tempo.get(first + i + 1).map_or(to, |next| next.at);
+                span.changes(from)
+                    .take_while(move |&tick| tick < next.min(to))
+                    .filter(move |&tick| tick > from)
+            })
     }
 
     /// The bar and beat of a tick.
@@ -93,29 +122,70 @@ impl Timeline {
     }
 }
 
-/// How long a song of this length lasts, in seconds. The tempo changes must be valid.
-pub(crate) fn duration(tempo: &[Tempo], length: Tick) -> f64 {
+/// How long a song of this length lasts, in seconds. The tempo must be valid.
+pub(crate) fn duration(tempo: &Knob, length: Tick) -> f64 {
     tempo_spans(tempo)
-        .last()
-        .map_or(0.0, |span| span.seconds_at(length))
+        .iter()
+        .rfind(|span| span.at <= f64::from(length))
+        .map_or(0.0, |span| span.seconds_at(length.into()))
 }
 
-fn tempo_spans(tempo: &[Tempo]) -> Vec<TempoSpan> {
-    let mut spans: Vec<TempoSpan> = Vec::with_capacity(tempo.len());
-    for change in tempo {
-        let seconds = spans.last().map_or(0.0, |span| span.seconds_at(change.at));
+fn tempo_spans(tempo: &Knob) -> Vec<TempoSpan> {
+    let corners = tempo.corners(|bpm| bpm);
+    // The tempo is level before the first corner.
+    let start = (0.0, corners[0].1);
+    let mut spans: Vec<TempoSpan> = Vec::with_capacity(corners.len() + 1);
+    let all = || iter::once(start).chain(corners.iter().copied());
+    for ((at, bpm), next) in all().zip(all().skip(1).map(Some).chain([None])) {
+        let bpm_per_tick = next
+            .filter(|&(end, _)| end > at)
+            .map_or(0.0, |(end, target)| (target - bpm) / (end - at));
         spans.push(TempoSpan {
-            at: change.at,
-            seconds,
-            seconds_per_tick: 60.0 / (change.bpm * f64::from(TICKS_PER_QUARTER)),
+            at,
+            seconds: spans.last().map_or(0.0, |span| span.seconds_at(at)),
+            bpm,
+            bpm_per_tick,
         });
     }
     spans
 }
 
 impl TempoSpan {
-    fn seconds_at(&self, tick: Tick) -> f64 {
-        self.seconds + f64::from(tick - self.at) * self.seconds_per_tick
+    /// The start of this stretch, and each tick at which the tempo is a step further. It may
+    /// leave out those before `from`.
+    fn changes(&self, from: f64) -> impl Iterator<Item = f64> {
+        let step = TEMPO_STEP.copysign(self.bpm_per_tick);
+        let is_steady = self.bpm_per_tick == 0.0;
+        let steps_before = if is_steady || from <= self.at {
+            0.0
+        } else {
+            let bpm = self.bpm + (from - self.at) * self.bpm_per_tick;
+            libm::floor(libm::log(bpm / self.bpm) / step)
+        };
+        let steps = iter::successors(Some(steps_before), |steps| Some(steps + 1.0));
+        steps
+            .take_while(move |&steps| steps == 0.0 || !is_steady)
+            .map(move |steps| {
+                let ticks = if steps == 0.0 {
+                    0.0
+                } else {
+                    self.bpm * libm::expm1(steps * step) / self.bpm_per_tick
+                };
+                self.at + ticks
+            })
+    }
+
+    fn seconds_at(&self, tick: f64) -> f64 {
+        let ticks = tick - self.at;
+        let seconds_at_first_tempo = ticks * 60.0 / (self.bpm * f64::from(TICKS_PER_QUARTER));
+        // The time is the integral of one over the tempo, which is a logarithm.
+        let change = ticks * self.bpm_per_tick / self.bpm;
+        let stretch = if change == 0.0 {
+            1.0
+        } else {
+            libm::log1p(change) / change
+        };
+        self.seconds + seconds_at_first_tempo * stretch
     }
 }
 

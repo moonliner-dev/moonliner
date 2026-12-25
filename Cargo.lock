@@ -64,7 +64,6 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "moonliner-engine"
 version = "0.0.0"
 dependencies = [
- "hound",
  "libm",
  "moonliner-score",
  "serde_json",
@@ -81,12 +80,24 @@ dependencies = [
 name = "moonliner-score"
 version = "0.0.0"
 dependencies = [
+ "libm",
  "regex-lite",
  "schemars",
  "serde",
  "serde_json",
  "serde_path_to_error",
  "thiserror",
+]
+
+[[package]]
+name = "moonliner-sounds"
+version = "0.0.0"
+dependencies = [
+ "hound",
+ "libm",
+ "moonliner-engine",
+ "moonliner-score",
+ "serde_json",
 ]
 
 [[package]]

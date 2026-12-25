@@ -9,34 +9,38 @@
 //!
 //! let error = ValidScore::from_json(
 //!     r#"{
-//!         "version": 0,
+//!         "version": 1,
 //!         "title": "Too fast",
 //!         "length": 3840,
-//!         "tempo": [{ "at": 0, "bpm": 1200 }],
-//!         "meter": [{ "at": 0, "beats": 4, "unit": 4 }],
-//!         "sections": [],
-//!         "tracks": []
+//!         "tempo": 1200,
+//!         "meter": [{ "at": 0, "beats": 4, "unit": 4 }]
 //!     }"#,
 //! )
 //! .unwrap_err();
 //!
-//! assert!(error.to_string().contains("tempo[0].bpm: is 1200, but must be from 20 to 400"));
+//! assert!(error.to_string().contains("tempo: is 1200, but must be from 20 to 400"));
 //! ```
 
+mod knob;
 mod model;
 mod problems;
+mod routing;
 mod timeline;
 mod valid;
 
-pub use model::{Meter, Note, Score, Section, Tempo, Tick, Track};
-pub use problems::Problem;
+pub use knob::{Curve, Ease, Key, Knob, Setting};
+pub use model::{
+    AudioTrack, Bus, Channel, Clip, Effect, Instrument, MASTER, Marker, Master, Meter, Note,
+    Recording, Score, Section, Send, Tick, Track,
+};
+pub use problems::{Problem, Problems};
+pub use routing::Source;
 pub use timeline::{Position, Timeline};
 pub use valid::{ScoreError, ValidScore};
 
-/// The version of the format that this crate reads and writes.
-///
-/// Version 0 may change without an upgrade path.
-pub const VERSION: u32 = 0;
+/// The version of the format, which is the only one that this crate reads and writes. It
+/// goes up whenever older scores no longer fit.
+pub const VERSION: u32 = 1;
 
 /// Ticks in one quarter note.
 pub const TICKS_PER_QUARTER: Tick = 960;

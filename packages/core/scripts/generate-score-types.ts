@@ -6,11 +6,22 @@
 import { $ } from "bun";
 import { compile } from "json-schema-to-typescript";
 
-const schema = await $`cargo run --quiet --package moonliner-score --example schema`.json();
+/**
+ * Moves each reference that has a description of its own into an `allOf`. The compiler would
+ * otherwise write out the type again for each of them. The rest, such as a default value, has no
+ * place in a TypeScript type.
+ */
+function keepReference(_key: string, value: unknown) {
+  if (typeof value !== "object" || value === null) return value;
+  if (!("$ref" in value && "description" in value)) return value;
+  return { description: value.description, allOf: [{ $ref: value.$ref }] };
+}
+
+const text = await $`cargo run --quiet --package moonliner-score --example schema`.text();
+const schema = JSON.parse(text, keepReference);
 const types = await compile(schema, "Score", {
   additionalProperties: false,
   bannerComment: "// Generated from crates/score by `bun run generate`. Do not edit.",
-  ignoreMinAndMaxItems: true,
 });
 
 const file = Bun.file(new URL("../src/generated/score.ts", import.meta.url));

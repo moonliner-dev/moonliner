@@ -4,10 +4,7 @@ use std::ops::Deref;
 
 use serde::Deserialize;
 
-use crate::{Problem, Score, VERSION, model::whole_number};
-
-/// The most problems that an error message prints.
-const MAX_LISTED: usize = 20;
+use crate::{Problems, Score, Source, VERSION, model::whole_number, routing::mixing_order};
 
 /// A score that has passed every check.
 ///
@@ -30,10 +27,9 @@ pub enum ScoreError {
     /// The score was written for another version of the format.
     #[error("the score has version {0}, but only version {VERSION} can be read")]
     Version(u32),
-    /// The score has the right shape, but some of its values are wrong. This lists all of
-    /// them.
-    #[error("the score has {} problem(s):\n{}", .0.len(), list(.0))]
-    Invalid(Vec<Problem>),
+    /// The score has the right shape, but some of its values are wrong.
+    #[error(transparent)]
+    Invalid(#[from] Problems),
 }
 
 impl ValidScore {
@@ -58,6 +54,17 @@ impl ValidScore {
         }
         read::<Score>(json)?.try_into()
     }
+
+    /// Everything that makes sound, in an order in which each comes after all that it gets
+    /// sound from.
+    #[must_use]
+    #[expect(
+        clippy::missing_panics_doc,
+        reason = "it can't happen, because loops are a problem that was checked for"
+    )]
+    pub fn mixing_order(&self) -> Vec<Source> {
+        mixing_order(self).expect("a valid score has no loops")
+    }
 }
 
 impl TryFrom<Score> for ValidScore {
@@ -68,7 +75,7 @@ impl TryFrom<Score> for ValidScore {
         if problems.is_empty() {
             Ok(Self(score))
         } else {
-            Err(ScoreError::Invalid(problems))
+            Err(Problems(problems).into())
         }
     }
 }
@@ -97,16 +104,4 @@ fn read<'a, T: Deserialize<'a>>(json: &'a str) -> Result<T, ScoreError> {
 
 fn place(path: Option<&str>) -> String {
     path.map(|path| format!("{path}: ")).unwrap_or_default()
-}
-
-fn list(problems: &[Problem]) -> String {
-    let mut lines: Vec<_> = problems
-        .iter()
-        .take(MAX_LISTED)
-        .map(|problem| format!("- {problem}"))
-        .collect();
-    if problems.len() > MAX_LISTED {
-        lines.push(format!("and {} more", problems.len() - MAX_LISTED));
-    }
-    lines.join("\n")
 }

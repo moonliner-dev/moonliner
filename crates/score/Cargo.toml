@@ -1,6 +1,6 @@
 [package]
 name = "moonliner-score"
-description = "The score format: every note, tempo and section of a song"
+description = "The score format: a whole song in one JSON file"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+libm.workspace = true
 regex-lite.workspace = true
 schemars.workspace = true
 serde.workspace = true

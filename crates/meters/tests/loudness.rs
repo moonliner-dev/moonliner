@@ -3,6 +3,11 @@
 //! Signals that this crate has no use for are left out: the one with five speakers, the
 //! ones for live meters, and the recordings, which can't be made here.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "these signals only have to be close"
+)]
+
 use std::f64::consts::TAU;
 
 use moonliner_meters::{Loudness, loudness};

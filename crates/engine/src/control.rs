@@ -1,0 +1,138 @@
+//! Knobs as instruments and effects read them.
+
+use std::{
+    f64::consts::{LN_2, LN_10},
+    sync::Arc,
+};
+
+use moonliner_score::{Knob, Tick, Timeline};
+
+use crate::audio::{BLOCK, Time, samples};
+
+/// A knob with a value for every sample. It is cheap to clone, so every voice can have its
+/// own.
+#[derive(Clone, Debug)]
+pub struct Control(Movement);
+
+#[derive(Clone, Debug)]
+enum Movement {
+    Still(f64),
+    Moving {
+        /// Corners of a line, as samples and heights. The line is level on both sides.
+        corners: Arc<[(f64, f64)]>,
+        scale: Scale,
+    },
+}
+
+/// What the height of a line stands for.
+#[derive(Clone, Copy, Debug)]
+enum Scale {
+    /// The value.
+    Linear,
+    /// The logarithm of the value. A straight line then changes the value by the same ratio
+    /// in the same time, which is how the ear hears pitch and loudness.
+    Logarithmic,
+}
+
+impl Control {
+    /// The value of a knob. Its keys count from `origin`.
+    pub(crate) fn number(knob: &Knob, origin: Tick, timeline: &Timeline) -> Self {
+        Self::new(knob, origin, timeline, Scale::Linear, |value| value)
+    }
+
+    /// The same, but moving by the same ratio in the same time. The values must be above 0.
+    pub(crate) fn ratio(knob: &Knob, origin: Tick, timeline: &Timeline) -> Self {
+        Self::new(knob, origin, timeline, Scale::Logarithmic, libm::log)
+    }
+
+    /// The gain of a level in decibels. 0 dB is 1, and every 20 dB is a factor of 10.
+    pub(crate) fn gain(knob: &Knob, origin: Tick, timeline: &Timeline) -> Self {
+        Self::new(knob, origin, timeline, Scale::Logarithmic, |db| {
+            db * LN_10 / 20.0
+        })
+    }
+
+    /// The frequency in hertz of a pitch that is bent by some semitones. Pitch 69 is A at
+    /// 440 Hz.
+    pub(crate) fn frequency(pitch: f64, bend: &Knob, origin: Tick, timeline: &Timeline) -> Self {
+        Self::new(bend, origin, timeline, Scale::Logarithmic, |bend| {
+            libm::log(440.0) + (pitch + bend - 69.0) * LN_2 / 12.0
+        })
+    }
+
+    fn new(
+        knob: &Knob,
+        origin: Tick,
+        timeline: &Timeline,
+        scale: Scale,
+        height: impl Fn(f64) -> f64,
+    ) -> Self {
+        let corners = knob.corners(height);
+        if let [(_, height)] = corners[..] {
+            return Self(Movement::Still(scale.value(height)));
+        }
+        let mut line: Vec<(f64, f64)> = Vec::with_capacity(corners.len());
+        for (at, height) in corners {
+            let end = (f64::from(origin) + at, height);
+            // The line is straight in ticks, so it needs a corner wherever the tempo changes.
+            if let Some(&start) = line.last() {
+                let changes = timeline.tempo_changes(start.0, end.0);
+                line.extend(changes.map(|tick| (tick, between(start, end, tick))));
+            }
+            line.push(end);
+        }
+        // Notes start on whole samples as well. A knob that jumps together with a note then
+        // does so on the same sample.
+        for (at, _) in &mut line {
+            *at = f64::from(samples(timeline.seconds(*at)));
+        }
+        Self(Movement::Moving {
+            corners: line.into(),
+            scale,
+        })
+    }
+
+    /// The value at one moment, such as the start of a note.
+    #[must_use]
+    pub fn at(&self, time: Time) -> f64 {
+        self.values(time)[0]
+    }
+
+    /// The values from a time onwards, one for each frame of a block.
+    #[must_use]
+    pub fn values(&self, start: Time) -> [f64; BLOCK] {
+        let (corners, scale) = match &self.0 {
+            Movement::Still(value) => return [*value; BLOCK],
+            Movement::Moving { corners, scale } => (corners, scale),
+        };
+        let mut values = [0.0; BLOCK];
+        let mut next = corners.partition_point(|&(at, _)| at <= f64::from(start));
+        for (value, now) in values.iter_mut().zip((start..).map(f64::from)) {
+            while corners.get(next).is_some_and(|&(at, _)| at <= now) {
+                next += 1;
+            }
+            *value = scale.value(match (&corners[..next], &corners[next..]) {
+                (&[.., start], &[end, ..]) => between(start, end, now),
+                (&[.., (_, level)], []) | ([], &[(_, level), ..]) => level,
+                ([], []) => unreachable!("a knob has at least one key"),
+            });
+        }
+        values
+    }
+}
+
+impl Scale {
+    fn value(self, height: f64) -> f64 {
+        match self {
+            Self::Linear => height,
+            Self::Logarithmic => libm::exp(height),
+        }
+    }
+}
+
+/// The height at a time on the straight line between two corners.
+fn between((start, from): (f64, f64), (end, to): (f64, f64), time: f64) -> f64 {
+    let height = from + (to - from) * (time - start) / (end - start);
+    // Rounding could put it a hair past the end, and out of the range of the knob.
+    height.clamp(from.min(to), from.max(to))
+}
