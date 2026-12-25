@@ -46,8 +46,10 @@ or a curve, such as the bend of the note above.
 To hear it, save it as `song.json` and run:
 
 ```bash
-cargo run --example render -- song.json song.wav
+cargo run --release --example render -- song.json song.wav
 ```
+
+Recordings are read from WAV files at 48 kHz, whose paths start at the folder of the song.
 
 ## Where things are
 
