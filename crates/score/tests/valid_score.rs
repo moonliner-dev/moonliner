@@ -106,32 +106,32 @@ fn explains_wrong_names() {
         (
             "/recordings/0/file",
             json!(""),
-            "recordings[0].file: must not be empty",
+            "recordings[0] (rain).file: must not be empty",
         ),
         (
             "/tracks/1/id",
             json!("Low Bass"),
-            &format!("tracks[1].id: {id}"),
+            &format!("tracks[1] (Low Bass).id: {id}"),
         ),
         (
             "/tracks/1/id",
             json!("weather"),
-            "audioTracks[0].id: is already used",
+            "audioTracks[0] (weather).id: is already used",
         ),
         (
             "/tracks/1/id",
             json!("master"),
-            "tracks[1].id: is the name of the last stop in the mixer",
+            "tracks[1] (master).id: is the name of the last stop in the mixer",
         ),
         (
             "/tracks/0/instrument/name",
             json!("Tone"),
-            "tracks[0].instrument.name: must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them",
+            "tracks[0] (piano).instrument.name: must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them",
         ),
         (
             "/buses/0/channel/effects/0/name",
             json!(""),
-            "buses[0].channel.effects[0].name: must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them",
+            "buses[0] (hall).channel.effects[0].name: must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them",
         ),
     ]);
 }
@@ -142,32 +142,32 @@ fn explains_wrong_notes_and_clips() {
         (
             "/tracks/0/notes/2/length",
             json!(9601),
-            "tracks[0].notes[2]: must finish by the end of the song",
+            "tracks[0] (piano).notes[2]: must finish by the end of the song",
         ),
         (
             "/tracks/0/notes/2/pitch",
             json!(128),
-            "tracks[0].notes[2].pitch: is 128, but must be from 0 to 127",
+            "tracks[0] (piano).notes[2].pitch: is 128, but must be from 0 to 127",
         ),
         (
             "/tracks/0/notes/2/velocity",
             json!(1.5),
-            "tracks[0].notes[2].velocity: is 1.5, but must be from 0 to 1",
+            "tracks[0] (piano).notes[2].velocity: is 1.5, but must be from 0 to 1",
         ),
         (
             "/tracks/0/notes/2/gainDb",
             json!(25),
-            "tracks[0].notes[2].gainDb: is 25, but must be from -96 to 24",
+            "tracks[0] (piano).notes[2].gainDb: is 25, but must be from -96 to 24",
         ),
         (
             "/tracks/0/notes/1/pitch",
             json!(57),
-            "tracks[0].notes[1]: must start later than the note before, or start with it at a higher pitch",
+            "tracks[0] (piano).notes[1]: must start later than the note before, or start with it at a higher pitch",
         ),
         (
             "/audioTracks/0/clips/0/recording",
             json!("snow"),
-            "audioTracks[0].clips[0].recording: is \"snow\", but must be one of the recordings: rain",
+            "audioTracks[0] (weather).clips[0].recording: is \"snow\", but must be one of the recordings: rain",
         ),
         (
             "/audioTracks/0/clips",
@@ -175,17 +175,17 @@ fn explains_wrong_notes_and_clips() {
                 { "at": 960, "length": 1, "recording": "rain" },
                 { "at": 959, "length": 1, "recording": "rain" },
             ]),
-            "audioTracks[0].clips[1].at: can't be earlier than the clip before",
+            "audioTracks[0] (weather).clips[1].at: can't be earlier than the clip before",
         ),
         (
             "/audioTracks/0/clips/0/skipSeconds",
             json!(-1),
-            "audioTracks[0].clips[0].skipSeconds: is -1, but must be from 0 to 3600",
+            "audioTracks[0] (weather).clips[0].skipSeconds: is -1, but must be from 0 to 3600",
         ),
         (
             "/audioTracks/0/clips/0/length",
             json!(0),
-            "audioTracks[0].clips[0].length: must be at least 1",
+            "audioTracks[0] (weather).clips[0].length: must be at least 1",
         ),
     ]);
 }
@@ -196,32 +196,32 @@ fn explains_wrong_channels() {
         (
             "/tracks/1/channel/effects/1/sidechain",
             json!("drums"),
-            "tracks[1].channel.effects[1].sidechain: is \"drums\", but must be one of the tracks and buses: piano, low-bass, weather, hall",
+            "tracks[1] (low-bass).channel.effects[1].sidechain: is \"drums\", but must be one of the tracks and buses: piano, low-bass, weather, hall",
         ),
         (
             "/tracks/0/channel/gainDb",
             json!(30),
-            "tracks[0].channel.gainDb: is 30, but must be from -96 to 24",
+            "tracks[0] (piano).channel.gainDb: is 30, but must be from -96 to 24",
         ),
         (
             "/tracks/0/channel/pan",
             json!(-2),
-            "tracks[0].channel.pan: is -2, but must be from -1 to 1",
+            "tracks[0] (piano).channel.pan: is -2, but must be from -1 to 1",
         ),
         (
             "/tracks/0/channel/sends/0/to",
             json!("weather"),
-            "tracks[0].channel.sends[0].to: is \"weather\", but must be one of the buses: hall",
+            "tracks[0] (piano).channel.sends[0].to: is \"weather\", but must be one of the buses: hall",
         ),
         (
             "/tracks/0/channel/sends/0/gainDb",
             json!(25),
-            "tracks[0].channel.sends[0].gainDb: is 25, but must be from -96 to 24",
+            "tracks[0] (piano).channel.sends[0].gainDb: is 25, but must be from -96 to 24",
         ),
         (
             "/audioTracks/0/channel/output",
             json!("piano"),
-            "audioTracks[0].channel.output: is \"piano\", but must be one of the buses: hall",
+            "audioTracks[0] (weather).channel.output: is \"piano\", but must be one of the buses: hall",
         ),
         (
             "/master/gainDb",
@@ -233,8 +233,8 @@ fn explains_wrong_channels() {
 
 #[test]
 fn explains_wrong_knobs() {
-    let bend = "tracks[0].notes[2].bend.keys";
-    let cutoff = "tracks[1].channel.effects[0].settings.cutoffHz.keys";
+    let bend = "tracks[0] (piano).notes[2].bend.keys";
+    let cutoff = "tracks[1] (low-bass).channel.effects[0].settings.cutoffHz.keys";
     assert_problems(&[
         (
             "/tempo",
@@ -338,23 +338,23 @@ fn finds_sound_that_goes_around_in_a_loop() {
         (
             "/buses/0/channel",
             json!({ "output": "hall" }),
-            Some(("buses[0]", "hall to hall")),
+            Some(("buses[0] (hall)", "hall to hall")),
         ),
         (
             "/buses/0/channel",
             json!({ "sends": [{ "to": "hall" }] }),
-            Some(("buses[0]", "hall to hall")),
+            Some(("buses[0] (hall)", "hall to hall")),
         ),
         (
             "/tracks/0/channel",
             gate("piano"),
-            Some(("tracks[0]", "piano to piano")),
+            Some(("tracks[0] (piano)", "piano to piano")),
         ),
         // The bass hears the piano already.
         (
             "/tracks/0/channel",
             gate("low-bass"),
-            Some(("tracks[1]", "low-bass to piano to low-bass")),
+            Some(("tracks[1] (low-bass)", "low-bass to piano to low-bass")),
         ),
     ];
     for (pointer, channel, ids) in cases {
@@ -384,7 +384,7 @@ fn survives_the_largest_possible_values() {
     let problems = problems_after("/tracks/0/notes/2/length", json!(u32::MAX));
     assert_eq!(
         problems,
-        ["tracks[0].notes[2]: must finish by the end of the song"]
+        ["tracks[0] (piano).notes[2]: must finish by the end of the song"]
     );
 }
 
@@ -403,23 +403,23 @@ fn explains_text_that_is_not_a_score() {
     let cases = [
         (
             SONG.replacen("\"pitch\": 57", "\"pitch\": \"A3\"", 1),
-            "tracks[0].notes[0].pitch: invalid type: string \"A3\", expected a MIDI note number such as 60",
+            "tracks[0] (piano).notes[0].pitch: invalid type: string \"A3\", expected a MIDI note number such as 60",
         ),
         (
             SONG.replacen("\"velocity\": 0.5", "\"velocity\": \"soft\"", 1),
-            "tracks[0].notes[0].velocity: invalid type: string \"soft\", expected a number",
+            "tracks[0] (piano).notes[0].velocity: invalid type: string \"soft\", expected a number",
         ),
         (
             SONG.replacen("[0.6, 0, 0.9, 0.5]", "[0.6, 0, 0.9, null]", 1),
-            "tracks[1].channel.effects[0].settings.cutoffHz.keys[0].ease[3]: invalid type: null, expected a number",
+            "tracks[1] (low-bass).channel.effects[0].settings.cutoffHz.keys[0].ease[3]: invalid type: null, expected a number",
         ),
         (
             SONG.replacen("\"length\": 1440", "\"length\": 0.5", 1),
-            "tracks[0].notes[0].length: invalid type: floating point `0.5`, expected a whole number from 0 to 4294967295",
+            "tracks[0] (piano).notes[0].length: invalid type: floating point `0.5`, expected a whole number from 0 to 4294967295",
         ),
         (
             SONG.replacen("\"length\": 1440", "\"length\": 4294967296", 1),
-            "tracks[0].notes[0].length: invalid value: integer `4294967296`, expected a whole number from 0 to 4294967295",
+            "tracks[0] (piano).notes[0].length: invalid value: integer `4294967296`, expected a whole number from 0 to 4294967295",
         ),
         (
             SONG.replacen("\"version\": 1", "\"version\": \"1\"", 1),
@@ -427,15 +427,15 @@ fn explains_text_that_is_not_a_score() {
         ),
         (
             SONG.replacen("\"pan\": -0.25", "\"pan\": \"left\"", 1),
-            "tracks[0].channel.pan: invalid type: string \"left\", expected a number or a curve such as { \"keys\": [...] }",
+            "tracks[0] (piano).channel.pan: invalid type: string \"left\", expected a number or a curve such as { \"keys\": [...] }",
         ),
         (
             SONG.replacen("\"drive\": 0.4", "\"drive\": true", 1),
-            "tracks[1].instrument.settings.drive: invalid type: boolean `true`, expected a text, a number or a curve such as { \"keys\": [...] }",
+            "tracks[1] (low-bass).instrument.settings.drive: invalid type: boolean `true`, expected a text, a number or a curve such as { \"keys\": [...] }",
         ),
         (
             SONG.replacen("\"value\": 9000", "\"valeu\": 9000", 1),
-            "tracks[1].channel.effects[0].settings.cutoffHz.keys[1].valeu: unknown field `valeu`",
+            "tracks[1] (low-bass).channel.effects[0].settings.cutoffHz.keys[1].valeu: unknown field `valeu`",
         ),
         (
             SONG.replacen("\"hold\"", "\"bouncy\"", 1),

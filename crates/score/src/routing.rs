@@ -50,14 +50,19 @@ impl Source {
         }
     }
 
-    /// Where it is in the score, such as `tracks[0]`.
+    /// Where it is in the score and its id, such as `tracks[0] (violins)`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the source is from another score.
     #[must_use]
-    pub fn path(self) -> String {
-        match self {
-            Self::Track(i) => format!("tracks[{i}]"),
-            Self::AudioTrack(i) => format!("audioTracks[{i}]"),
-            Self::Bus(i) => format!("buses[{i}]"),
-        }
+    pub fn path(self, score: &Score) -> String {
+        let (list, i) = match self {
+            Self::Track(i) => ("tracks", i),
+            Self::AudioTrack(i) => ("audioTracks", i),
+            Self::Bus(i) => ("buses", i),
+        };
+        format!("{list}[{i}] ({})", self.id(score))
     }
 }
 

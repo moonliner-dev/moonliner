@@ -21,7 +21,7 @@ use crate::{
 /// One thing that is wrong with a score.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Problem {
-    /// Where the problem is, such as `tracks[0].notes[3].pitch`.
+    /// Where the problem is, such as `tracks[0] (violins).notes[3].pitch`.
     pub path: String,
     /// What is wrong, and what is allowed instead.
     pub message: String,
@@ -104,7 +104,10 @@ impl Score {
         checker.tracks(self);
         checker.audio_tracks(self);
         for source in Source::all(self) {
-            checker.channel(source.channel(self), &format!("{}.channel", source.path()));
+            checker.channel(
+                source.channel(self),
+                &format!("{}.channel", source.path(self)),
+            );
         }
         checker.effects(&self.master.effects, "master");
         checker.song_knob(&self.master.gain_db, &GAIN_DB, "master.gainDb");
@@ -267,10 +270,12 @@ impl<'a> Checker<'a> {
 
         let mut seen = HashSet::new();
         for (i, recording) in score.recordings.iter().enumerate() {
-            self.id(&recording.id, &mut seen, || format!("recordings[{i}].id"));
+            self.id(&recording.id, &mut seen, || {
+                format!("recordings[{i}] ({}).id", recording.id)
+            });
             self.require(
                 !recording.file.is_empty(),
-                || format!("recordings[{i}].file"),
+                || format!("recordings[{i}] ({}).file", recording.id),
                 "must not be empty",
             );
         }
@@ -278,7 +283,7 @@ impl<'a> Checker<'a> {
         // Tracks and buses share one set of ids, because both can be listened to.
         let mut seen = HashSet::new();
         for source in Source::all(score) {
-            let (id, path) = (source.id(score), || format!("{}.id", source.path()));
+            let (id, path) = (source.id(score), || format!("{}.id", source.path(score)));
             self.id(id, &mut seen, path);
             self.require(
                 id != MASTER,
@@ -294,7 +299,7 @@ impl<'a> Checker<'a> {
             let ids: Vec<_> = sources.iter().map(|source| source.id(score)).collect();
             self.require(
                 false,
-                || format!("{}.channel", first.path()),
+                || format!("{}.channel", first.path(score)),
                 &format!(
                     "sends sound around in a loop: {} to {}",
                     ids.join(" to "),
@@ -316,7 +321,7 @@ impl<'a> Checker<'a> {
 
     fn tracks(&mut self, score: &Score) {
         for (i, track) in score.tracks.iter().enumerate() {
-            let path = format!("tracks[{i}]");
+            let path = Source::Track(i).path(score);
             self.name(&track.instrument.name, &format!("{path}.instrument"));
             for (name, setting) in &track.instrument.settings {
                 self.setting(setting, &format!("{path}.instrument.settings.{name}"));
@@ -349,7 +354,7 @@ impl<'a> Checker<'a> {
 
     fn audio_tracks(&mut self, score: &Score) {
         for (i, track) in score.audio_tracks.iter().enumerate() {
-            let path = format!("audioTracks[{i}]");
+            let path = Source::AudioTrack(i).path(score);
             for (i, clip) in track.clips.iter().enumerate() {
                 self.clip(clip, || format!("{path}.clips[{i}]"));
             }

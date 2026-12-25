@@ -71,7 +71,7 @@ impl<'a> Builder<'a> {
             let loaded = recordings.get(&recording.id).cloned();
             if loaded.is_none() {
                 problems.push(Problem {
-                    path: format!("recordings[{i}]"),
+                    path: format!("recordings[{i}] ({})", recording.id),
                     message: "isn't loaded".to_owned(),
                 });
             }
@@ -121,7 +121,7 @@ impl<'a> Builder<'a> {
     fn source(&mut self, source: Source) {
         let score = self.score;
         let cues = match source {
-            Source::Track(i) => self.notes(&score.tracks[i], &source.path()),
+            Source::Track(i) => self.notes(&score.tracks[i], &source.path(score)),
             Source::AudioTrack(i) => self.clips(&score.audio_tracks[i]),
             Source::Bus(_) => Vec::new(),
         };
@@ -133,7 +133,7 @@ impl<'a> Builder<'a> {
             gain_db: &channel.gain_db,
             pan: &channel.pan,
         };
-        let strip = self.strip(parts, &format!("{}.channel", source.path()));
+        let strip = self.strip(parts, &format!("{}.channel", source.path(score)));
         self.connect(strip, channel);
     }
 

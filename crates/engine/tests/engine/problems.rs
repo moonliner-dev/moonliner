@@ -47,10 +47,13 @@ fn lists_everything_that_does_not_fit() {
 
     let effects = "but must be one of the effects: test/add-sidechain, test/echo, \
                    test/look-ahead, test/volume";
-    let (a, b) = ("tracks[0].channel.effects", "tracks[1].channel.effects");
+    let (a, b) = (
+        "tracks[0] (a).channel.effects",
+        "tracks[1] (b).channel.effects",
+    );
     let expected = [
-        "recordings[0]: isn't loaded".to_owned(),
-        "tracks[0].instrument.name: is \"test/organ\", but must be one of the instruments: \
+        "recordings[0] (rain): isn't loaded".to_owned(),
+        "tracks[0] (a).instrument.name: is \"test/organ\", but must be one of the instruments: \
          test/click, test/hat, test/player, test/wave"
             .to_owned(),
         format!("{a}[0].settings.times: is 11, but must be from 0 to 10"),
@@ -88,7 +91,7 @@ fn explains_a_wrong_recording() {
         song["tracks"][0]["instrument"] = json!({ "name": "test/player", "settings": settings });
         problems_with(&song, recordings)
     };
-    let place = "tracks[0].instrument.settings.recording";
+    let place = "tracks[0] (a).instrument.settings.recording";
     for settings in [json!({}), json!({ "recording": 3 })] {
         assert_eq!(
             problems_of(settings, &loaded),
@@ -104,6 +107,6 @@ fn explains_a_wrong_recording() {
     // The mistake is not in the setting if the file is missing.
     assert_eq!(
         problems_of(json!({ "recording": "rain" }), &Recordings::new()),
-        ["recordings[0]: isn't loaded"]
+        ["recordings[0] (rain): isn't loaded"]
     );
 }
