@@ -83,4 +83,26 @@ fn add_effects(library: &mut Library) {
         "Makes the sound rough and digital, like an early sampler or a game console.",
         effects::Bitcrusher::new,
     );
+    library.add_effect(
+        "chorus",
+        "Adds a second sound that drifts slightly out of tune, as if two people played. It \
+         makes a sound wide and warm.",
+        effects::Chorus::new,
+    );
+    library.add_effect(
+        "flanger",
+        "Sweeps a row of gaps through the sound, like a jet that flies past.",
+        effects::Flanger::new,
+    );
+    library.add_effect(
+        "phaser",
+        "Sweeps a few gaps through the sound, which makes it swirl. It is softer than a \
+         flanger.",
+        effects::Phaser::new,
+    );
+    library.add_effect(
+        "width",
+        "Makes a sound narrower or wider, and keeps its bass in the middle.",
+        effects::Width::new,
+    );
 }

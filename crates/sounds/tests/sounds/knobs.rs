@@ -128,6 +128,60 @@ fn space_rows() -> Vec<Row> {
     ]
 }
 
+fn movement_rows() -> Vec<Row> {
+    // At each of these speeds, a wave has gone up and down a whole number of times when the knob
+    // jumps after half a second. It is therefore at the same place as if it never had another
+    // speed.
+    let (rate, cycle) = (("rateHz", 2.0, 6.0), [("cycleTicks", 960.0, 240.0)]);
+    let width = ("width", 0.0, 1.0);
+    vec![
+        row("chorus", json!({ "timing": "tempo" }), &cycle),
+        row(
+            "chorus",
+            json!({ "rateHz": 2, "mix": 0.5 }),
+            &[
+                rate,
+                width,
+                ("delaySeconds", 0.01, 0.03),
+                ("depth", 0.1, 0.5),
+                ("lowCutHz", 50.0, 1000.0),
+                ("mix", 0.2, 0.8),
+            ],
+        ),
+        row("flanger", json!({ "timing": "tempo" }), &cycle),
+        row(
+            "flanger",
+            json!({ "rateHz": 2, "feedback": 0.3 }),
+            &[
+                rate,
+                width,
+                ("delaySeconds", 0.002, 0.005),
+                ("depth", 0.2, 0.8),
+                ("feedback", 0.0, 0.6),
+                ("mix", 0.2, 0.8),
+            ],
+        ),
+        row("phaser", json!({ "timing": "tempo" }), &cycle),
+        row(
+            "phaser",
+            json!({ "rateHz": 2 }),
+            &[
+                rate,
+                width,
+                ("centerHz", 400.0, 2000.0),
+                ("depthOctaves", 0.5, 2.0),
+                ("feedback", 0.0, 0.6),
+                ("mix", 0.2, 0.8),
+            ],
+        ),
+        row(
+            "width",
+            json!({}),
+            &[("width", 0.0, 2.0), ("bassMonoHz", 50.0, 400.0)],
+        ),
+    ]
+}
+
 fn plain_row() -> Row {
     row(
         "tone",
@@ -216,7 +270,7 @@ fn moves_every_knob_of_every_effect() {
     let input = frames.map(|(i, ([left, _], [right, _]))| [left * level(i), right * level(i)]);
     let input: Vec<_> = input.collect();
     assert_moves(
-        [tone_rows(), space_rows()].concat(),
+        [tone_rows(), space_rows(), movement_rows()].concat(),
         &moonliner_sounds::library().describe_effects(),
         960,
         [0..940 * 25, 1920 * 25..2400 * 25],
@@ -226,18 +280,24 @@ fn moves_every_knob_of_every_effect() {
 
 /// Knobs that are meant to be heard when they jump: the bitcrusher is made of steps, a time or a
 /// width that changes moves the sound on a tape, and a limiter must never be late for its ceiling.
-const HEARD: [(&str, &str); 4] = [
+const HEARD: [(&str, &str); 10] = [
     ("limiter", "ceilingDb"),
     ("delay", "timeTicks"),
     ("bitcrusher", "bits"),
     ("bitcrusher", "sampleRateHz"),
+    ("chorus", "delaySeconds"),
+    ("chorus", "depth"),
+    ("chorus", "width"),
+    ("flanger", "delaySeconds"),
+    ("flanger", "depth"),
+    ("flanger", "width"),
 ];
 
 /// The corners of a tone of 100 Hz are smaller than 0.0002 of its level, and a jump by half of the
 /// level has one of 0.5.
 #[test]
 fn never_clicks_when_a_knob_of_an_effect_jumps() {
-    let rows = [tone_rows(), space_rows()].concat();
+    let rows = [tone_rows(), space_rows(), movement_rows()].concat();
     for (name, settings, knobs) in rows {
         for (knob, from, to) in knobs {
             if HEARD.contains(&(name, &knob)) {
