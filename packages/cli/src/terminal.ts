@@ -43,6 +43,10 @@ export class Progress {
   }
 }
 
+export function done(message: string): void {
+  console.error(`${styleText("green", "done:", { stream: process.stderr })} ${message}`);
+}
+
 export function failed(error: unknown): void {
   console.error(styleText("red", "error:", { stream: process.stderr }), error);
 }

@@ -1,9 +1,10 @@
 # moonliner
 
-Find the mistakes in a song that is written as code, and the sounds that it can use.
+Hear a song that is written as code, and read what it sounds like.
 
 ```bash
 moonliner check song.ts       # Finds the mistakes in a song without rendering it
+moonliner render song.ts      # Writes song.wav, and tells what it sounds like
 moonliner sounds              # Lists all instruments and effects
 moonliner sounds reverb       # Lists the settings of one of them
 ```
@@ -19,6 +20,25 @@ error: song.ts: the score has 1 problem(s):
 
 A mistake in a melody, a chord or the code has its line in the song. Everything else has the name of its
 track. The command ends with 1 if there is a mistake, and with 2 if it was called in a wrong way.
+
+## Render
+
+`moonliner render song.ts -o out/song.wav --tracks out/tracks --times out/times.json` writes:
+
+- **The song**, as a WAV file with 24 bits at 48 kHz, up to where the last sound has faded.
+- **Each track and bus** as it is heard in the mix. These files have 32-bit floats, so that nothing is
+  cut off if one of them is louder than full level.
+- **The times** of all bars, beats, sections and markers in seconds, so that a video can cut on them:
+
+```json
+{
+  "seconds": 4,
+  "bars": [0, 2],
+  "beats": [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5],
+  "sections": [{ "name": "intro", "startSeconds": 0, "endSeconds": 4 }],
+  "markers": [{ "name": "logo", "seconds": 2 }]
+}
+```
 
 ## Sounds
 

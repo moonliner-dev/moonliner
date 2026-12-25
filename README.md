@@ -13,7 +13,8 @@ This project is at the very start. So far it has five parts:
   recordings, such as a piano, come from a JSON file.
 - The **report** tells an agent what its song sounds like, because it can't hear it: how loud
   each track is, what drowns, how the song builds, and what is probably wrong.
-- The **[command](packages/cli)** `moonliner` finds the mistakes in a song.
+- The **[command](packages/cli)** `moonliner` finds the mistakes in a song, renders it and prints
+  the report.
 
 Until version 1.0, anything can change from one release to the next.
 
@@ -73,13 +74,18 @@ See [`packages/core`](packages/core) for all of it.
 Times are counted in ticks, with 960 in a quarter note. Every knob takes either a number
 or a curve, such as the bend of the note above.
 
-To hear it, save it as `song.json` and run:
+## How to hear it
+
+Save either of the two as `song.ts` or `song.json` in [`packages/cli`](packages/cli), follow
+[CONTRIBUTING.md](CONTRIBUTING.md) once to set everything up, and run:
 
 ```bash
-cargo run --release --example render -- song.json song.wav
+bun run build
+bun run moonliner render packages/cli/song.ts
 ```
 
-Recordings are read from WAV files, whose paths start at the folder of the song.
+This writes `song.wav`, and prints the report. `moonliner check` finds mistakes, and `moonliner sounds`
+lists all instruments and effects.
 
 ## Where things are
 

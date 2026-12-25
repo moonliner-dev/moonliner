@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Description } from "@moonliner/engine";
+import { type Description, loadEngine, type Times } from "@moonliner/engine";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -52,7 +52,7 @@ test("help says what every command and option is for", async () => {
   const { code, output } = await moonliner();
   expect(code).toBe(0);
   const names = [...output.matchAll(/^ {2}(\w+) /gm)].map(([, name = ""]) => name);
-  expect(names).toContain("check");
+  expect(names).toContain("render");
   for (const name of names) {
     const { code, output } = await moonliner(name, "--help");
     expect(code).toBe(0);
@@ -61,7 +61,7 @@ test("help says what every command and option is for", async () => {
 });
 
 test("a wrong call says what to write, and has a code of its own", async () => {
-  const wrong = [["sing"], ["check"], ["check", "a.ts", "b.ts"], ["check", "a.ts", "--loud"]];
+  const wrong = [["sing"], ["render"], ["check", "a.ts", "b.ts"], ["render", "a.ts", "--loud"]];
   for (const args of wrong) {
     const { code, output, errors } = await moonliner(...args);
     expect(code).toBe(2);
@@ -120,6 +120,42 @@ describe.skipIf(!isBuilt)("check", () => {
     await Bun.write(join(folder, "empty.ts"), "export const song = 1;\n");
     expect((await moonliner("check", "empty.ts")).errors).toContain("export default song(");
     expect((await moonliner("check", "nowhere.ts")).code).toBe(1);
+  });
+});
+
+describe.skipIf(!isBuilt)("render", () => {
+  test("writes the song, its tracks and its times, and prints the report", async () => {
+    const args = ["-o", "out/mix.wav", "--tracks", "out/tracks", "--times", "out/times.json"];
+    const { code, output, errors } = await moonliner("render", "song.json", ...args);
+    expect(errors).toMatch(/^done: out\/mix\.wav has \d+\.\d s of audio, and took \d+\.\d s\n$/);
+    expect(output).toStartWith("Everything that a render goes through: ");
+    expect(code).toBe(0);
+
+    const engine = await loadEngine();
+    const file = (path: string) => Bun.file(join(folder, path));
+    const bell = engine.readWav(await file("packs/owner/bell/c5.wav").bytes());
+    const description = await file("packs/owner/bell/instrument.json").text();
+    const player = engine.open(engine.readScore(await file("song.json").json()), {
+      recordings: { bell },
+      instruments: [engine.instrument(description, { "c5.wav": bell })],
+    });
+    expect((await file("out/times.json").json()) as Times).toEqual(player.times);
+
+    const tracks = await readdir(join(folder, "out/tracks"));
+    expect(tracks.sort()).toEqual(player.sources.map((id) => `${id}.wav`).sort());
+    player.play();
+    const pad = await file("out/tracks/pad.wav").arrayBuffer();
+    expect([...new Float32Array(pad, 80, 8192)]).toEqual([...player.source("pad")]);
+    player.rest();
+    for (const path of ["out/mix.wav", "out/tracks/hall.wav"]) {
+      expect(engine.readWav(await file(path).bytes()).frames).toBe(player.heard);
+    }
+  });
+
+  test("names the file after the song", async () => {
+    await write("short.ts", 'track("lead", synth(), melody("C4:1"))');
+    expect((await moonliner("render", "short.ts")).code).toBe(0);
+    expect(existsSync(join(folder, "short.wav"))).toBeTrue();
   });
 });
 
