@@ -1,9 +1,9 @@
 # How git-cliff turns commit titles into the changelog and the next version.
 
 [changelog]
-header = "# Changelog\n\n"
+header = "# Changelog\n"
 body = """
-{% if version -%}
+{% if version %}
 ## {{ version | trim_start_matches(pat="v") }} ({{ timestamp | date(format="%Y-%m-%d") }})
 {% endif -%}
 {% for group, commits in commits | group_by(attribute="group") %}
@@ -11,12 +11,13 @@ body = """
 
 {% for commit in commits -%}
 - {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first }}
+{%- if commit.breaking and commit.breaking_description != commit.message %}: {{ commit.breaking_description | split(pat="\n") | join(sep=" ") }}{% endif %}
 {% endfor -%}
 {% endfor %}
 """
-trim = true
 
 [git]
+tag_pattern = "^v[0-9]"
 conventional_commits = true
 protect_breaking_commits = true
 commit_preprocessors = [
@@ -29,6 +30,7 @@ commit_parsers = [
   { message = "^feat", group = "<!-- 1 -->New" },
   { message = "^fix", group = "<!-- 2 -->Fixed" },
   { message = "^perf", group = "<!-- 3 -->Faster" },
+  { message = "^revert", group = "<!-- 4 -->Taken back" },
   { message = ".*", skip = true },
 ]
 
