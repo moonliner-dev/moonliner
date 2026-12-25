@@ -12,6 +12,7 @@ mod filter;
 mod knobs;
 mod limiter;
 mod measure;
+mod reverb;
 mod same_audio;
 mod studio;
 mod tone;

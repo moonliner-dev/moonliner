@@ -39,8 +39,13 @@ impl<const N: usize> OnePole<N> {
     /// above it.
     pub(crate) fn below(&mut self, samples: [f64; N], hertz: f64) -> [f64; N] {
         let openness = self.openness.get(hertz, openness);
+        self.below_each(samples, [openness; N])
+    }
+
+    /// The same if each sound has a frequency of its own, given by its [`openness`].
+    pub(crate) fn below_each(&mut self, samples: [f64; N], openness: [f64; N]) -> [f64; N] {
         let mut below = samples;
-        for (sample, held) in below.iter_mut().zip(&mut self.held) {
+        for ((sample, held), openness) in below.iter_mut().zip(&mut self.held).zip(openness) {
             let change = (*sample - *held) * openness;
             *sample = *held + change;
             *held = or_silence(*sample + change);
@@ -50,8 +55,12 @@ impl<const N: usize> OnePole<N> {
 }
 
 /// How far a filter is open at a frequency, from 0 to 1.
-fn openness(hertz: f64) -> f64 {
-    let warped = warp(hertz);
+pub(crate) fn openness(hertz: f64) -> f64 {
+    open_to(warp(hertz))
+}
+
+/// The same for a frequency on the analogue circuit.
+pub(crate) fn open_to(warped: f64) -> f64 {
     warped / (1.0 + warped)
 }
 

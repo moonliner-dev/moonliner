@@ -236,5 +236,42 @@ export interface Sounds {
        */
       q?: Knob;
     };
+    /**
+     * Puts the sound into a room, from a small chamber to a cathedral.
+     */
+    reverb: {
+      /**
+       * How long the room rings, until it is 60 dB quieter. 0.5 is a small room, 2 is a hall, and from 5 up it is a cathedral that blurs all notes into each other. From 0.1 to 20, usually 2.
+       */
+      decaySeconds?: Knob;
+      /**
+       * How large the room is. A small one is dense and close, and a large one is open and takes longer to fill. It doesn't change how long the room rings. From 0.3 to 2, usually 1.
+       */
+      size?: number;
+      /**
+       * How long the room waits before it answers. At 0.02 or more, the start of each note stays clear, which suits a voice. From 0 to 0.5, usually 0.02.
+       */
+      preDelaySeconds?: number;
+      /**
+       * Keeps what is below this out of the room, so that a kick or a bass doesn't rumble on. Lower it for thunder. From 20 to 2000, usually 150.
+       */
+      lowCutHz?: Knob;
+      /**
+       * Where the highs ring only half as long as the rest, and shorter still above that. Low values sound like a room full of curtains, and high ones like tiles. From 500 to 20000, usually 6000.
+       */
+      fasterDecayAboveHz?: Knob;
+      /**
+       * Where the lows ring only half as long as the rest, and shorter still below that. Raise it if a long reverb gets boomy. From 20 to 1000, usually 100.
+       */
+      fasterDecayBelowHz?: Knob;
+      /**
+       * How far the room spreads around the listener. At 0 it comes from the middle, and at 1 it is all around. From 0 to 1, usually 1.
+       */
+      width?: Knob;
+      /**
+       * How loud the room is. Up to 0.5 it is added to the sound that came in, which only then gets quieter. On a bus, set it to 1. From 0 to 1, usually 0.25.
+       */
+      mix?: Knob;
+    };
   };
 }

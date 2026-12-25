@@ -39,12 +39,32 @@ impl<const N: usize> Line<N> {
 
     /// The sound this many samples before the frame that is written next.
     pub(crate) fn read(&self, ago: f64) -> [f64; N] {
+        self.read_before(&Tap::new(ago), 0)
+    }
+
+    /// The sound this many whole samples before a place. If many lines are read at the same
+    /// place between two samples, it only has to be worked out once.
+    pub(crate) fn read_before(&self, tap: &Tap, samples: usize) -> [f64; N] {
+        let last = self.next + 2 * self.frames.len() - tap.before - samples;
+        let points: [_; POINTS] = from_fn(|i| self.frames[(last - i) % self.frames.len()]);
+        from_fn(|sound| tap.between.read(points.map(|frame| frame[sound])))
+    }
+}
+
+/// A place in a line, which can be between two samples.
+pub(crate) struct Tap {
+    /// How many samples ago the newest of the points was.
+    before: usize,
+    /// The way from the point after the place to the one before it.
+    between: Lagrange<POINTS>,
+}
+
+impl Tap {
+    pub(crate) fn new(ago: f64) -> Self {
         let ago = ago.max(SHORTEST);
-        // The newest of the points is two samples after the place.
-        let last = self.next + self.frames.len() + 2 - whole(ago);
-        let points: [_; POINTS] =
-            from_fn(|i| self.frames[(last + self.frames.len() - i) % self.frames.len()]);
-        let between = Lagrange::new(ago.fract());
-        from_fn(|sound| between.read(points.map(|frame| frame[sound])))
+        Self {
+            before: whole(ago) - 2,
+            between: Lagrange::new(ago.fract()),
+        }
     }
 }
