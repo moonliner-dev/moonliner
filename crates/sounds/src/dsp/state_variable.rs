@@ -11,7 +11,7 @@ use std::{
 
 use moonliner_engine::{Frame, SAMPLE_RATE};
 
-use super::{Memo, UNTIL_SILENT, or_silence};
+use super::{Memo, UNTIL_SILENT, gain, or_silence};
 
 /// How sharp a filter is that is as flat as it can be, which is the square root of a half.
 pub(crate) const FLAT_Q: f64 = 0.707;
@@ -32,6 +32,12 @@ pub(crate) enum FilterShape {
     BandPass,
     /// Takes away what is close.
     Notch,
+    /// Makes what is below louder, by this many decibels.
+    LowShelf(f64),
+    /// Makes what is close louder, by this many decibels.
+    Bell(f64),
+    /// Makes what is above louder, by this many decibels.
+    HighShelf(f64),
 }
 
 /// Follows an analogue circuit with two capacitors.
@@ -115,13 +121,28 @@ impl Response {
     fn of((shape, hertz, q): (FilterShape, f64, f64)) -> Self {
         let g = libm::tan(PI * hertz / f64::from(SAMPLE_RATE));
         let k = 1.0 / q;
-        let (into, m) = match shape {
-            FilterShape::LowPass => ([1.0, 0.0], [0.0, 0.0, 1.0]),
+        let (g, k, into, m) = match shape {
+            FilterShape::LowPass => (g, k, [1.0, 0.0], [0.0, 0.0, 1.0]),
             // This is the input without what is around the frequency and below it. The first
             // capacitor holds both, upside down.
-            FilterShape::HighPass => ([-k, g], [1.0, 1.0, 0.0]),
-            FilterShape::BandPass => ([k, 0.0], [0.0, 1.0, 0.0]),
-            FilterShape::Notch => ([k, 0.0], [1.0, -1.0, 0.0]),
+            FilterShape::HighPass => (g, k, [-k, g], [1.0, 1.0, 0.0]),
+            FilterShape::BandPass => (g, k, [k, 0.0], [0.0, 1.0, 0.0]),
+            FilterShape::Notch => (g, k, [k, 0.0], [1.0, -1.0, 0.0]),
+            FilterShape::LowShelf(db) => {
+                let half = gain(db / 2.0);
+                let m = [1.0, k * (half - 1.0), half * half - 1.0];
+                (g / half.sqrt(), k, [1.0, 0.0], m)
+            }
+            FilterShape::Bell(db) => {
+                let half = gain(db / 2.0);
+                let k = k / half;
+                (g, k, [k, 0.0], [1.0, half * half - 1.0, 0.0])
+            }
+            FilterShape::HighShelf(db) => {
+                let half = gain(db / 2.0);
+                let m = [half * half, k * (1.0 - half) * half, 1.0 - half * half];
+                (g * half.sqrt(), k, [1.0, 0.0], m)
+            }
         };
         let a1 = 1.0 / (1.0 + g * (g + k));
         let a2 = g * a1;

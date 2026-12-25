@@ -24,11 +24,36 @@ fn tone_rows() -> Vec<Row> {
     let cutoff = ("cutoffHz", 500.0, 3000.0);
     let pass = [cutoff, ("resonance", 0.5, 4.0)];
     let band = [cutoff, ("q", 0.5, 4.0)];
+    let bands = json!({
+        "lowShelfGainDb": 9, "lowMidGainDb": -9, "midGainDb": 9, "highMidGainDb": -9,
+        "highShelfGainDb": 9,
+    });
     vec![
         row("lowPass", json!({}), &pass),
         row("highPass", json!({ "slope": "24dB" }), &pass),
         row("bandPass", json!({}), &band),
         row("notch", json!({}), &band),
+        row(
+            "equalizer",
+            bands,
+            &[
+                ("lowShelfHz", 60.0, 300.0),
+                ("lowShelfGainDb", -6.0, 6.0),
+                ("lowShelfQ", 0.5, 2.0),
+                ("lowMidHz", 300.0, 800.0),
+                ("lowMidGainDb", -6.0, 6.0),
+                ("lowMidQ", 0.5, 4.0),
+                ("midHz", 800.0, 2000.0),
+                ("midGainDb", -6.0, 6.0),
+                ("midQ", 0.5, 4.0),
+                ("highMidHz", 2000.0, 5000.0),
+                ("highMidGainDb", -6.0, 6.0),
+                ("highMidQ", 0.5, 4.0),
+                ("highShelfHz", 5000.0, 12_000.0),
+                ("highShelfGainDb", -6.0, 6.0),
+                ("highShelfQ", 0.5, 2.0),
+            ],
+        ),
     ]
 }
 

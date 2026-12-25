@@ -16,7 +16,9 @@ pub(crate) const HIGHEST: f64 = 20_000.0;
 /// Seconds that it takes to turn a dial from one end to the other.
 pub(crate) const TURN: f64 = 0.002;
 
-/// Seconds that the sharpness of a filter takes to get most of the way, however short that is.
+/// Seconds that a slow dial takes to get most of the way, however short that is. The sharpness of a
+/// filter takes longer, because a filter rings for longer the sharper it is.
+pub(crate) const GLIDE: f64 = 0.005;
 pub(crate) const SHARPEN: f64 = 0.02;
 
 /// A knob for a sound that is already playing. When it jumps, this takes up to 2 ms to get there,
@@ -27,12 +29,33 @@ pub(crate) struct Dial {
     follower: Follower,
     /// Takes the place of the follower in a slow dial, with the seconds that it takes.
     lag: Option<(Lag, f64)>,
-    /// The dial turns by semitones, counted from 1.
-    semitones: Memo<f64, f64>,
-    values: Memo<f64, f64>,
+    scale: Scale,
+}
+
+/// What a dial turns by evenly.
+#[derive(Clone)]
+enum Scale {
+    Linear,
+    /// Semitones, counted from 1.
+    Ratio {
+        semitones: Memo<f64, f64>,
+        values: Memo<f64, f64>,
+    },
 }
 
 impl Dial {
+    pub(crate) fn new(
+        settings: &mut Settings<'_>,
+        name: &str,
+        about: &str,
+        usual: f64,
+        range: Range,
+    ) -> Self {
+        let ends = [*range.start(), *range.end()];
+        let knob = settings.number(name, about, usual, range);
+        Self::of(knob, ends, Scale::Linear)
+    }
+
     /// A dial that turns by the same ratio in the same time, which suits a frequency.
     pub(crate) fn ratio(
         settings: &mut Settings<'_>,
@@ -42,20 +65,32 @@ impl Dial {
         range: Range,
     ) -> Self {
         let ends = [*range.start(), *range.end()].map(semitones);
-        Self {
-            knob: settings.ratio(name, about, usual, range),
-            follower: Follower::new(ends, TURN),
-            lag: None,
+        let knob = settings.ratio(name, about, usual, range);
+        let scale = Scale::Ratio {
             semitones: Memo::new(),
             values: Memo::new(),
+        };
+        Self::of(knob, ends, scale)
+    }
+
+    fn of(knob: Control, range: [f64; 2], scale: Scale) -> Self {
+        Self {
+            knob,
+            follower: Follower::new(range, TURN),
+            lag: None,
+            scale,
         }
     }
 
-    /// Takes a moment for a small jump as well. This suits the sharpness of a filter, which holds
-    /// sound that would otherwise burst out of it.
+    /// Takes a moment for a small jump as well. This suits the gain and the sharpness of a filter,
+    /// which holds sound that would otherwise burst out of it.
     pub(crate) fn slowly(mut self, seconds: f64) -> Self {
-        let first = semitones(self.knob.at(0));
-        self.lag = Some((Lag::at(first), seconds));
+        let first = self.knob.at(0);
+        let lag = Lag::at(match self.scale {
+            Scale::Linear => first,
+            Scale::Ratio { .. } => semitones(first),
+        });
+        self.lag = Some((lag, seconds));
         self
     }
 
@@ -68,14 +103,22 @@ impl Dial {
     /// stopped.
     pub(crate) fn values(&mut self, start: Time) -> [f64; BLOCK] {
         let mut places = self.knob.values(start);
-        places = places.map(|value| self.semitones.get(value, semitones));
+        if let Scale::Ratio {
+            semitones: memo, ..
+        } = &mut self.scale
+        {
+            places = places.map(|value| memo.get(value, semitones));
+        }
         match &mut self.lag {
             Some((lag, seconds)) => {
                 places = places.map(|place| lag.towards(place, *seconds));
             }
             None => self.follower.follow(&mut places),
         }
-        places.map(|semitones| self.values.get(semitones, ratio))
+        if let Scale::Ratio { values, .. } = &mut self.scale {
+            places = places.map(|semitones| values.get(semitones, ratio));
+        }
+        places
     }
 }
 

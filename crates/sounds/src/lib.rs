@@ -45,4 +45,9 @@ fn add_effects(library: &mut Library) {
         "Takes away only what is around a cutoff, such as a hum.",
         effects::Filter::notch,
     );
+    library.add_effect(
+        "equalizer",
+        "Turns five parts of the sound up or down, from the bass to the air.",
+        effects::Equalizer::new,
+    );
 }
