@@ -81,18 +81,32 @@ fn tone_rows() -> Vec<Row> {
 }
 
 fn space_rows() -> Vec<Row> {
-    vec![row(
-        "delay",
-        // Everything from before the jump has faded half a second later.
-        json!({ "timeTicks": 120, "feedback": 0.2, "mix": 0.5 }),
-        &[
-            ("timeTicks", 120.0, 50.0),
-            ("feedback", 0.0, 0.3),
-            ("lowCutHz", 50.0, 1000.0),
-            ("highCutHz", 8000.0, 2000.0),
-            ("mix", 0.2, 0.8),
-        ],
-    )]
+    vec![
+        row(
+            "delay",
+            // Everything from before the jump has faded half a second later.
+            json!({ "timeTicks": 120, "feedback": 0.2, "mix": 0.5 }),
+            &[
+                ("timeTicks", 120.0, 50.0),
+                ("feedback", 0.0, 0.3),
+                ("lowCutHz", 50.0, 1000.0),
+                ("highCutHz", 8000.0, 2000.0),
+                ("mix", 0.2, 0.8),
+            ],
+        ),
+        row(
+            "reverb",
+            json!({ "decaySeconds": 0.2, "size": 0.3, "mix": 0.5 }),
+            &[
+                ("decaySeconds", 0.3, 0.1),
+                ("lowCutHz", 20.0, 500.0),
+                ("fasterDecayAboveHz", 1000.0, 10_000.0),
+                ("fasterDecayBelowHz", 50.0, 1000.0),
+                ("width", 0.0, 1.0),
+                ("mix", 0.2, 0.8),
+            ],
+        ),
+    ]
 }
 
 fn plain_row() -> Row {

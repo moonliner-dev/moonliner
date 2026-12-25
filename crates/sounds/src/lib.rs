@@ -67,4 +67,9 @@ fn add_effects(library: &mut Library) {
         "Repeats the sound on the beat, a little quieter each time.",
         effects::Delay::new,
     );
+    library.add_effect(
+        "reverb",
+        "Puts the sound into a room, from a small chamber to a cathedral.",
+        effects::Reverb::new,
+    );
 }

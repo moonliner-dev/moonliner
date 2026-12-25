@@ -23,14 +23,14 @@ pub(crate) use fixed_delay::FixedDelay;
 pub(crate) use follower::Follower;
 pub(crate) use lag::Lag;
 pub(crate) use lagrange::Lagrange;
-pub(crate) use line::Line;
+pub(crate) use line::{Line, Tap};
 pub(crate) use memo::Memo;
-pub(crate) use one_pole::{OnePole, warp};
+pub(crate) use one_pole::{OnePole, open_to, warp};
 pub(crate) use pitch::{octaves, ratio};
 pub(crate) use silence::{UNTIL_SILENT, or_silence};
 pub(crate) use sinc::windowed_sinc;
 pub(crate) use state_variable::{FIRST_Q, FLAT_Q, FilterShape, StateVariable};
-pub(crate) use stereo::level;
+pub(crate) use stereo::{level, widen};
 
 /// The whole part of a number that isn't negative.
 pub(crate) fn whole(number: f64) -> usize {
