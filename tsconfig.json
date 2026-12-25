@@ -5,6 +5,7 @@
     "moduleResolution": "Bundler",
     "lib": ["ES2024"],
     "types": ["bun"],
+    "allowImportingTsExtensions": true,
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,

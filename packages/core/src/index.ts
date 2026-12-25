@@ -1,3 +1,4 @@
-export type * from "./generated/multisample";
-export type * from "./generated/score";
-export type * from "./generated/sounds";
+export type * from "./generated/multisample.ts";
+export type * from "./generated/score.ts";
+export * from "./generated/sounds.ts";
+export { effect, instrument, multisample, type Sidechain } from "./sounds.ts";

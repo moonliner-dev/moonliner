@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Score } from "./index";
+import type { Score } from "./index.ts";
 
 /** The same song as the Rust tests read, written against the generated types. */
 const song = {

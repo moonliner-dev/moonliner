@@ -1,6 +1,6 @@
 {
   "name": "@moonliner/core",
-  "description": "Types for scores and for the settings of every sound",
+  "description": "Write songs in TypeScript",
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",

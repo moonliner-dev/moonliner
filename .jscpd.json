@@ -2,6 +2,7 @@
   "path": ["crates", "packages"],
   "format": ["rust", "typescript"],
   "gitignore": true,
+  "ignore": ["**/generated/**"],
   "minTokens": 50,
   "threshold": 0,
   "reporters": ["console"]
