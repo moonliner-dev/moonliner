@@ -14,6 +14,7 @@ export {
 } from "./pattern.ts";
 export { audioTrack, bus, type Mix, type Song, song, track } from "./song.ts";
 export { effect, instrument, multisample, type Sidechain } from "./sounds.ts";
+export { arpeggio, chords, degrees, melody, pitch, steps } from "./text.ts";
 export {
   bars,
   beats,

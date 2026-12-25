@@ -93,7 +93,7 @@ function moved(notes: readonly Note[], ticks: number): Note[] {
 }
 
 /** The length of a pattern that has no place yet. TypeScript knows, but Node doesn't look. */
-function lengthOf(pattern: Pattern, caller: string): number {
+export function lengthOf(pattern: Pattern, caller: string): number {
   if ("end" in pattern) {
     throw new Error(
       `${caller}: the pattern already has its place in the song. Use the one from before at or fill.`,

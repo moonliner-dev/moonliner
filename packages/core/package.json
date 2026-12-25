@@ -11,5 +11,11 @@
   },
   "devDependencies": {
     "json-schema-to-typescript": "16.0.0"
+  },
+  "dependencies": {
+    "@tonaljs/chord": "6.9.1",
+    "@tonaljs/interval": "5.2.1",
+    "@tonaljs/note": "4.14.3",
+    "@tonaljs/scale": "4.17.3"
   }
 }

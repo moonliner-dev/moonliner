@@ -2,6 +2,71 @@
 
 Write a song in TypeScript. The result is a score, which is plain data that the engine plays.
 
+```ts
+import {
+  bus,
+  chords,
+  clap,
+  curve,
+  duck,
+  fill,
+  hat,
+  join,
+  kick,
+  layout,
+  limiter,
+  melody,
+  reverb,
+  song,
+  steps,
+  synth,
+  track,
+} from "@moonliner/core";
+
+const form = layout({ intro: 4, drop: 8, outro: 4 }); // in bars
+
+const harmony = chords("Fm9:1 | Dbmaj7 | Abadd9 | Eb");
+const roots = ["F1", "Db1", "Ab1", "Eb1"];
+const bassline = join(...roots.map((root) => steps("x..x..x.x.x.x.x.", root)));
+const tune = melody("C5:4. Ab4:8 Bb4 C5:4. | F5:4. Eb5:8 C5:2 | r:8 Eb5 C5 Bb4 C5:4. Ab4:8 | G4:1");
+
+export default song({
+  title: "First light",
+  tempo: 122,
+  layout: form,
+  tracks: [
+    track(
+      "pad",
+      synth({
+        aTable: "saw",
+        aUnison: 5,
+        attackSeconds: 0.4,
+        filter1Type: "lowPass24",
+        filter1CutoffHz: curve([form.intro.start, 300, "easeIn"], [form.drop.start, 5000]),
+      }),
+      fill({ start: 0, end: form.outro.end }, harmony),
+      { gainDb: -12, sends: { hall: -10 } },
+    ),
+    track("lead", synth({ aTable: "square" }), fill(form.drop, tune), { gainDb: -8 }),
+    track("bass", synth({ aTable: "saw" }), fill(form.drop, bassline), {
+      effects: [duck({ sidechain: "kick", depthDb: 6 })],
+      gainDb: 3,
+    }),
+    track("kick", kick(), fill(form.drop, steps("x...x...x...x...", "G1")), { gainDb: -5 }),
+    track("clap", clap(), fill(form.drop, steps("....x.......x...", "C4")), { gainDb: -3 }),
+    track("hat", hat(), fill(form.drop, steps("..x...x...x...x.", "C4"))),
+  ],
+  buses: [bus("hall", { effects: [reverb({ mix: 1 })] })],
+  master: { effects: [limiter({ gainDb: 5 })] },
+});
+```
+
+Node (22.18 or later) and Bun run the file as it is. To save the score, run this next to it:
+
+```bash
+node -e "import('./song.ts').then((file) => console.log(JSON.stringify(file.default)))" > song.json
+```
+
 ## Time
 
 Every time and every length is a number of ticks, so you can add them up.
@@ -16,6 +81,37 @@ Every time and every length is a number of ticks, so you can add them up.
 Place everything from the sections, as in `form.drop.start + bars(2)`. Then the rest of the song moves
 along when a section gets longer or shorter.
 
+## Notes
+
+These return a pattern: notes, and how long they last together.
+
+| Write                                        | To get                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `melody("C5:4 Eb5:8 G5 \| r:4 [C4 G4]")`     | Notes by name                                                                  |
+| `degrees("1:8 3 5 8:4 -1", "C4 minor")`      | Steps of a scale. -1 is below 1, and 8 is its octave in a scale of seven notes |
+| `chords("Fm9:1 \| Ab/C:2 Eb7sus4", "C4")`    | Chords by symbol, each in the inversion closest to C4                          |
+| `arpeggio(harmony, "1:16 3 2 4")`            | The notes of chords one by one. 1 is the lowest                                |
+| `steps("x..x..X. 4..o", "G1", beats(1 / 4))` | A rhythm on one note, here in sixteenths, which are usual                      |
+
+The first four are written in the same way:
+
+- **Pitches**: `C#5` or `Bb3`. C4 is middle C. `[C4 E4 G4]` plays together, and `r` is a rest.
+- **Lengths** are note values after a colon: `:1` whole, `:2` half, `:4` quarter, `:8` eighth, `:16`
+  sixteenth. `:4.` is dotted, `:8t` is one of a triplet, and `:2~8` ties a half to an eighth.
+- **Velocities** come last: `C5:4@0.6`. They go from 0 to 1, and start at 0.8.
+- **A length and a velocity last** until you write another one. The first note needs a length.
+- **`~` at the end ties** a note to the next, which has to be the same: `C5:2~ | C5:4`.
+- **`( )` slurs** notes, so that a synth can slide from one to the next.
+- **`|` ends a bar.** All bars in a text have to be equally long, so a wrong length is an error. Only
+  the first can be less than half as long. It is a pickup, as in `G4:4 | C5:1`, and is played before the
+  place that the melody gets.
+
+A chord with a ninth or more keeps its root at the bottom, and a bass after a slash goes below the chord.
+
+In `steps`, `x` is a hit, `X` a hard one, `1` to `9` soft to hard, `o` one that lasts a beat and opens a
+hi-hat, and `.` nothing. The note can have a length and a velocity too, as in `"C4:8@0.6"`. Play drums
+at `C4`, a kick at `G1`, and toms from `F2` to `D3`.
+
 ## Patterns
 
 | Write                                       | To get                                                                         |
@@ -29,7 +125,8 @@ along when a section gets longer or shorter.
 song, and it has an `end` and no `length`. It can still be changed, but not joined, repeated or placed again.
 
 A pattern is plain data, `{ length, notes: [{ at, length, pitch, velocity, bend, gainDb }] }`, so you can
-write your own functions. Its type is `Pattern`.
+write your own functions. Its type is `Pattern`. `pitch("C4")` is
+the number of a pitch, 60.
 
 ## Values that move
 
@@ -49,7 +146,7 @@ the four numbers of a CSS `cubic-bezier()`, such as `[0.5, 0, 0.8, 0.6]`.
 ## The song
 
 ```ts
-const lead = track("lead", synth(), line, {
+const lead = track("lead", synth(), melody("C5:1"), {
   effects: [distortion({ driveDb: 6 }), delay({ timeTicks: beats(3 / 4) })], // in this order
   gainDb: -6,
   pan: wave(form.drop, { cycle: bars(2), from: -0.3, to: 0.3 }),

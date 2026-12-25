@@ -2,8 +2,10 @@
 
 Write a song as code, and render the same audio every time.
 
-This project is at the very start. So far it has three parts:
+This project is at the very start. So far it has four parts:
 
+- The **[song](packages/core)** is what you write, in TypeScript: melodies, chords and rhythms as text,
+  and functions that put them together. It turns into a score.
 - The **score** is a JSON file that holds a whole song: the notes, the instruments, the
   mixer, and how every knob moves.
 - The **engine** turns a score into audio. It comes with a synthesiser, a sampler, drums
@@ -13,6 +15,31 @@ This project is at the very start. So far it has three parts:
   each track is, what drowns, how the song builds, and what is probably wrong.
 
 Until version 1.0, anything can change from one release to the next.
+
+## What a song looks like
+
+```ts
+import { at, chords, curve, layout, melody, song, synth, track } from "@moonliner/core";
+
+const form = layout({ question: 2, answer: 2 }); // in bars
+
+export default song({
+  title: "Two bars and two more",
+  tempo: 96,
+  layout: form,
+  tracks: [
+    track("pad", synth({ attackSeconds: 0.5 }), chords("Fm9:1 | Dbmaj7 | Bbm7 | C7"), {
+      gainDb: curve([form.question.start, -20], [form.answer.start, -10]),
+    }),
+    track("lead", synth({ aTable: "square" }), [
+      melody("C5:4. Ab4:8 Bb4:2 | C5:1"),
+      at(form.answer.start, melody("r:4 Db5 F5 Ab5 | (G5:2 E5)")),
+    ]),
+  ],
+});
+```
+
+See [`packages/core`](packages/core) for all of it.
 
 ## What a score looks like
 
@@ -62,7 +89,7 @@ Recordings are read from WAV files at 48 kHz, whose paths start at the folder of
 | [`crates/sounds`](crates/sounds)   | The instruments and effects that come with Moonliner |
 | [`crates/report`](crates/report)   | The report: what an agent reads instead of hearing   |
 | [`crates/meters`](crates/meters)   | Meters: measure sound, without knowing the song      |
-| [`packages/core`](packages/core)   | TypeScript types, generated from the Rust crates     |
+| [`packages/core`](packages/core)   | The functions that songs are written with            |
 | [`docs/decisions`](docs/decisions) | Why things are the way they are                      |
 
 ## Contributing
