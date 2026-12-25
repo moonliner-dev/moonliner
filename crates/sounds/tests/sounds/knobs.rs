@@ -466,6 +466,48 @@ fn struck_rows() -> Vec<Row> {
     ]
 }
 
+fn metal_rows() -> Vec<Row> {
+    let (drive, variation) = (("driveDb", 0.0, 20.0), ("variation", 0.0, 1.0));
+    let shimmer = [
+        ("tuneHz", 150.0, 500.0),
+        ("noise", 0.0, 1.0),
+        ("lowCutHz", 3000.0, 9000.0),
+        drive,
+        variation,
+    ];
+    let cymbal = json!({ "variation": 0.5, "bellLevel": 0.5, "decaySeconds": 0.2 });
+    let hat = json!({ "variation": 0.5, "openTicks": 300 });
+    vec![
+        row("hat", hat.clone(), &shimmer),
+        row(
+            "hat",
+            hat.clone(),
+            &[
+                ("closedDecaySeconds", 0.05, 0.2),
+                ("openTicks", 100.0, 300.0),
+            ],
+        ),
+        // The notes here are long enough for this.
+        row(
+            "hat",
+            set(&hat, "openTicks", 100),
+            &[("openDecaySeconds", 0.05, 0.2)],
+        ),
+        row("cymbal", cymbal.clone(), &shimmer),
+        row(
+            "cymbal",
+            cymbal,
+            &[
+                ("decaySeconds", 0.05, 0.2),
+                ("strikeLevel", 0.0, 1.0),
+                ("bellLevel", 0.0, 1.0),
+                ("bellHz", 2000.0, 5000.0),
+                ("width", 0.0, 1.0),
+            ],
+        ),
+    ]
+}
+
 /// All knobs that can move, each with the name of its sound and its usual value.
 fn moving(sound: &Description) -> Vec<(String, String, f64)> {
     let settings = sound.settings.iter();
@@ -604,7 +646,7 @@ fn moves_every_knob_of_the_sampler() {
 
 #[test]
 fn moves_every_knob_of_every_drum() {
-    assert_moves_between_notes(struck_rows());
+    assert_moves_between_notes([struck_rows(), metal_rows()].concat());
 }
 
 /// Lets each knob of some instruments jump between two notes, once the first has faded.
@@ -637,7 +679,7 @@ fn assert_moves_between_notes(rows: Vec<Row>) {
 fn moves_the_knobs_of_a_drum_that_rings() {
     let descriptions = moonliner_sounds::library().describe_instruments();
     // A drum is worked out a little ahead of time.
-    for (name, settings, knobs) in struck_rows() {
+    for (name, settings, knobs) in [struck_rows(), metal_rows()].concat() {
         let drum = descriptions.iter().find(|drum| drum.name == name);
         let drum = drum.expect("the library has the drum");
         let long = match name {
