@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use moonliner_engine::{Frame, Recordings, Renderer};
+use moonliner_engine::{Frame, Library, Recordings, Renderer};
 use moonliner_score::{Problems, ValidScore};
 use serde_json::{Value, json};
 
@@ -47,8 +47,16 @@ pub fn tone(id: &str, channel: &Value) -> Value {
 }
 
 pub fn renderer(song: &Value, recordings: &Recordings) -> Result<Renderer, Problems> {
+    renderer_with(&stand_ins::library(), song, recordings)
+}
+
+pub fn renderer_with(
+    library: &Library,
+    song: &Value,
+    recordings: &Recordings,
+) -> Result<Renderer, Problems> {
     let score = ValidScore::from_json(&song.to_string()).expect("the score is valid");
-    Renderer::new(&score, &stand_ins::library(), recordings)
+    Renderer::new(&score, library, recordings)
 }
 
 /// The mix, and the sound of each of these tracks and buses.

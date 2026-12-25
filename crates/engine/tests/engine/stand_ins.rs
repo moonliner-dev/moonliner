@@ -28,7 +28,7 @@ pub fn library() -> Library {
 }
 
 /// Plays each note as a sine wave that starts and stops at once.
-struct Wave;
+pub struct Wave;
 
 impl Instrument for Wave {
     fn play(&self, notes: &[Note], index: usize) -> Box<dyn Voice> {
