@@ -15,7 +15,9 @@ mod wavetable;
 use moonliner_engine::{Frame, Instrument, Note, SILENCE, Settings, Time, Voice};
 
 use crate::{
-    controls::{Dial, Envelope, Phrase, PhraseBlock, UsualEnvelope, VelocityToLevel, seed},
+    controls::{
+        Dial, Envelope, Phrase, PhraseBlock, Phrasing, UsualEnvelope, VelocityToLevel, seed,
+    },
     dsp::{
         Blocks, Decimator, FAST_BLOCK, FLAT_Q, FilterShape, Memo, Pan, Random, StateVariable,
         TIMES, ratio, slower,
@@ -41,6 +43,7 @@ const TOO_LOW: f64 = 20.0;
 /// a fresh copy of them.
 #[derive(Clone)]
 pub(crate) struct Synth {
+    phrasing: Phrasing,
     a: Oscillator,
     b: Oscillator,
     modulation: Modulation,
@@ -77,6 +80,7 @@ impl Synth {
         };
         let seed = seed(settings);
         Self {
+            phrasing: Phrasing::new(settings, seed),
             a: Oscillator::new(settings, "a", 1.0),
             b: Oscillator::new(settings, "b", 0.0),
             modulation: Modulation::new(settings),
@@ -180,7 +184,7 @@ impl Synth {
         let [left, right] = self.sides.sides(&self.pan.values(sources));
         let velocities = self.velocity.levels(phrase.start, &phrase.velocities);
         for (i, frames) in out.chunks_exact_mut(times.into()).enumerate() {
-            let gain = envelope[i] * levels[i] * velocities[i];
+            let gain = envelope[i] * levels[i] * velocities[i] * phrase.fades[i];
             let sides = [left[i] * gain, right[i] * gain];
             for frame in frames {
                 *frame = [frame[0] * sides[0], frame[1] * sides[1]];
@@ -191,32 +195,34 @@ impl Synth {
 
 impl Instrument for Synth {
     fn end(&self, notes: &[Note], index: usize) -> Time {
-        self.envelope.over(notes[index].start, notes[index].end)
+        let over = |phrase: &Phrase| self.envelope.over(phrase.start(), phrase.end);
+        self.phrasing.end(notes, index, over)
     }
 
     fn play(&self, notes: &[Note], index: usize) -> Box<dyn Voice> {
-        let note = &notes[index];
-        let start = note.start;
-        let mut synth = self.clone();
-        let mut random = Random::of(note, self.seed);
-        let is_modulated = synth.modulation.is_used();
-        synth.a.start(&mut random, is_modulated);
-        synth.b.start(&mut random, is_modulated);
-        synth.noise.start(&mut random);
-        let last = notes[notes.len() - 1].start;
-        synth.free.start(start, last, &mut random);
-        let is_driven = synth.filters.iter().any(Filter::is_driven);
-        let needs_room = is_driven || is_modulated;
-        Box::new(SynthVoice {
-            synth,
-            phrase: Phrase::new(note, self.seed),
-            decimator: needs_room.then(Decimator::new),
-            blocks: Blocks::new(start),
+        self.phrasing.voice(notes, index, |phrase| {
+            let start = notes[index].start;
+            let mut synth = self.clone();
+            let mut random = Random::of(&notes[index], self.seed);
+            let is_modulated = synth.modulation.is_used();
+            synth.a.start(&mut random, is_modulated);
+            synth.b.start(&mut random, is_modulated);
+            synth.noise.start(&mut random);
+            let last = notes[notes.len() - 1].start;
+            synth.free.start(start, last, &mut random);
+            let is_driven = synth.filters.iter().any(Filter::is_driven);
+            let needs_room = is_driven || is_modulated;
+            SynthVoice {
+                synth,
+                phrase,
+                decimator: needs_room.then(Decimator::new),
+                blocks: Blocks::new(start),
+            }
         })
     }
 }
 
-/// Plays a note.
+/// Plays a phrase.
 struct SynthVoice {
     synth: Synth,
     phrase: Phrase,

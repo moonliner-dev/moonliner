@@ -71,7 +71,8 @@ impl Lfo {
             pace,
             is_free: settings.choice(
                 &named("Start"),
-                "Whether it starts again with every note, or runs through the whole song.",
+                "Whether it starts again with every note, or runs through the whole song. Notes that \
+                 are tied to another one don't start it again.",
                 &[("note", false), ("song", true)],
             ),
             phase: settings.number(

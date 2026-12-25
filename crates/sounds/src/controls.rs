@@ -16,7 +16,7 @@ pub(crate) use dial::{Dial, GLIDE, HIGHEST, LOWEST, Range, SHARPEN};
 pub(crate) use envelope::{Envelope, UsualEnvelope};
 pub(crate) use movement::Movement;
 pub(crate) use pace::Pace;
-pub(crate) use phrase::{Phrase, PhraseBlock};
+pub(crate) use phrase::{Phrase, PhraseBlock, Phrasing};
 pub(crate) use seed::seed;
 pub(crate) use sweep::Sweep;
 pub(crate) use velocity::VelocityToLevel;
