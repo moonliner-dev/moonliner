@@ -12,6 +12,10 @@ use moonliner_engine::Library;
 #[must_use]
 pub fn library() -> Library {
     let mut library = Library::default();
-    library.add_instrument("tone", instruments::Tone::new);
+    library.add_instrument(
+        "tone",
+        "Plays a plain sine wave, which has no overtones.",
+        instruments::Tone::new,
+    );
     library
 }

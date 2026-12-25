@@ -9,13 +9,21 @@ use moonliner_engine::{
 
 pub fn library() -> Library {
     let mut library = Library::default();
-    library.add_instrument("test/wave", |_| Wave);
-    library.add_instrument("test/click", Click::new);
-    library.add_instrument("test/hat", |_| Hat);
-    library.add_effect("test/volume", Volume::new);
-    library.add_effect("test/echo", Echo::new);
-    library.add_effect("test/look-ahead", LookAhead::new);
-    library.add_effect("test/add-sidechain", AddSidechain::new);
+    library.add_instrument("test/wave", "Plays a sine wave.", |_| Wave);
+    library.add_instrument("test/click", "Plays a single frame.", Click::new);
+    library.add_instrument("test/hat", "Is stopped by the next note.", |_| Hat);
+    library.add_effect("test/volume", "Multiplies the sound.", Volume::new);
+    library.add_effect("test/echo", "Repeats the sound once.", Echo::new);
+    library.add_effect(
+        "test/look-ahead",
+        "Needs to see what comes.",
+        LookAhead::new,
+    );
+    library.add_effect(
+        "test/add-sidechain",
+        "Adds what it hears.",
+        AddSidechain::new,
+    );
     library
 }
 
@@ -54,7 +62,11 @@ struct Click {
 impl Click {
     fn new(settings: &mut Settings<'_>) -> Self {
         Self {
-            at_end: settings.choice("at", &[("start", false), ("end", true)]),
+            at_end: settings.choice(
+                "at",
+                "Which end of the note clicks.",
+                &[("start", false), ("end", true)],
+            ),
         }
     }
 }
@@ -105,17 +117,18 @@ impl Voice for HatVoice {
 }
 
 /// Multiplies the sound by a number.
-struct Volume {
+pub struct Volume {
     times: Control,
 }
 
 impl Volume {
-    fn new(settings: &mut Settings<'_>) -> Self {
-        let evenly = settings.number("times", 1.0, 0.0..=10.0);
-        let by_ratio = settings.ratio("timesByRatio", 1.0, 0.1..=10.0);
-        let in_ticks = settings.ticks("timesInTicks", 960.0, 1.0..=9600.0);
+    pub fn new(settings: &mut Settings<'_>) -> Self {
+        let evenly = settings.number("times", "What to multiply by.", 1.0, 0.0..=10.0);
+        let by_ratio = settings.ratio("timesByRatio", "The same, by ratio.", 1.0, 0.1..=10.0);
+        let in_ticks = settings.ticks("timesInTicks", "The same, as a time.", 960.0, 1.0..=9600.0);
         let moves = settings.choice(
             "moves",
+            "Which of these to use.",
             &[
                 ("evenly", &evenly),
                 ("byRatio", &by_ratio),
@@ -146,7 +159,8 @@ struct Echo {
 
 impl Echo {
     fn new(settings: &mut Settings<'_>) -> Self {
-        let length = samples(settings.fixed("seconds", 0.25, 0.01..=2.0));
+        let length =
+            samples(settings.fixed("seconds", "The time to the repeat.", 0.25, 0.01..=2.0));
         Self {
             held: vec![[0.0; 2]; usize::try_from(length).expect("a time is positive")],
             oldest: 0,

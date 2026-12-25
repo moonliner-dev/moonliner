@@ -62,6 +62,23 @@ struct MeterSpan {
     meter: Meter,
 }
 
+/// The timeline of a song that stays at 120 beats per minute in 4/4.
+impl Default for Timeline {
+    fn default() -> Self {
+        Self {
+            tempo: tempo_spans(&120.0.into()),
+            meter: vec![MeterSpan {
+                bars_before: 0,
+                meter: Meter {
+                    at: 0,
+                    beats: 4,
+                    unit: 4,
+                },
+            }],
+        }
+    }
+}
+
 impl Timeline {
     /// Prepares the timeline of a score.
     #[must_use]
