@@ -40,7 +40,7 @@ impl Renderer {
         let mut renderer = Self {
             strips: song.strips,
             now: 0,
-            end: song.lead + song.end,
+            end: song.lead.saturating_add(song.end),
         };
         while renderer.now < song.lead {
             renderer.render();

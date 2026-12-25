@@ -492,3 +492,17 @@ fn shortens_a_long_list_of_problems() {
     assert_eq!(shortened.lines().count(), 1 + 20 + 1);
     assert!(shortened.ends_with("and 980 more"));
 }
+
+#[test]
+fn shortens_a_long_list_of_names() {
+    let mut score = song();
+    let hall = score.buses[0].clone();
+    score.buses = vec![hall; 25];
+    for (i, bus) in score.buses.iter_mut().enumerate().skip(1) {
+        bus.id = format!("bus-{i}");
+    }
+    score.tracks[0].channel.sends[0].to = "plate".to_owned();
+    let message = score.problems()[0].to_string();
+    assert!(message.contains("must be one of the buses: hall, bus-1, "));
+    assert!(message.ends_with("bus-19 and 5 more"), "{message}");
+}

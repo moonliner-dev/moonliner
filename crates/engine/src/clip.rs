@@ -37,7 +37,8 @@ impl Clip {
             origin,
             fade_in: (skip > 0).then_some(start),
             fade_out: (end < over).then_some(end),
-            start: (start - samples(FADE)).max(origin),
+            // What comes before the song is never heard, so it mustn't reach an echo either.
+            start: (start - samples(FADE)).max(origin).max(0),
             end: end.min(over),
         }
     }

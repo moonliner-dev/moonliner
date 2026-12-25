@@ -47,24 +47,39 @@ fn follows_a_tempo_that_changes_smoothly() {
     }
 }
 
-/// The time between two corners has to pass evenly.
 #[test]
 fn finds_where_the_tempo_changes() {
     let mut score = song();
     score.tempo = serde_json::from_value(json!({ "keys": [
         { "at": 1000, "value": 60, "ease": "hold" },
-        { "at": 2000, "value": 120 },
-        { "at": 2600, "value": 90 },
+        { "at": 2000, "value": 40 },
+        { "at": 2060, "value": 400 },
+        { "at": 5000, "value": 90 },
     ] }))
     .unwrap();
     let timeline = timeline(score);
     let changes = |from, to| timeline.tempo_changes(from, to).collect::<Vec<_>>();
-    assert_eq!(
-        changes(0.0, 17280.0),
-        [1000.0, 2000.0, 2240.0, 2480.0, 2600.0]
-    );
-    assert_eq!(changes(2000.0, 2480.0), [2240.0]);
-    assert!(changes(3000.0, 9000.0).is_empty());
+    let all = changes(0.0, 17280.0);
+    for key in [1000.0, 2000.0, 2060.0, 5000.0] {
+        assert!(all.contains(&key), "{key}");
+    }
+    assert!(all.is_sorted());
+
+    // Time has to pass evenly between two corners, even while the tempo rises tenfold in a
+    // sixteenth of a beat.
+    for corners in all.windows(2) {
+        let [start, end] = [corners[0], corners[1]];
+        let [from, middle, to] = [start, f64::midpoint(start, end), end];
+        let half = timeline.seconds(middle) - timeline.seconds(from);
+        let part = half / (timeline.seconds(to) - timeline.seconds(from));
+        assert!((part - 0.5).abs() < 0.003, "{part} at {start}");
+    }
+
+    // Looking at a part of the song finds the same corners.
+    let mut part = all.clone();
+    part.retain(|&tick| tick > 2030.0 && tick < 4000.0);
+    assert_eq!(changes(2030.0, 4000.0), part);
+    assert!(changes(6000.0, 9000.0).is_empty());
 }
 
 #[test]

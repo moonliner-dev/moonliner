@@ -31,7 +31,7 @@ pub struct Problem {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Problems(pub Vec<Problem>);
 
-/// The most problems that a message lists.
+/// The most problems, or known names, that a message lists.
 const MAX_LISTED: usize = 20;
 
 impl std::error::Error for Problems {}
@@ -58,10 +58,14 @@ impl Problem {
         let message = if known.is_empty() {
             format!("is \"{name}\", but there are no {kind}")
         } else {
-            format!(
-                "is \"{name}\", but must be one of the {kind}: {}",
-                known.join(", ")
-            )
+            let listed = known[..known.len().min(MAX_LISTED)].join(", ");
+            let more = known.len().saturating_sub(MAX_LISTED);
+            let more = if more > 0 {
+                format!(" and {more} more")
+            } else {
+                String::new()
+            };
+            format!("is \"{name}\", but must be one of the {kind}: {listed}{more}")
         };
         Self { path, message }
     }

@@ -8,11 +8,15 @@ use crate::studio::{QUARTER, assert_near, render_with, song, sounding};
 /// Renders some clips of a recording that is a second long. Its left side counts the
 /// frames, from 1 to 48000, and its right side is always 1.
 fn play(clips: &Value) -> Vec<Frame> {
+    play_with(&json!([{ "id": "a", "clips": clips }]))
+}
+
+fn play_with(audio_tracks: &Value) -> Vec<Frame> {
     let ramp: Vec<[f32; 2]> = (1..=48_000_u16).map(|i| [f32::from(i), 1.0]).collect();
     let recordings = Recordings::from([("ramp".to_owned(), ramp.into())]);
     let song = song(&json!({
         "recordings": [{ "id": "ramp", "file": "ramp.wav" }],
-        "audioTracks": [{ "id": "a", "clips": clips }],
+        "audioTracks": audio_tracks,
     }));
     render_with(&song, &[], &recordings).0
 }
@@ -62,6 +66,26 @@ fn plays_clips_that_start_together() {
     for (i, frame) in both.iter().enumerate() {
         assert_near(frame[1], alone.0[i][1] + alone.1[i][1]);
     }
+}
+
+/// A look-ahead makes every track that hears it start early, but nothing may sound then.
+#[test]
+fn starts_the_same_after_a_look_ahead() {
+    let play = |effects_of_other: Value| {
+        let clip = json!({ "at": 0, "length": 1920, "recording": "ramp", "skipSeconds": 0.5 });
+        let effects = json!([
+            { "name": "test/echo", "settings": { "seconds": 0.01 } },
+            { "name": "test/add-sidechain", "sidechain": "other" },
+        ]);
+        play_with(&json!([
+            { "id": "a", "clips": [clip], "channel": { "effects": effects } },
+            { "id": "other", "clips": [], "channel": { "effects": effects_of_other } },
+        ]))
+    };
+    assert_eq!(
+        play(json!([{ "name": "test/look-ahead" }])),
+        play(json!([]))
+    );
 }
 
 #[test]

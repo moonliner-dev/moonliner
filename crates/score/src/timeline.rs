@@ -8,8 +8,9 @@ use crate::{
     model::{Meter, Tick},
 };
 
-/// Ticks in a sixteenth note.
-const SIXTEENTH: f64 = 240.0;
+/// How much the tempo changes from one piece of a line to the next, as a natural logarithm. It
+/// is about 2%.
+const TEMPO_STEP: f64 = 0.02;
 
 /// Finds where any tick of a score falls, in seconds and in bars.
 ///
@@ -92,7 +93,7 @@ impl Timeline {
     /// Ticks between these two at which time starts to pass faster or slower. A line that is
     /// straight in ticks has to have a corner at each of them to be straight in seconds.
     ///
-    /// While the tempo changes smoothly, there is one after every sixteenth note, which is
+    /// While the tempo changes smoothly, there is one whenever it has changed by 2%, which is
     /// more than enough for the ear.
     pub fn tempo_changes(&self, from: f64, to: f64) -> impl Iterator<Item = f64> {
         let first = self.tempo.partition_point(|span| span.at <= from).max(1) - 1;
@@ -101,10 +102,7 @@ impl Timeline {
             .take_while(move |(_, span)| span.at < to)
             .flat_map(move |(i, span)| {
                 let next = self.tempo.get(first + i + 1).map_or(to, |next| next.at);
-                let is_steady = span.bpm_per_tick == 0.0;
-                (0_u32..)
-                    .take_while(move |&step| step == 0 || !is_steady)
-                    .map(move |step| span.at + f64::from(step) * SIXTEENTH)
+                span.changes(from)
                     .take_while(move |&tick| tick < next.min(to))
                     .filter(move |&tick| tick > from)
             })
@@ -153,6 +151,30 @@ fn tempo_spans(tempo: &Knob) -> Vec<TempoSpan> {
 }
 
 impl TempoSpan {
+    /// The start of this stretch, and each tick at which the tempo is a step further. It may
+    /// leave out those before `from`.
+    fn changes(&self, from: f64) -> impl Iterator<Item = f64> {
+        let step = TEMPO_STEP.copysign(self.bpm_per_tick);
+        let is_steady = self.bpm_per_tick == 0.0;
+        let steps_before = if is_steady || from <= self.at {
+            0.0
+        } else {
+            let bpm = self.bpm + (from - self.at) * self.bpm_per_tick;
+            libm::floor(libm::log(bpm / self.bpm) / step)
+        };
+        let steps = iter::successors(Some(steps_before), |steps| Some(steps + 1.0));
+        steps
+            .take_while(move |&steps| steps == 0.0 || !is_steady)
+            .map(move |steps| {
+                let ticks = if steps == 0.0 {
+                    0.0
+                } else {
+                    self.bpm * libm::expm1(steps * step) / self.bpm_per_tick
+                };
+                self.at + ticks
+            })
+    }
+
     fn seconds_at(&self, tick: f64) -> f64 {
         let ticks = tick - self.at;
         let seconds_at_first_tempo = ticks * 60.0 / (self.bpm * f64::from(TICKS_PER_QUARTER));
