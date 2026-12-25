@@ -53,12 +53,12 @@ fn lists_everything_that_does_not_fit() {
         format!("{a}[1].settings.times.keys[1].value: is -1, but must be from 0 to 10"),
         format!("{a}[2].settings.times: must be a number or a curve"),
         format!(
-            "{a}[3].settings.moves: is \"up\", but must be one of the options: evenly, byRatio"
+            "{a}[3].settings.moves: is \"up\", but must be one of the options: evenly, byRatio, withTempo"
         ),
-        format!("{a}[4].settings.moves: must be one of these: evenly, byRatio"),
+        format!("{a}[4].settings.moves: must be one of these: evenly, byRatio, withTempo"),
         format!(
             "{a}[5].settings.tims: is \"tims\", but must be one of the settings: \
-             times, timesByRatio, moves"
+             times, timesByRatio, timesInTicks, moves"
         ),
         format!("{b}[0].sidechain: has no use here, because this effect only hears its own sound"),
         format!("{b}[1].settings.seconds: can't change during a song"),

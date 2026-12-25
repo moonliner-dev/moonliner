@@ -1,7 +1,7 @@
 //! Where ticks fall in seconds and in bars.
 
 use moonliner_score::{Knob, Position, Score, Timeline, ValidScore};
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn song() -> Score {
     serde_json::from_str(include_str!("fixtures/song.json"))
@@ -28,18 +28,21 @@ fn follows_a_tempo_change() {
     assert_close(timeline.seconds(7680 + 960), 4.0 + 60.0 / 90.0);
 }
 
+fn timeline_at(tempo: Value) -> Timeline {
+    let mut score = song();
+    score.tempo = serde_json::from_value(tempo).expect("the tempo is a knob");
+    timeline(score)
+}
+
 /// The tempo is a straight line, so the time is the integral of one over that line. This
 /// adds up very small steps instead, which is simple but slow.
 #[test]
 fn follows_a_tempo_that_changes_smoothly() {
-    let mut score = song();
-    score.tempo = serde_json::from_value(json!({
+    let timeline = timeline_at(json!({
         "keys": [{ "at": 960, "value": 60 }, { "at": 9600, "value": 180 }]
-    }))
-    .unwrap();
+    }));
     let bpm = |tick: f64| 60.0 + 120.0 * ((tick - 960.0) / 8640.0).clamp(0.0, 1.0);
 
-    let timeline = timeline(score);
     let mut seconds = 0.0;
     for tick in 0..17280_u32 {
         assert!((timeline.seconds(tick) - seconds).abs() < 1e-6, "{tick}");
@@ -49,15 +52,12 @@ fn follows_a_tempo_that_changes_smoothly() {
 
 #[test]
 fn finds_where_the_tempo_changes() {
-    let mut score = song();
-    score.tempo = serde_json::from_value(json!({ "keys": [
+    let timeline = timeline_at(json!({ "keys": [
         { "at": 1000, "value": 60, "ease": "hold" },
         { "at": 2000, "value": 40 },
         { "at": 2060, "value": 400 },
         { "at": 5000, "value": 90 },
-    ] }))
-    .unwrap();
-    let timeline = timeline(score);
+    ] }));
     let changes = |from, to| timeline.tempo_changes(from, to).collect::<Vec<_>>();
     let all = changes(0.0, 17280.0);
     for key in [1000.0, 2000.0, 2060.0, 5000.0] {
@@ -80,6 +80,25 @@ fn finds_where_the_tempo_changes() {
     part.retain(|&tick| tick > 2030.0 && tick < 4000.0);
     assert_eq!(changes(2030.0, 4000.0), part);
     assert!(changes(6000.0, 9000.0).is_empty());
+}
+
+#[test]
+fn knows_how_long_a_tick_lasts() {
+    let timeline = timeline_at(json!({ "keys": [
+        { "at": 1000, "value": 60, "ease": "hold" },
+        { "at": 2000, "value": 120 },
+        { "at": 3000, "value": 240 },
+    ] }));
+    for (tick, before, after) in [
+        (0.0, 60.0, 60.0),
+        (2000.0, 60.0, 120.0),
+        (2500.0, 180.0, 180.0),
+        (9000.0, 240.0, 240.0),
+    ] {
+        let ticks_per_second = timeline.seconds_per_tick(tick).map(f64::recip);
+        assert_close(ticks_per_second[0], before * 16.0);
+        assert_close(ticks_per_second[1], after * 16.0);
+    }
 }
 
 #[test]

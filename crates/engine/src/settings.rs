@@ -70,8 +70,15 @@ impl<'a> Settings<'a> {
         Control::ratio(&knob, 0, self.timeline)
     }
 
+    /// A length in ticks that can move during the song. The value is in seconds, and follows
+    /// the tempo. This suits an echo that repeats on the beat.
+    pub fn ticks(&mut self, name: &'static str, usual: f64, range: RangeInclusive<f64>) -> Control {
+        let knob = self.knob(name, usual, &range);
+        Control::ticks(&knob, self.timeline)
+    }
+
     /// A number that has to stay the same for the whole song. This is only for what can't
-    /// change once the sound has started, such as the length of an echo that is held in
+    /// change once the sound has started, such as the longest sound that has to fit in
     /// memory.
     pub fn fixed(&mut self, name: &'static str, usual: f64, range: RangeInclusive<f64>) -> f64 {
         match self.knob(name, usual, &range) {
