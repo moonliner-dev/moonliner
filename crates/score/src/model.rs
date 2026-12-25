@@ -229,7 +229,9 @@ pub struct Instrument {
     /// somebody else, such as `owner/organ`.
     #[schemars(regex(pattern = NAME))]
     pub name: String,
-    /// The settings that differ from the usual ones. Each instrument has its own.
+    /// The settings that differ from the usual ones. Each instrument has its own. The keys of a
+    /// curve count from the start of the song. A setting in hertz moves by ratio: halfway
+    /// from 100 to 10000 it is at 1000.
     #[serde(default)]
     pub settings: BTreeMap<String, Setting>,
 }
@@ -242,7 +244,9 @@ pub struct Effect {
     /// `owner/crusher`.
     #[schemars(regex(pattern = NAME))]
     pub name: String,
-    /// The settings that differ from the usual ones. Each effect has its own.
+    /// The settings that differ from the usual ones. Each effect has its own. The keys of a curve
+    /// count from the start of the song. A setting in hertz moves by ratio: halfway from
+    /// 100 to 10000 it is at 1000.
     #[serde(default)]
     pub settings: BTreeMap<String, Setting>,
     /// The id of a track or bus that the effect listens to. A compressor on the bass that

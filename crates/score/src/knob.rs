@@ -38,7 +38,8 @@ pub enum Setting {
 }
 
 /// A value that moves from key to key. It stays at the first key until that key is
-/// reached, and at the last one from there on.
+/// reached, and at the last one from there on. To have another value until then, start with a key
+/// at 0 for it.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Curve {
