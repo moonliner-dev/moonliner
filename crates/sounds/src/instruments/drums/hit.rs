@@ -4,7 +4,7 @@ use moonliner_engine::{BLOCK, Control, Settings, Time};
 
 use crate::{
     controls::{Phrase, Range},
-    dsp::{Random, gain, ratio},
+    dsp::{MIDDLE_C, Random, gain, ratio},
 };
 
 /// How much quieter a hit can be than the others in decibels, and how far its pitch can be from
@@ -85,5 +85,11 @@ impl Pitch {
     /// The pitch of the note in hertz in the next block, for a drum that plays it.
     pub(super) fn hertz(&mut self, start: Time) -> [f64; BLOCK] {
         self.phrase.play(start).hertz.map(|hertz| hertz * self.tune)
+    }
+
+    /// How many times higher the note lets a drum sound that has a pitch of its own. Note 60 plays
+    /// it as it is set.
+    pub(super) fn times_higher(&mut self, start: Time) -> [f64; BLOCK] {
+        self.hertz(start).map(|hertz| hertz / MIDDLE_C)
     }
 }

@@ -35,7 +35,7 @@ fn gives_the_same_audio_on_every_computer() {
     add_synth(&mut checksum);
     add_sampler(&mut checksum);
     add_drums(&mut checksum);
-    assert_eq!(checksum.0, 11_139_516_441_442_736_956);
+    assert_eq!(checksum.0, 60_901_085_463_676_515);
 }
 
 fn chirp() -> Vec<[f32; 2]> {

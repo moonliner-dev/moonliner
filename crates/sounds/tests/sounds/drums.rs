@@ -1,7 +1,10 @@
 //! The drums.
 
+mod clap;
 mod every_drum;
 mod kick;
+mod rim;
+mod snare;
 
 use moonliner_engine::Frame;
 use serde_json::Value;
@@ -12,7 +15,12 @@ use crate::{
 };
 
 /// Every drum, with the pitch at which it is usually played.
-pub const DRUMS: [(&str, f64); 1] = [("kick", 31.0)];
+pub const DRUMS: [(&str, f64); 4] = [
+    ("clap", 60.0),
+    ("kick", 31.0),
+    ("rim", 60.0),
+    ("snare", 60.0),
+];
 
 /// A short note at full velocity.
 fn at(tick: u32, pitch: f64) -> Value {

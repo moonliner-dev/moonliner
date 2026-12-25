@@ -63,6 +63,12 @@ pub fn difference(one: &[Frame], other: &[Frame]) -> f64 {
     pairs.fold(0.0, |most, (one, other)| (one - other).abs().max(most))
 }
 
+/// How loud the difference between the speakers is, compared to what they play, in decibels.
+pub fn sides(audio: &[Frame]) -> f64 {
+    let differences = audio.iter().map(|[left, right]| [left - right; 2]);
+    db((power(&differences.collect::<Vec<_>>()) / power(audio)).sqrt())
+}
+
 pub fn is_silent(audio: &[Frame]) -> bool {
     audio.iter().flatten().all(|sample| *sample == 0.0)
 }
@@ -185,6 +191,16 @@ pub fn share(audio: &[Frame], hertz: Range<f64>) -> f64 {
     let all: f64 = powers.iter().map(|(_, power)| power).sum();
     let inside = powers.iter().filter(|(at, _)| hertz.contains(at));
     inside.map(|(_, power)| power).sum::<f64>() / all
+}
+
+/// The loudest frequency in hertz between two others.
+pub fn loudest(audio: &[Frame], hertz: Range<f64>) -> f64 {
+    let inside = powers(audio)
+        .into_iter()
+        .filter(|(at, _)| hertz.contains(at));
+    inside
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map_or(0.0, |(at, _)| at)
 }
 
 /// The power of a sound on the left between two frequencies in hertz, for each hertz.

@@ -2,11 +2,14 @@
 
 use std::slice;
 
+use moonliner_engine::Frame;
 use serde_json::{Value, json};
 
 use super::{DRUMS, at, hit};
 use crate::{
-    measure::{assert_within, db, difference, peak, power, powers, samples, share, sharpness},
+    measure::{
+        assert_within, db, difference, peak, power, powers, real, samples, share, sharpness,
+    },
     studio::{TICKS, jump, note, play, play_start, set},
 };
 
@@ -38,11 +41,53 @@ fn plays_every_hit_about_as_loud() {
 
 /// The parts of a drum come on top of each other, however loud each of them is.
 #[test]
-fn has_room_for_the_loudest_click() {
-    for tick in 1..=12 {
-        let audio = play("kick", &json!({ "clickLevel": 1 }), &[at(tick, 31.0)]);
-        assert!(peak(&audio) < 1.1, "{}", peak(&audio));
+fn has_room_for_the_loudest_parts() {
+    let click = json!({ "clickLevel": 1 });
+    let snare = json!({ "bodyLevel": 1, "snapLevel": 1 });
+    let drums = [
+        ("kick", 31.0, &click),
+        ("rim", 60.0, &click),
+        ("snare", 60.0, &snare),
+    ];
+    for (drum, pitch, settings) in drums {
+        for tick in 1..=12 {
+            let audio = play_start(samples(100.0), drum, settings, &[at(tick, pitch)]);
+            assert!(peak(&audio) < 1.1, "{} from {drum}", peak(&audio));
+        }
     }
+}
+
+/// A drive makes the quiet parts of a sound louder, of which noise has more than a tone.
+#[test]
+fn stays_as_loud_when_its_noise_is_driven() {
+    for drum in ["clap", "snare"] {
+        let level = |drive: f64| {
+            let settings = json!({ "driveDb": drive, "variation": 0 });
+            db(power(&play_start(samples(30.0), drum, &settings, &[at(0, 60.0)])).sqrt())
+        };
+        for (drive, margin) in [(6.0, 0.7), (12.0, 1.3), (24.0, 6.0)] {
+            let louder = level(drive) - level(0.0);
+            assert!(louder.abs() < margin, "{drum} by {louder} dB at {drive}");
+        }
+    }
+}
+
+/// Two sounds that have nothing in common hardly add up, and two that are the same get twice as
+/// loud.
+#[test]
+fn has_noise_of_its_own() {
+    let snare = json!({ "bodyLevel": 0, "snapHz": 1500, "variation": 0 });
+    let clap = json!({ "hands": 1, "toneHz": 1500, "q": 0.6, "width": 0, "variation": 0 });
+    let play = |drum, settings: &Value| play_start(samples(50.0), drum, settings, &[at(0, 60.0)]);
+    let alike = |one: &[Frame], other: &[Frame]| {
+        let both = one.iter().zip(other).map(|(a, b)| a[0] * b[0]).sum::<f64>();
+        both / real(one.len()) / (power(one) * power(other)).sqrt()
+    };
+    let snared = play("snare", &snare);
+    assert!(alike(&snared, &play("clap", &clap)).abs() < 0.2);
+    assert_within(alike(&snared, &play("snare", &snare)), 0.99..1.01);
+    let other = play("snare", &set(&snare, "seed", 1));
+    assert!(alike(&snared, &other).abs() < 0.2);
 }
 
 /// The engine works on blocks of audio, and a note can start anywhere in one.
@@ -105,7 +150,13 @@ fn sounds_softer_and_duller_when_it_is_hit_softly() {
             above.map(|(_, power)| power).sum::<f64>().sqrt()
         };
         let duller = db(highs(&soft) / highs(&hard));
-        assert_within(duller, -24.1..-22.0);
+        // A skin loses its highs. Wires and hands keep almost all of them.
+        let expected = match drum {
+            "kick" => -24.1..-22.0,
+            "rim" => -18.2..-16.0,
+            _ => -14.6..-13.0,
+        };
+        assert_within(duller, expected);
         assert_eq!(peak(&play_at(0.0)), 0.0);
     }
 }
@@ -133,23 +184,45 @@ fn varies_as_much_as_it_is_told() {
     }
 }
 
-/// The settings here let the drum ring without anything that is sharp by itself.
+/// The settings here let each drum ring without anything that is sharp by itself.
 #[test]
 fn follows_a_knob_while_it_rings_and_never_clicks() {
-    let settings = json!({ "dropSemitones": 0, "clickLevel": 0, "decaySeconds": 2, "driveDb": 12 });
-    for (knob, from, to) in [("driveDb", 0.0, 24.0), ("highCutHz", 60.0, 20_000.0)] {
-        let long = note(0, TICKS, 31.0);
-        let play =
-            |value: Value| play("kick", &set(&settings, knob, value), slice::from_ref(&long));
-        let (low, high) = (play(json!(from)), play(json!(to)));
-        let jumping = play(jump(from, 480, to));
-        let (before, after) = (..samples(249.0), samples(350.0)..samples(1000.0));
-        assert!(difference(&jumping[before], &low[before]) < 1e-9);
-        let wrong = difference(&jumping[after.clone()], &high[after.clone()]);
-        assert!(wrong < 1e-3, "{knob} is off by {wrong}");
-        assert!(difference(&low[after.clone()], &high[after]) > 0.05);
-        let click = sharpness(&jumping);
-        // The dials take up to 2 ms to turn, and a click would have more than 0.1.
-        assert!(click < 0.02, "{knob} clicks with {click}");
+    for (drum, pitch, settings, knobs) in [
+        (
+            "kick",
+            31.0,
+            json!({ "dropSemitones": 0, "clickLevel": 0, "decaySeconds": 2, "driveDb": 12 }),
+            [("driveDb", 0.0, 24.0), ("highCutHz", 60.0, 20_000.0)],
+        ),
+        (
+            "rim",
+            60.0,
+            json!({ "tuneHz": 200, "shellHz": 100, "clickLevel": 0, "decaySeconds": 1 }),
+            [("driveDb", 0.0, 12.0), ("shellLevel", 0.0, 1.0)],
+        ),
+        (
+            "snare",
+            60.0,
+            json!({ "tuneHz": 100, "snapLevel": 0, "bodyDecaySeconds": 2 }),
+            [("driveDb", 0.0, 12.0), ("bodyLevel", 0.2, 1.0)],
+        ),
+    ] {
+        for (knob, from, to) in knobs {
+            let long = note(0, TICKS, pitch);
+            let play = |value: Value| {
+                let settings = set(&settings, knob, value);
+                play_start(samples(1000.0), drum, &settings, slice::from_ref(&long))
+            };
+            let (low, high) = (play(json!(from)), play(json!(to)));
+            let jumping = play(jump(from, 480, to));
+            let (before, after) = (..samples(249.0), samples(350.0)..);
+            assert!(difference(&jumping[before], &low[before]) < 1e-9);
+            let wrong = difference(&jumping[after.clone()], &high[after.clone()]);
+            assert!(wrong < 1e-3, "{knob} of {drum} is off by {wrong}");
+            assert!(difference(&low[after.clone()], &high[after]) > 0.05);
+            let click = sharpness(&jumping);
+            // The dials take up to 2 ms to turn, and a click would have more than 0.1.
+            assert!(click < 0.02, "{knob} of {drum} clicks with {click}");
+        }
     }
 }
