@@ -78,6 +78,12 @@ pub fn amount(audio: &[Frame], hertz: f64) -> Frame {
     sums.map(|[real, imaginary]| libm::hypot(real, imaginary))
 }
 
+/// How loud a tone at any frequency is on each side. It has to be a few hertz away from all
+/// others if the audio lasts a second.
+pub fn tone(audio: &[Frame], hertz: f64) -> Frame {
+    amount(audio, hertz).map(|sum| 2.0 * sum / real(audio.len()))
+}
+
 /// How many times louder an effect makes a tone at each of these frequencies, in hertz.
 pub fn response(effect: &Value, frequencies: &[f64]) -> Vec<f64> {
     let audio = play_through(&json!([effect]), vec![[1.0; 2]]);
@@ -144,6 +150,39 @@ pub fn spectrum(audio: &[Frame], start: usize) -> Vec<f64> {
         .collect()
 }
 
+/// Every frequency in hertz with its power, on the left, in audio of any length.
+pub fn powers(audio: &[Frame]) -> Vec<(f64, f64)> {
+    let values = transform(audio);
+    let hertz = 48_000.0 / real(values.len());
+    let half = values.iter().take(values.len() / 2).enumerate();
+    half.map(|(i, [real_part, imaginary])| {
+        let power = real_part * real_part + imaginary * imaginary;
+        (real(i) * hertz, power)
+    })
+    .collect()
+}
+
+/// The part of the power that lies between two frequencies in hertz, from 0 to 1.
+pub fn share(audio: &[Frame], hertz: Range<f64>) -> f64 {
+    let powers = powers(audio);
+    let all: f64 = powers.iter().map(|(_, power)| power).sum();
+    let inside = powers.iter().filter(|(at, _)| hertz.contains(at));
+    inside.map(|(_, power)| power).sum::<f64>() / all
+}
+
+/// The power of a sound on the left between two frequencies in hertz, for each hertz.
+pub fn density(audio: &[Frame], from: f64, to: f64) -> f64 {
+    let window = |start| {
+        let levels = (0_u32..).zip(spectrum(audio, start));
+        let hertz = levels.map(|(i, level)| (f64::from(i) * whole_turns(1), level));
+        let band = hertz.filter(|(hertz, _)| (from..to).contains(hertz));
+        band.map(|(_, level)| level * level).sum::<f64>()
+    };
+    let starts = (0..=audio.len() - WINDOW).step_by(WINDOW);
+    let windows = starts.clone().count();
+    starts.map(window).sum::<f64>() / real(windows) / (to - from)
+}
+
 /// How many cents the tone on the left is higher than one that goes up and down `turns` times
 /// in a window. It has to be within half a turn of it.
 pub fn cents(audio: &[Frame], start: usize, turns: usize) -> f64 {
@@ -177,6 +216,18 @@ pub fn has_peak(harmonics: &[(f64, f64)], hertz: f64) -> bool {
         let [(below, left), (at, level), (_, right)] = [around[0], around[1], around[2]];
         (at - hertz).abs() < at - below && level > left.max(right)
     })
+}
+
+/// The same audio, but fading in and out by the window of Blackman and Harris. Tones that ring all
+/// the time then stay within a few steps of the spectrum.
+pub fn windowed(audio: &[Frame]) -> Vec<Frame> {
+    let frames = audio.iter().enumerate();
+    let faded = frames.map(|(i, frame)| {
+        let wave = |times: f64| libm::cos(TAU * times * real(i) / real(audio.len()));
+        let window = 0.35875 - 0.48829 * wave(1.0) + 0.14128 * wave(2.0) - 0.01168 * wave(3.0);
+        frame.map(|sample| sample * window)
+    });
+    faded.collect()
 }
 
 /// The Fourier transform of the left speaker, by the method of Cooley and Tukey. Silence is added

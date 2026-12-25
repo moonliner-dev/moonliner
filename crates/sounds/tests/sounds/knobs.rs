@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::{
     measure::{difference, peak, sharpness},
-    studio::{QUARTER, jump, noise, note, play_through_in, render_song, set, sine_at, solo},
+    studio::{QUARTER, jump, noise, note, play_through_in, render_song, set, sine_at, solo, with},
 };
 
 /// A sound, the settings that make its knobs matter, and two values for each knob.
@@ -198,8 +198,8 @@ fn synth_rows() -> Vec<Row> {
     let settings = json!({
         // With this seed, every note has a chance that is well above 0.
         "seed": 2, "aStart": "same", "aPosition": 0.3, "bStart": "same", "bPosition": 0.3,
-        "bLevel": 0.6, "level": 0.7,
-        "filterRouting": "parallel", "filter1Type": "lowPass12", "filter1CutoffHz": 1000,
+        "bLevel": 0.6, "subLevel": 0.4, "noiseLevel": 0.2, "level": 0.7,
+        "filterRouting": "parallel", "filter1Type": "lowPass12", "filter1CutoffHz": 2000,
         "filter2Type": "bandPass",
         "sustain": 0.6, "decaySeconds": 0.05,
         "envelope1ToFilter1Semitones": 36, "envelope2ToLevel": -0.4,
@@ -212,6 +212,12 @@ fn synth_rows() -> Vec<Row> {
         ("level", 0.3, 0.8),
         ("pan", -0.5, 0.5),
         ("velocityToLevel", 0.0, 1.0),
+        ("subLevel", 0.0, 0.8),
+        ("subSemitones", -24.0, -5.0),
+        ("noiseLevel", 0.0, 0.6),
+        ("noiseColor", -1.0, 1.0),
+        ("fmAmount", 0.05, 0.3),
+        ("ringAmount", 0.1, 0.8),
     ];
     let oscillator = [
         ("Position", 0.2, 0.9),
@@ -220,6 +226,7 @@ fn synth_rows() -> Vec<Row> {
         ("Pan", -1.0, 1.0),
         ("Phase", 0.0, 0.5),
     ];
+    let voices = [("DetuneCents", 0.0, 60.0), ("Width", 0.0, 1.0)];
     let filter = [
         ("CutoffHz", 400.0, 3000.0),
         ("Resonance", 0.5, 4.0),
@@ -244,12 +251,14 @@ fn synth_rows() -> Vec<Row> {
     let (to_vowels, others): (Vec<_>, Vec<_>) = routes()
         .into_iter()
         .partition(|(route, _, _)| route.ends_with("Vowel"));
-    let (_to_voices, to_others) = others
+    let many = with(&settings, &json!({ "aUnison": 2, "bUnison": 2 }));
+    let (to_voices, to_others) = others
         .into_iter()
         .partition(|(route, _, _)| route.ends_with("Cents"));
     let mut rows = vec![
         row("synth", settings.clone(), &whole),
         ("synth", settings.clone(), to_others),
+        ("synth", many, to_voices),
         ("synth", vowels.clone(), to_vowels),
         row("synth", vowels, &[("filter1Vowel", 0.0, 0.5)]),
     ];
@@ -259,6 +268,7 @@ fn synth_rows() -> Vec<Row> {
     };
     for part in ["a", "b"] {
         add(part, "level", json!(0.7), &oscillator);
+        add(part, &format!("{part}Unison"), json!(2), &voices);
     }
     for part in ["filter1", "filter2"] {
         add(part, "level", json!(0.7), &filter);
@@ -301,12 +311,17 @@ fn routes() -> Vec<Knob> {
         ("Semitones", 5.0),
         ("Level", 0.3),
         ("Pan", 0.6),
+        ("SubLevel", 0.5),
+        ("NoiseLevel", 0.5),
+        ("FmAmount", 0.3),
         ("APosition", 0.5),
         ("ALevel", -0.5),
         ("ASemitones", 5.0),
+        ("ADetuneCents", 50.0),
         ("BPosition", 0.5),
         ("BLevel", 0.4),
         ("BSemitones", 5.0),
+        ("BDetuneCents", 50.0),
         ("Filter1Semitones", 24.0),
         ("Filter1Resonance", 5.0),
         ("Filter1Vowel", 0.5),
@@ -322,15 +337,22 @@ fn routes() -> Vec<Knob> {
         "lfo1",
         "lfo2",
     ];
-    let routes = sources
-        .iter()
-        .flat_map(|source| dials.map(|(dial, amount)| (format!("{source}To{dial}"), 0.0, amount)));
+    let routes = sources.iter().flat_map(|source| {
+        dials.map(|(dial, amount)| {
+            // At 0, oscillator b does nothing to a, and a note is worked out in another way.
+            let from = if dial == "FmAmount" { 0.03 } else { 0.0 };
+            (format!("{source}To{dial}"), from, amount)
+        })
+    });
     let is_there = |(route, _, _): &Knob| {
         let (source, dial) = route.split_once("To").expect("it is a route");
         match source {
             // How the velocity moves the level is a setting of its own.
             "velocity" => !["Level", "Pan"].contains(&dial) && !is_tuning(dial),
-            "key" | "chance" => dial != "Filter1Vowel" && !dial.ends_with("Resonance"),
+            "key" | "chance" => {
+                let others = ["SubLevel", "NoiseLevel", "Filter1Vowel"];
+                !others.contains(&dial) && !dial.ends_with("Cents") && !dial.ends_with("Resonance")
+            }
             _ => true,
         }
     };
@@ -339,7 +361,7 @@ fn routes() -> Vec<Knob> {
 
 /// Whether a dial of the synth is a pitch.
 fn is_tuning(dial: &str) -> bool {
-    ["Semitones", "ASemitones", "BSemitones"].contains(&dial)
+    dial.ends_with("Cents") || ["Semitones", "ASemitones", "BSemitones"].contains(&dial)
 }
 
 /// All knobs that can move, each with the name of its sound and its usual value.

@@ -14,6 +14,12 @@ use super::{BLOCK_TIME, windowed_sinc};
 /// How many samples there are for each one that is heard.
 pub(crate) const TIMES: u8 = 4;
 
+/// A frequency for a filter that works at the higher rate. To the filter, more samples in a
+/// second are the same as a lower frequency.
+pub(crate) fn slower(hertz: f64) -> f64 {
+    hertz / f64::from(TIMES)
+}
+
 /// `TIMES` as a number of samples.
 const STEPS: usize = TIMES as usize;
 
@@ -67,6 +73,9 @@ pub(crate) struct Upsampler {
 }
 
 impl Upsampler {
+    /// How many samples later the sound comes out.
+    pub(crate) const LATENCY: u8 = SIDE;
+
     pub(crate) fn new() -> Self {
         Self {
             input: [[0.0; 2]; SEEN],

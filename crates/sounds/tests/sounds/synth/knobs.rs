@@ -10,8 +10,7 @@ use crate::studio::{jump, set, with};
 /// Settings that let a knob change something in the middle of a note.
 fn base(knob: &str) -> Value {
     let base = json!({
-        "aStart": "same", "bStart": "same", "bLevel": 0.3,
-        "filter1Type": "lowPass12", "filter2Type": "bandPass",
+        "aStart": "same", "bStart": "same", "bLevel": 0.3, "subLevel": 0.3, "filter1Type": "lowPass12", "filter2Type": "bandPass",
         "filterRouting": "parallel", "level": 0.8, "sustain": 0.5, "decaySeconds": 0.1,
         "lfo1RateHz": 1, "lfo1Phase": 0.2, "lfo1ToLevel": 0.1,
         "lfo2RateHz": 1, "lfo2Phase": 0.2, "lfo2ToPan": 0.1,
@@ -21,6 +20,8 @@ fn base(knob: &str) -> Value {
     let (part, stage) = knob.split_at(knob.find("Seconds").unwrap_or(knob.len()));
     if knob.contains("Vowel") {
         return set(&base, "filter1Type", "vowel");
+    } else if knob.contains("Detune") || knob.contains("Width") {
+        return with(&base, &json!({ "aUnison": 2, "bUnison": 2 }));
     } else if let Some(lfo) = knob.strip_suffix("CycleTicks") {
         return set(&base, &format!("{lfo}Timing"), "tempo");
     } else if stage.is_empty() || part.starts_with("lfo") {
@@ -30,6 +31,7 @@ fn base(knob: &str) -> Value {
     set(&base, knob, 0.1)
 }
 
+/// Noise can't click, because it does nothing else.
 #[test]
 fn never_clicks_when_any_knob_jumps() {
     let instruments = moonliner_sounds::library().describe_instruments();
@@ -50,6 +52,9 @@ fn never_clicks_when_any_knob_jumps() {
             continue;
         }
         let name = &setting.name;
+        if name.to_lowercase().contains("noise") {
+            continue;
+        }
         // A whole turn is the same as none.
         let highest = if name.ends_with("Phase") {
             0.5

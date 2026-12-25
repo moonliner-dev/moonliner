@@ -53,6 +53,9 @@ impl Source {
         Self::Lfo2,
     ];
 
+    /// What moves by itself.
+    pub(super) const FREE: [Self; 4] = [Self::Envelope1, Self::Envelope2, Self::Lfo1, Self::Lfo2];
+
     /// The first part of the names of its settings, and what an amount of it does to a dial.
     fn describe(self) -> (&'static str, &'static str) {
         match self {
