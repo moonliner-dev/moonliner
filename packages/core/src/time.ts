@@ -89,7 +89,7 @@ export function tick(time: number): number {
 }
 
 /** The two numbers of a time signature. */
-function readMeter(meter: TimeSignature): Omit<Meter, "at"> {
+export function readMeter(meter: TimeSignature): Omit<Meter, "at"> {
   const [beats, unit] = meter.split("/").map(Number);
   return { beats, unit } as Omit<Meter, "at">;
 }

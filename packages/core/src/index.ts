@@ -2,6 +2,17 @@ export { type CurvePoint, curve, type Easing, type Wave, wave } from "./curve.ts
 export type * from "./generated/multisample.ts";
 export type * from "./generated/score.ts";
 export * from "./generated/sounds.ts";
+export {
+  at,
+  cut,
+  fill,
+  join,
+  type Pattern,
+  type Placed,
+  repeat,
+  stack,
+} from "./pattern.ts";
+export { audioTrack, bus, type Mix, type Song, song, track } from "./song.ts";
 export { effect, instrument, multisample, type Sidechain } from "./sounds.ts";
 export {
   bars,
