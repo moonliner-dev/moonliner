@@ -18,7 +18,8 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: |
+      - shell: bash # Also fails if git-cliff does.
+        run: |
           tag="v$(cargo metadata --format-version 1 --no-deps | jq -r '.packages[0].version')"
           bunx git-cliff --unreleased --tag "$tag" --strip header |
             gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file -
