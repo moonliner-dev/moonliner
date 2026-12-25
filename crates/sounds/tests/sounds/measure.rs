@@ -31,6 +31,23 @@ pub fn power(audio: &[Frame]) -> f64 {
     squares.sum::<f64>() / real(2 * audio.len())
 }
 
+/// How far the peak is above the average level in decibels, which is known as the crest factor.
+/// The sound is measured until it is 40 dB quieter than at its loudest.
+pub fn crest(audio: &[Frame]) -> f64 {
+    let heard = &audio[..samples(decay(audio, 40.0))];
+    db(peak(heard) / power(heard).sqrt())
+}
+
+/// How many milliseconds it takes until the sound stays this many decibels below its loudest
+/// moment. The level is the average over 5 ms.
+pub fn decay(audio: &[Frame], quieter: f64) -> f64 {
+    let levels: Vec<_> = audio.chunks(240).map(power).collect();
+    let loudest = levels.iter().copied().fold(0.0, f64::max);
+    let is_loud = |level: &f64| db((level / loudest).sqrt()) > -quieter;
+    let last = levels.iter().rposition(is_loud).unwrap_or(0);
+    real(last + 1) * 5.0
+}
+
 /// How sharp the sharpest corner in the sound is. A jump from silence to full level has 1, and a
 /// low tone has almost nothing.
 pub fn sharpness(audio: &[Frame]) -> f64 {
@@ -194,6 +211,20 @@ pub fn cents(audio: &[Frame], start: usize, turns: usize) -> f64 {
     1200.0 * libm::log2(1.0 + ahead / real(turns))
 }
 
+/// The pitch in hertz of a plain tone at a time in milliseconds, from the two moments around it
+/// at which the wave starts to rise above 0.
+pub fn pitch_at(audio: &[Frame], ms: f64) -> f64 {
+    let rises: Vec<f64> = (1..audio.len())
+        .filter(|&i| audio[i - 1][0] < 0.0 && audio[i][0] >= 0.0)
+        .map(|i| {
+            let (before, after) = (audio[i - 1][0], audio[i][0]);
+            real(i - 1) + before / (before - after)
+        })
+        .collect();
+    let next = rises.partition_point(|rise| *rise < ms * 48.0);
+    48_000.0 / (rises[next] - rises[next - 1])
+}
+
 /// How loud the loudest tone is that anybody could hear and that isn't a harmonic of the note,
 /// in decibels below its loudest harmonic. The note goes up and down `turns` times in the
 /// window.
@@ -259,6 +290,11 @@ fn transform(audio: &[Frame]) -> Vec<[f64; 2]> {
         half *= 2;
     }
     values
+}
+
+/// The samples in some milliseconds.
+pub fn samples(ms: f64) -> usize {
+    usize::try_from(moonliner_engine::samples(ms / 1000.0)).expect("time doesn't go back")
 }
 
 /// A few evenly spaced numbers.

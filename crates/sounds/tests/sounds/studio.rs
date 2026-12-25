@@ -9,6 +9,10 @@ use serde_json::{Value, json};
 /// Samples in a second.
 pub const SECOND: usize = 48_000;
 
+/// Ticks in a second of the songs here, which are at 120 beats per minute unless they say
+/// otherwise. A tick then has 25 samples.
+pub const TICKS: u32 = 1920;
+
 /// Samples in a quarter note of the songs here.
 pub const QUARTER: usize = 24_000;
 
@@ -57,6 +61,15 @@ pub fn play(instrument: &str, settings: &Value, notes: &[Value]) -> Vec<Frame> {
     let library = moonliner_sounds::library();
     let song = solo(instrument, settings, notes);
     render_song(&library, &song, &Recordings::new())
+}
+
+/// The same, but only the first frames, for a sound that rings for long.
+pub fn play_start(count: usize, instrument: &str, settings: &Value, notes: &[Value]) -> Vec<Frame> {
+    let library = moonliner_sounds::library();
+    let song = solo(instrument, settings, notes);
+    frames(&library, &song, &Recordings::new())
+        .take(count)
+        .collect()
 }
 
 /// The fields of a song in which one instrument plays notes, and which is as long as they are.

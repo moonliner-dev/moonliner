@@ -17,7 +17,7 @@ pub(crate) use envelope::Envelope;
 pub use envelope::UsualEnvelope;
 pub(crate) use movement::Movement;
 pub(crate) use pace::Pace;
-pub(crate) use phrase::{Phrase, PhraseBlock, Phrasing};
+pub(crate) use phrase::{Mode, Phrase, PhraseBlock, Phrasing, Silent};
 pub(crate) use seed::seed;
 pub(crate) use sweep::Sweep;
 pub(crate) use velocity::VelocityToLevel;

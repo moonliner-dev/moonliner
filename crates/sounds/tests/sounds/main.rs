@@ -9,6 +9,7 @@ mod bitcrusher;
 mod compressor;
 mod delay;
 mod distortion;
+mod drums;
 mod equalizer;
 mod filter;
 mod knobs;

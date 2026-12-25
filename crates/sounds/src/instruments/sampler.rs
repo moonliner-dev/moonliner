@@ -13,7 +13,7 @@ mod voice;
 
 use moonliner_engine::{Control, Instrument, Note, Recording, Settings, Time, Voice, samples};
 
-use crate::controls::{Envelope, Phrase, Phrasing, UsualEnvelope};
+use crate::controls::{Envelope, Mode, Phrase, Phrasing, UsualEnvelope};
 use layer::{Layer, Share};
 use low_pass::LowPass;
 use player::Player;
@@ -140,7 +140,7 @@ impl Sampler {
                 0.0..=10.0,
             ),
             stops_with_note: stops == Stops::WithNote || loop_way.is_some(),
-            phrasing: Phrasing::new(settings, 0),
+            phrasing: Phrasing::new(settings, Mode::Poly, 0),
             envelope: Envelope::new(settings, "", "the sound", &UsualEnvelope::default(), 0.0),
             touch: Touch::new(settings, 1.0),
             low_pass: LowPass::new(settings),

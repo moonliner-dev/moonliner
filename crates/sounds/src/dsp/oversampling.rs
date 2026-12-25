@@ -7,12 +7,15 @@
 
 use std::{array, sync::OnceLock};
 
-use moonliner_engine::{BLOCK, Block, Frame, SILENCE, Time};
+use moonliner_engine::{BLOCK, Block, Frame, SAMPLE_RATE, SILENCE, Time};
 
 use super::{BLOCK_TIME, windowed_sinc};
 
 /// How many samples there are for each one that is heard.
 pub(crate) const TIMES: u8 = 4;
+
+/// How many of them there are in a second.
+pub(crate) const FAST_RATE: f64 = SAMPLE_RATE as f64 * TIMES as f64;
 
 /// A frequency for a filter that works at the higher rate. To the filter, more samples in a
 /// second are the same as a lower frequency.

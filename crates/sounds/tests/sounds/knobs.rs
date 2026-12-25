@@ -7,7 +7,10 @@ use serde_json::{Value, json};
 
 use crate::{
     measure::{difference, peak, sharpness},
-    studio::{QUARTER, jump, noise, note, play_through_in, render_song, set, sine_at, solo, with},
+    studio::{
+        QUARTER, jump, noise, note, play_start, play_through_in, render_song, set, sine_at, solo,
+        with,
+    },
 };
 
 /// A sound, the settings that make its knobs matter, and two values for each knob.
@@ -396,6 +399,30 @@ fn sampler_rows() -> Vec<Row> {
     ]
 }
 
+fn struck_rows() -> Vec<Row> {
+    let settings = json!({ "variation": 0.5, "decaySeconds": 0.2 });
+    let (drive, variation) = (("driveDb", 0.0, 20.0), ("variation", 0.0, 1.0));
+    let click = [("clickLevel", 0.0, 1.0), ("clickHz", 1000.0, 8000.0)];
+    vec![
+        row("kick", settings.clone(), &click),
+        row(
+            "kick",
+            settings.clone(),
+            &[
+                ("dropSemitones", 12.0, 40.0),
+                ("dropSeconds", 0.05, 0.2),
+                ("dropCurve", 0.0, 1.0),
+                ("decaySeconds", 0.05, 0.2),
+                ("decayCurve", 0.0, 1.0),
+                ("glideSeconds", 0.0, 0.1),
+                ("highCutHz", 200.0, 20_000.0),
+                drive,
+                variation,
+            ],
+        ),
+    ]
+}
+
 /// All knobs that can move, each with the name of its sound and its usual value.
 fn moving(sound: &Description) -> Vec<(String, String, f64)> {
     let settings = sound.settings.iter();
@@ -554,6 +581,11 @@ fn moves_every_knob_of_the_sampler() {
     assert_moves_between_notes(sampler_rows());
 }
 
+#[test]
+fn moves_every_knob_of_every_drum() {
+    assert_moves_between_notes(struck_rows());
+}
+
 /// Lets each knob of some instruments jump between two notes, once the first has faded.
 fn assert_moves_between_notes(rows: Vec<Row>) {
     let recording: Vec<_> = noise().take(QUARTER).collect();
@@ -576,4 +608,49 @@ fn assert_moves_between_notes(rows: Vec<Row>) {
             render_song(&library, &solo(name, settings, &notes), &recordings)
         },
     );
+}
+
+/// The knob of a drum jumps 5 ms after a hit, when even the click is still heard. It then
+/// changes the drum, unless its text says that each hit keeps the value.
+#[test]
+fn moves_the_knobs_of_a_drum_that_rings() {
+    let descriptions = moonliner_sounds::library().describe_instruments();
+    // A drum is worked out a little ahead of time.
+    for (name, settings, knobs) in struck_rows() {
+        let drum = descriptions.iter().find(|drum| drum.name == name);
+        let drum = drum.expect("the library has the drum");
+        let long = match name {
+            "hat" => json!({ "openTicks": 1, "openDecaySeconds": 1 }),
+            "snare" => json!({ "bodyDecaySeconds": 1, "snapDecaySeconds": 1 }),
+            _ => json!({ "decaySeconds": 1 }),
+        };
+        let settings = with(&settings, &long);
+        for (knob, from, to) in knobs {
+            // There is no other note to slide in from.
+            if knob == "glideSeconds" {
+                continue;
+            }
+            let about = drum.settings.iter().find(|setting| setting.name == knob);
+            let is_kept = about.is_some_and(|setting| setting.about.contains("Each hit keeps"));
+            let play = |value: Value| {
+                play_start(
+                    2400,
+                    name,
+                    &set(&settings, &knob, value),
+                    &[note(0, 480, 60.0)],
+                )
+            };
+            let (still, jumping) = (play(json!(from)), play(jump(from, 10, to)));
+            assert!(
+                difference(&still[..230], &jumping[..230]) < 1e-9,
+                "{knob} of {name}"
+            );
+            let change = difference(&still[230..], &jumping[230..]);
+            if is_kept {
+                assert!(change == 0.0, "{knob} of {name} changes {change}");
+            } else {
+                assert!(change > 0.005, "{knob} of {name} only changes {change}");
+            }
+        }
+    }
 }
