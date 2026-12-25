@@ -193,6 +193,62 @@ fn plain_row() -> Row {
     )
 }
 
+/// The settings that let every part of the synth be heard, and what moves it.
+fn synth_rows() -> Vec<Row> {
+    let settings = json!({
+        "aStart": "same", "aPosition": 0.3, "bStart": "same", "bPosition": 0.3,
+        "bLevel": 0.6, "level": 0.7,
+        "sustain": 0.6, "decaySeconds": 0.05,
+    });
+    // At 0, an oscillator is left out.
+    let whole = [
+        ("semitones", 0.0, 5.0),
+        ("level", 0.3, 0.8),
+        ("pan", -0.5, 0.5),
+        ("velocityToLevel", 0.0, 1.0),
+    ];
+    let oscillator = [
+        ("Position", 0.2, 0.9),
+        ("Level", 0.2, 0.9),
+        ("Semitones", 0.0, 7.0),
+        ("Pan", -1.0, 1.0),
+        ("Phase", 0.0, 0.5),
+    ];
+    let envelope = [
+        ("AttackSeconds", 0.001, 0.04),
+        ("HoldSeconds", 0.0, 0.04),
+        ("DecaySeconds", 0.01, 0.1),
+        ("ReleaseSeconds", 0.01, 0.1),
+        ("Sustain", 0.2, 0.8),
+        ("Curve", -1.0, 1.0),
+    ];
+    let mut rows = vec![row("synth", settings.clone(), &whole)];
+    let mut add = |part: &str, setting: &str, value: Value, knobs: &[(&str, f64, f64)]| {
+        let settings = set(&settings, setting, value);
+        rows.push(("synth", settings, knobs_of(part, knobs)));
+    };
+    for part in ["a", "b"] {
+        add(part, "level", json!(0.7), &oscillator);
+    }
+    add("", "releaseSeconds", json!(0.1), &envelope);
+    rows
+}
+
+/// The knobs of a part, whose names start with that of the part. The envelope of the level has
+/// none.
+fn knobs_of(part: &str, knobs: &[(&str, f64, f64)]) -> Vec<Knob> {
+    let named = knobs.iter().map(|&(knob, from, to)| {
+        let (first, rest) = knob.split_at(1);
+        let name = if part.is_empty() {
+            first.to_lowercase() + rest
+        } else {
+            format!("{part}{knob}")
+        };
+        (name, from, to)
+    });
+    named.collect()
+}
+
 /// All knobs that can move, each with the name of its sound and its usual value.
 fn moving(sound: &Description) -> Vec<(String, String, f64)> {
     let settings = sound.settings.iter();
@@ -320,6 +376,11 @@ fn never_clicks_when_a_knob_of_an_effect_jumps() {
 #[test]
 fn moves_every_knob_of_the_tone() {
     assert_moves_between_notes(vec![plain_row()]);
+}
+
+#[test]
+fn moves_every_knob_of_the_synth() {
+    assert_moves_between_notes(synth_rows());
 }
 
 /// Lets each knob of some instruments jump between two notes, once the first has faded.

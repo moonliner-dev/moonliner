@@ -2,7 +2,10 @@
 
 use moonliner_engine::{BLOCK, Control, SAMPLE_RATE, Settings, Time};
 
+use super::{Range, named};
+
 /// The speed of a slow movement, by the clock or by the tempo.
+#[derive(Clone)]
 pub(crate) enum Pace {
     /// Turns in a second.
     Rate(Control),
@@ -10,30 +13,45 @@ pub(crate) enum Pace {
     Cycle(Control),
 }
 
+/// The usual value of a knob, and all that it can have.
+type Usual = (f64, Range);
+
 impl Pace {
     /// `rate` is how many turns there usually are in a second, and `cycle` is how many ticks a
     /// turn usually takes.
-    pub(crate) fn new(settings: &mut Settings<'_>, rate: f64, cycle: f64) -> Self {
+    pub(crate) fn new(
+        settings: &mut Settings<'_>,
+        part: &str,
+        (rate, rates): Usual,
+        (cycle, cycles): Usual,
+    ) -> Self {
+        let [timing, rate_name, cycle_name] =
+            ["Timing", "RateHz", "CycleTicks"].map(|name| named(part, name));
         let has_tempo = settings.choice(
-            "timing",
-            "What sets the speed of the movement: `rateHz`, or `cycleTicks`, which follows the \
-             tempo.",
+            &timing,
+            &format!(
+                "What sets the speed of the movement: `{rate_name}`, or `{cycle_name}`, which \
+                 follows the tempo."
+            ),
             &[("hertz", false), ("tempo", true)],
         );
         let rate = settings.ratio(
-            "rateHz",
-            "How often it moves up and down in a second. Below 1 it drifts, and from about 4 up \
-             it wobbles. It only counts if `timing` is \"hertz\".",
+            &rate_name,
+            &format!(
+                "How often it moves up and down in a second. Below 1 it drifts, and from about 4 \
+                 up it wobbles. It only counts if `{timing}` is \"hertz\"."
+            ),
             rate,
-            // Anything faster would be a tone of its own.
-            0.01..=10.0,
+            rates,
         );
         let cycle = settings.ticks(
-            "cycleTicks",
-            "How long it takes to move up and down once, where 960 is a quarter note. It only \
-             counts if `timing` is \"tempo\".",
+            &cycle_name,
+            &format!(
+                "How long it takes to move up and down once, where 960 is a quarter note. It \
+                 only counts if `{timing}` is \"tempo\"."
+            ),
             cycle,
-            240.0..=61_440.0,
+            cycles,
         );
         if has_tempo {
             Self::Cycle(cycle)

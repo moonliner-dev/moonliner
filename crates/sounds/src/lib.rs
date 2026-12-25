@@ -20,6 +20,11 @@ pub fn library() -> Library {
         "Plays a plain sine wave, which has no overtones.",
         instruments::Tone::new,
     );
+    library.add_instrument(
+        "synth",
+        "Plays basses, leads, pads and all other sounds of electronic music.",
+        instruments::Synth::new,
+    );
     add_effects(&mut library);
     library
 }

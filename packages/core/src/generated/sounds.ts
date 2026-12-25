@@ -11,6 +11,111 @@ export interface Sounds {
    */
   instruments: {
     /**
+     * Plays basses, leads, pads and all other sounds of electronic music.
+     */
+    synth: {
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0. Can't move.
+       */
+      seed?: number;
+      /**
+       * The waves of oscillator a. `sine`, `triangle`, `saw` and `square` are one wave each. In the others, `aPosition` goes from wave to wave. `shapes`: a sine at 0, a triangle at 0.333, a saw at 0.667 and a square at 1. `pulse`: up for 50% of the time at 0, like a square, and for 5% at 1. This is the choice for 8-bit music, whose thin pulses are at 0.556 (25%) and 0.833 (12.5%). `vowels`: a, e, i, o and u, every 0.25. `bells`: from soft to bright. `organ`: one drawbar after the other. `digital`: a sine in fewer and fewer steps, which gets gritty. Usually "shapes".
+       */
+      aTable?: "shapes" | "sine" | "triangle" | "saw" | "square" | "pulse" | "vowels" | "bells" | "organ" | "digital";
+      /**
+       * Where in the wave a note starts: at a random place, which is the same in every render, or always at the same one. Usually "random".
+       */
+      aStart?: "random" | "same";
+      /**
+       * Where oscillator a is, from the left at -1 to the right at 1. From -1 to 1, usually 0.
+       */
+      aPan?: Knob;
+      /**
+       * How far into the wave oscillator a is, where 1 is a whole turn. This is on top of a random start. From 0 to 1, usually 0.
+       */
+      aPhase?: Knob;
+      /**
+       * Where oscillator a is in its table, from the first wave at 0 to the last at 1. Between two waves it is a mix of both. Does nothing if `aTable` is a single wave. From 0 to 1, usually 0.
+       */
+      aPosition?: Knob;
+      /**
+       * How loud oscillator a is. From 0 to 1, usually 1.
+       */
+      aLevel?: Knob;
+      /**
+       * How far oscillator a is above the note. Fractions tune it finely. From -48 to 48, usually 0.
+       */
+      aSemitones?: Knob;
+      /**
+       * The waves of oscillator b. `sine`, `triangle`, `saw` and `square` are one wave each. In the others, `bPosition` goes from wave to wave. `shapes`: a sine at 0, a triangle at 0.333, a saw at 0.667 and a square at 1. `pulse`: up for 50% of the time at 0, like a square, and for 5% at 1. This is the choice for 8-bit music, whose thin pulses are at 0.556 (25%) and 0.833 (12.5%). `vowels`: a, e, i, o and u, every 0.25. `bells`: from soft to bright. `organ`: one drawbar after the other. `digital`: a sine in fewer and fewer steps, which gets gritty. Usually "shapes".
+       */
+      bTable?: "shapes" | "sine" | "triangle" | "saw" | "square" | "pulse" | "vowels" | "bells" | "organ" | "digital";
+      /**
+       * Where in the wave a note starts: at a random place, which is the same in every render, or always at the same one. Usually "random".
+       */
+      bStart?: "random" | "same";
+      /**
+       * Where oscillator b is, from the left at -1 to the right at 1. From -1 to 1, usually 0.
+       */
+      bPan?: Knob;
+      /**
+       * How far into the wave oscillator b is, where 1 is a whole turn. This is on top of a random start. From 0 to 1, usually 0.
+       */
+      bPhase?: Knob;
+      /**
+       * Where oscillator b is in its table, from the first wave at 0 to the last at 1. Between two waves it is a mix of both. Does nothing if `bTable` is a single wave. From 0 to 1, usually 0.
+       */
+      bPosition?: Knob;
+      /**
+       * How loud oscillator b is. From 0 to 1, usually 0.
+       */
+      bLevel?: Knob;
+      /**
+       * How far oscillator b is above the note. Fractions tune it finely. From -48 to 48, usually 0.
+       */
+      bSemitones?: Knob;
+      /**
+       * How far the sound is above the note. From -48 to 48, usually 0.
+       */
+      semitones?: Knob;
+      /**
+       * How long the sound takes to rise when a note starts. From 0.0005 to 20, usually 0.005.
+       */
+      attackSeconds?: Knob;
+      /**
+       * How long the sound stays at its highest. From 0 to 20, usually 0.
+       */
+      holdSeconds?: Knob;
+      /**
+       * How long the sound then takes to fall to the sustain. From 0.001 to 20, usually 0.3.
+       */
+      decaySeconds?: Knob;
+      /**
+       * How long the sound takes to fade after the note is let go. From 0.002 to 20, usually 0.05.
+       */
+      releaseSeconds?: Knob;
+      /**
+       * How the decay and the release fall: in a straight line at 0, fast at first above 0, and fast at the end below 0. From -1 to 1, usually 0.5.
+       */
+      curve?: Knob;
+      /**
+       * Where the sound stays for as long as the note is held. 1 is the highest. From 0 to 1, usually 1.
+       */
+      sustain?: Knob;
+      /**
+       * How loud every note is. Notes that play at once add up, and at the usual level four of them have room. From 0 to 1, usually 0.25.
+       */
+      level?: Knob;
+      /**
+       * How much quieter a soft note is. At 0 all notes are equally loud, and at 1 the level is the square of the velocity. From 0 to 1, usually 1.
+       */
+      velocityToLevel?: Knob;
+      /**
+       * Where the whole synth is, from the left at -1 to the right at 1. From -1 to 1, usually 0.
+       */
+      pan?: Knob;
+    };
+    /**
      * Plays a plain sine wave, which has no overtones.
      */
     tone: {

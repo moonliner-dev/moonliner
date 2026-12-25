@@ -23,7 +23,8 @@ pub(crate) struct Movement {
 impl Movement {
     /// Takes the usual values of `rateHz`, `cycleTicks` and `width`.
     pub(crate) fn new(settings: &mut Settings<'_>, rate: f64, cycle: f64, width: f64) -> Self {
-        let pace = Pace::new(settings, rate, cycle);
+        // Anything faster would be a tone of its own.
+        let pace = Pace::new(settings, "", (rate, 0.01..=10.0), (cycle, 240.0..=61_440.0));
         let width = settings.number(
             "width",
             "How differently the two speakers move. At 0 the sound stays in the middle, and at 1 \

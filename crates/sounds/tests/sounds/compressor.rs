@@ -129,14 +129,14 @@ fn ducks_a_bass_under_a_kick() {
         render(&json!([
             {
                 "id": "bass",
-                "instrument": { "name": "tone" },
+                "instrument": { "name": "synth", "settings": { "level": 1 } },
                 "notes": [note(0, 3840, 69)],
                 "channel": { "effects": [effect] },
             },
             // The compressor hears the kick, but nobody else does.
             {
                 "id": "kick",
-                "instrument": { "name": "tone" },
+                "instrument": { "name": "synth", "settings": { "level": 1 } },
                 "notes": kick,
                 "channel": { "gainDb": -96 },
             },

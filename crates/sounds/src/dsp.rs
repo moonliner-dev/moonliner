@@ -1,7 +1,9 @@
 //! Maths that instruments and effects share.
 
+mod blocks;
 mod decibels;
 mod dry_wet;
+mod envelope_curve;
 mod feedback;
 mod fixed_delay;
 mod follower;
@@ -12,13 +14,16 @@ mod memo;
 mod one_pole;
 mod oversampling;
 mod pitch;
+mod random;
 mod silence;
 mod sinc;
 mod state_variable;
 mod stereo;
 
+pub(crate) use blocks::Blocks;
 pub(crate) use decibels::gain;
 pub(crate) use dry_wet::{blend, crossfade};
+pub(crate) use envelope_curve::EnvelopeCurve;
 pub(crate) use feedback::until_quiet;
 pub(crate) use fixed_delay::FixedDelay;
 pub(crate) use follower::Follower;
@@ -29,10 +34,11 @@ pub(crate) use memo::Memo;
 pub(crate) use one_pole::{OnePole, open_to, openness, warp};
 pub(crate) use oversampling::Oversampler;
 pub(crate) use pitch::{octaves, ratio};
+pub(crate) use random::Random;
 pub(crate) use silence::{UNTIL_SILENT, or_silence};
 pub(crate) use sinc::windowed_sinc;
 pub(crate) use state_variable::{FIRST_Q, FLAT_Q, FilterShape, StateVariable};
-pub(crate) use stereo::{level, widen};
+pub(crate) use stereo::{Pan, level, widen};
 
 /// The whole part of a number that isn't negative.
 pub(crate) fn whole(number: f64) -> usize {
