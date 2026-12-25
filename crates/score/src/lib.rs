@@ -23,6 +23,7 @@
 
 mod knob;
 mod model;
+mod object;
 mod problems;
 mod routing;
 mod timeline;

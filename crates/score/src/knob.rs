@@ -11,7 +11,10 @@ use serde::{
     },
 };
 
-use crate::model::{Tick, whole_number};
+use crate::{
+    model::{Tick, whole_number},
+    object::objects,
+};
 
 /// Straight pieces that stand in for one bezier curve. The difference is far too small to
 /// hear.
@@ -40,7 +43,7 @@ pub enum Setting {
 /// A value that moves from key to key. It stays at the first key until that key is
 /// reached, and at the last one from there on.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Curve {
     /// The values to pass through, in order. There is at least 1. Two keys at the same
     /// tick make the value jump.
@@ -49,7 +52,7 @@ pub struct Curve {
 
 /// A value at one moment.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Key {
     /// When the value is reached, in ticks (960 in a quarter note).
     #[serde(deserialize_with = "whole_number")]
@@ -75,6 +78,8 @@ pub enum Ease {
     #[serde(untagged)]
     Bezier([f64; 4]),
 }
+
+objects!(Curve, Key);
 
 impl Default for Knob {
     fn default() -> Self {

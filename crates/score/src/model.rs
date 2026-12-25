@@ -10,7 +10,10 @@ use serde::{
     de::{Error, Unexpected, Visitor},
 };
 
-use crate::knob::{Knob, Setting};
+use crate::{
+    knob::{Knob, Setting},
+    object::objects,
+};
 
 /// A point in time or a length, counted in ticks. There are 960 in a quarter note.
 pub type Tick = u32;
@@ -34,7 +37,7 @@ pub const MASTER: &str = "master";
 
 /// A whole song. Every time in it is a whole number of ticks, unless it says otherwise.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Score {
     /// The version of the score format, which is not the version of Moonliner. Always 1.
     #[schemars(extend("const" = crate::VERSION))]
@@ -77,7 +80,7 @@ pub struct Score {
 
 /// A time signature, which holds until the next one.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Meter {
     /// Where the time signature starts, in ticks (960 in a quarter note). This must be the
     /// start of a bar and come before the end of the song.
@@ -95,7 +98,7 @@ pub struct Meter {
 
 /// A named part of the song, which lasts until the next one.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Section {
     /// Where the section starts, in ticks (960 in a quarter note). This must come before
     /// the end of the song.
@@ -108,7 +111,7 @@ pub struct Section {
 
 /// A named moment.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Marker {
     /// The moment, in ticks (960 in a quarter note). It can't be after the end of the song.
     #[serde(deserialize_with = "whole_number")]
@@ -120,7 +123,7 @@ pub struct Marker {
 
 /// An audio file.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Recording {
     /// A name that no other recording has. It is made of lowercase letters and digits,
     /// with single hyphens only between them.
@@ -133,7 +136,7 @@ pub struct Recording {
 
 /// An instrument and the notes it plays.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Track {
     /// A name that no other track or bus has. It is made of lowercase letters and digits,
     /// with single hyphens only between them, and can't be `master`.
@@ -150,7 +153,7 @@ pub struct Track {
 
 /// One note.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Note {
     /// Where the note starts, in ticks (960 in a quarter note).
     #[serde(deserialize_with = "whole_number")]
@@ -181,7 +184,7 @@ pub struct Note {
 
 /// Recordings that play one after the other, or over each other.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct AudioTrack {
     /// A name that no other track or bus has. It is made of lowercase letters and digits,
     /// with single hyphens only between them, and can't be `master`.
@@ -197,7 +200,7 @@ pub struct AudioTrack {
 /// A piece of a recording, played as it was recorded. Where it cuts into the recording, it
 /// fades in just before its start and out just before its end, within 2 milliseconds.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Clip {
     /// Where the clip starts, in ticks (960 in a quarter note).
     #[serde(deserialize_with = "whole_number")]
@@ -223,7 +226,7 @@ pub struct Clip {
 
 /// Something that makes sound from notes.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Instrument {
     /// The name of an instrument that comes with Moonliner, such as `tone`, or of one by
     /// somebody else, such as `owner/organ`.
@@ -236,7 +239,7 @@ pub struct Instrument {
 
 /// Something that changes the sound of a track, a bus or the whole mix.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Effect {
     /// The name of an effect that comes with Moonliner, or of one by somebody else, such as
     /// `owner/crusher`.
@@ -256,7 +259,12 @@ pub struct Effect {
 /// The way of a sound through the mixer: first the effects, then volume and pan, and from
 /// there to other places.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields, default)]
+#[serde(
+    rename_all = "camelCase",
+    deny_unknown_fields,
+    remote = "Self",
+    default
+)]
 pub struct Channel {
     /// The effects, in the order that the sound goes through them.
     pub effects: Vec<Effect>,
@@ -278,7 +286,7 @@ pub struct Channel {
 
 /// A copy of a sound, taken after its volume and pan.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Send {
     /// The id of the bus that gets the copy.
     pub to: String,
@@ -290,7 +298,7 @@ pub struct Send {
 
 /// A place in the mixer where several sounds come together, such as all the drums.
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, remote = "Self")]
 pub struct Bus {
     /// A name that no other track or bus has. It is made of lowercase letters and digits,
     /// with single hyphens only between them, and can't be `master`.
@@ -303,7 +311,12 @@ pub struct Bus {
 
 /// The last stop of the whole mix.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields, default)]
+#[serde(
+    rename_all = "camelCase",
+    deny_unknown_fields,
+    remote = "Self",
+    default
+)]
 pub struct Master {
     /// The effects, in the order that the sound goes through them.
     pub effects: Vec<Effect>,
@@ -311,6 +324,11 @@ pub struct Master {
     #[schemars(extend("minimum" = GAIN_DB.start(), "maximum" = GAIN_DB.end()))]
     pub gain_db: Knob,
 }
+
+objects!(
+    Score, Meter, Section, Marker, Recording, Track, Note, AudioTrack, Clip, Instrument, Effect,
+    Channel, Send, Bus, Master
+);
 
 impl Meter {
     /// Ticks in one beat of this time signature.

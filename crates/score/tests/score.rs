@@ -37,39 +37,80 @@ fn fills_in_what_is_left_out() {
     assert!(score.master.effects.is_empty());
 }
 
-/// Every object in the fixture gets a field that nothing knows.
+/// Finds every object in a value that the format describes, by its place, and with its name in the
+/// schema.
+fn objects(
+    schema: &Value,
+    kind: &Value,
+    value: &Value,
+    path: &str,
+    found: &mut Vec<(String, String)>,
+) {
+    if let Some(name) = kind["$ref"].as_str() {
+        let kind = schema.pointer(&name[1..]).expect("it is defined");
+        if value.is_object() && kind["properties"].is_object() {
+            found.push((path.to_owned(), name.to_owned()));
+        }
+        objects(schema, kind, value, path, found);
+    }
+    for kind in kind["anyOf"].as_array().into_iter().flatten() {
+        objects(schema, kind, value, path, found);
+    }
+    for (i, item) in value.as_array().into_iter().flatten().enumerate() {
+        objects(schema, &kind["items"], item, &format!("{path}/{i}"), found);
+    }
+    for (name, value) in value.as_object().into_iter().flatten() {
+        let field = kind["properties"].get(name);
+        let field = field.unwrap_or(&kind["additionalProperties"]);
+        objects(schema, field, value, &format!("{path}/{name}"), found);
+    }
+}
+
+/// Changes each object of the fixture in turn, and returns what the reader says. Each kind of
+/// object in the schema has to be there.
+fn errors_after(change: impl Fn(&mut Value)) -> Vec<(String, String)> {
+    let schema = schemars::schema_for!(Score).to_value();
+    let song: Value = serde_json::from_str(SONG).expect("the fixture is JSON");
+    let mut found = vec![(String::new(), "#".to_owned())];
+    objects(&schema, &schema, &song, "", &mut found);
+
+    let definitions = schema["$defs"].as_object().into_iter().flatten();
+    let structs = definitions.filter(|(_, kind)| kind["properties"].is_object());
+    for (name, _) in structs {
+        let is_there = found
+            .iter()
+            .any(|(_, kind)| *kind == format!("#/$defs/{name}"));
+        assert!(is_there, "the fixture has no {name}");
+    }
+    let errors = found.into_iter().map(|(path, _)| {
+        let mut song = song.clone();
+        change(song.pointer_mut(&path).expect("it was found there"));
+        let error = serde_json::from_value::<Score>(song).expect_err("it has a mistake");
+        (path, error.to_string())
+    });
+    errors.collect()
+}
+
 #[test]
 fn rejects_fields_it_does_not_know() {
-    fn objects(value: &Value, path: &str, found: &mut Vec<String>) {
-        match value {
-            Value::Object(fields) => {
-                // The names of settings belong to the instrument or the effect.
-                if !path.ends_with("/settings") {
-                    found.push(path.to_owned());
-                }
-                for (name, value) in fields {
-                    objects(value, &format!("{path}/{name}"), found);
-                }
-            }
-            Value::Array(items) => {
-                for (i, item) in items.iter().enumerate() {
-                    objects(item, &format!("{path}/{i}"), found);
-                }
-            }
-            _ => {}
-        }
-    }
-
-    let song: Value = serde_json::from_str(SONG).unwrap();
-    let mut paths = Vec::new();
-    objects(&song, "", &mut paths);
-    assert!(paths.len() > 30);
-    for path in paths {
-        let mut song = song.clone();
-        song.pointer_mut(&path).unwrap()["swing"] = json!(0.5);
-        let error = serde_json::from_value::<Score>(song).unwrap_err();
+    for (path, error) in errors_after(|object| object["swing"] = json!(0.5)) {
         assert!(
-            error.to_string().contains("unknown field `swing`"),
+            error.contains("unknown field `swing`"),
+            "in {path}: {error}"
+        );
+    }
+}
+
+/// The schema allows no lists there, and what they mean would depend on the order of the fields.
+#[test]
+fn rejects_objects_that_are_written_as_lists() {
+    let to_list = |object: &mut Value| {
+        let values = object.as_object().unwrap().values();
+        *object = values.cloned().collect();
+    };
+    for (path, error) in errors_after(to_list) {
+        assert!(
+            error.starts_with("invalid type: sequence, expected "),
             "in {path}: {error}"
         );
     }
