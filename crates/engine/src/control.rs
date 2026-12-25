@@ -2,6 +2,7 @@
 
 use std::{
     f64::consts::{LN_2, LN_10},
+    ops::RangeInclusive,
     sync::Arc,
 };
 
@@ -103,6 +104,25 @@ impl Control {
             corners: line.into(),
             scale,
         })
+    }
+
+    /// The lowest and the highest value that the knob can have. They are the same if it never
+    /// moves. If it jumps more than once at the same moment, the range includes values that are
+    /// never heard.
+    ///
+    /// An effect can use this to work out how long it can ring or how much memory it needs,
+    /// and to leave out a part that is turned off for the whole song.
+    #[must_use]
+    pub fn range(&self) -> RangeInclusive<f64> {
+        match &self.0 {
+            Movement::Still(value) => *value..=*value,
+            Movement::Moving { corners, scale } => {
+                let heights = corners.iter().map(|&(_, height)| height);
+                let lowest = heights.clone().fold(f64::INFINITY, f64::min);
+                let highest = heights.fold(f64::NEG_INFINITY, f64::max);
+                scale.value(lowest)..=scale.value(highest)
+            }
+        }
     }
 
     /// The value at one moment, such as the start of a note.
