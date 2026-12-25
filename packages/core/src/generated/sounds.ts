@@ -19,6 +19,18 @@ export interface Sounds {
        */
       seed?: number;
       /**
+       * How many notes can play at once. `poly` lets any number ring over each other. In `choke`, each note starts the sound again and stops the ones before, as a closed hi-hat does with an open one. In `mono`, a note that starts while another is held is tied to it: the sound goes on and only its pitch changes, with the envelopes and the `gainDb` of the first. If it is let go before the other, the voice goes back to that one. Usually "poly".
+       */
+      mode?: "poly" | "choke" | "mono";
+      /**
+       * How long a note takes to slide in from the pitch of the one before. From 0 to 10, usually 0.
+       */
+      glideSeconds?: Knob;
+      /**
+       * Whether every note slides, or only one that starts while the one before is held. Usually "always".
+       */
+      glideMode?: "always" | "tied";
+      /**
        * The waves of oscillator a. `sine`, `triangle`, `saw` and `square` are one wave each. In the others, `aPosition` goes from wave to wave. `shapes`: a sine at 0, a triangle at 0.333, a saw at 0.667 and a square at 1. `pulse`: up for 50% of the time at 0, like a square, and for 5% at 1. This is the choice for 8-bit music, whose thin pulses are at 0.556 (25%) and 0.833 (12.5%). `vowels`: a, e, i, o and u, every 0.25. `bells`: from soft to bright. `organ`: one drawbar after the other. `digital`: a sine in fewer and fewer steps, which gets gritty. Usually "shapes".
        */
       aTable?: "shapes" | "sine" | "triangle" | "saw" | "square" | "pulse" | "vowels" | "bells" | "organ" | "digital";
@@ -728,7 +740,7 @@ export interface Sounds {
        */
       lfo1CycleTicks?: Knob;
       /**
-       * Whether it starts again with every note, or runs through the whole song. Usually "note".
+       * Whether it starts again with every note, or runs through the whole song. Notes that are tied to another one don't start it again. Usually "note".
        */
       lfo1Start?: "note" | "song";
       /**
@@ -760,7 +772,7 @@ export interface Sounds {
        */
       lfo2CycleTicks?: Knob;
       /**
-       * Whether it starts again with every note, or runs through the whole song. Usually "note".
+       * Whether it starts again with every note, or runs through the whole song. Notes that are tied to another one don't start it again. Usually "note".
        */
       lfo2Start?: "note" | "song";
       /**

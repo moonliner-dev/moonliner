@@ -28,7 +28,7 @@ fn gives_the_same_audio_on_every_computer() {
     let mut checksum = Checksum(0xcbf2_9ce4_8422_2325);
     add_effects(&mut checksum);
     add_synth(&mut checksum);
-    assert_eq!(checksum.0, 13_240_783_822_947_296_692);
+    assert_eq!(checksum.0, 12_125_623_207_289_138_767);
 }
 
 fn chirp() -> Vec<[f32; 2]> {
@@ -121,6 +121,7 @@ fn add_effects(checksum: &mut Checksum) {
 
 fn add_synth(checksum: &mut Checksum) {
     let moving = json!({
+        "glideSeconds": 0.05,
         "aPosition": slide(0.0, 360, 1.0),
         "aLevel": 0.6,
         "aSemitones": slide(0.0, 360, 7.0),
@@ -158,9 +159,9 @@ fn add_synth(checksum: &mut Checksum) {
         "chanceToBSemitones": 0.2,
     });
     let ways = [
-        json!({}),
-        json!({ "filter1DriveDb": 9 }),
-        json!({ "fmAmount": 0.4, "ringAmount": 0.4, "sync": "on" }),
+        json!({ "mode": "poly" }),
+        json!({ "mode": "mono", "filter1DriveDb": 9 }),
+        json!({ "mode": "choke", "fmAmount": 0.4, "ringAmount": 0.4, "sync": "on" }),
     ];
     let notes = [(0, 240, 33.0), (125, 235, 87.5)];
     let notes = notes.map(|(at, length, pitch)| note(at, length, pitch));

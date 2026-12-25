@@ -58,10 +58,11 @@ fn never_clicks_when_any_knob_jumps() {
         } else {
             highest
         };
+        // The second note slides in from the first.
         let play = |value: Value| {
-            let mut note = note(0, 200, 110.0);
-            note["velocity"] = json!(0.8);
-            render(&with(&base(name), &json!({ name: value })), &[note])
+            let mut notes = [note(0, 40, 80.0), note(40, 160, 110.0)];
+            notes[1]["velocity"] = json!(0.8);
+            render(&with(&base(name), &json!({ name: value })), &notes)
         };
         let [_, audio] = [(lowest, highest), (highest, lowest)].map(|(from, to)| {
             let audio = play(jump(from, 120, to));

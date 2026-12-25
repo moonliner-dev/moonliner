@@ -201,7 +201,7 @@ fn synth_rows() -> Vec<Row> {
         "bLevel": 0.6, "subLevel": 0.4, "noiseLevel": 0.2, "level": 0.7,
         "filterRouting": "parallel", "filter1Type": "lowPass12", "filter1CutoffHz": 2000,
         "filter2Type": "bandPass",
-        "sustain": 0.6, "decaySeconds": 0.05,
+        "sustain": 0.6, "decaySeconds": 0.05, "glideSeconds": 0.05,
         "envelope1ToFilter1Semitones": 36, "envelope2ToLevel": -0.4,
         "lfo1ToSemitones": 5, "lfo2ToPan": 1, "envelope2ToFilter2Semitones": 12,
     });
@@ -212,6 +212,7 @@ fn synth_rows() -> Vec<Row> {
         ("level", 0.3, 0.8),
         ("pan", -0.5, 0.5),
         ("velocityToLevel", 0.0, 1.0),
+        ("glideSeconds", 0.0, 0.1),
         ("subLevel", 0.0, 0.8),
         ("subSemitones", -24.0, -5.0),
         ("noiseLevel", 0.0, 0.6),
