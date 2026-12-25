@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "title": "Everything that a render goes through",
+  "length": 7680,
+  "tempo": { "keys": [{ "at": 0, "value": 150 }, { "at": 5760, "value": 180 }] },
+  "meter": [{ "at": 0, "beats": 4, "unit": 4 }, { "at": 3840, "beats": 6, "unit": 8 }],
+  "sections": [{ "at": 0, "name": "intro" }, { "at": 3840, "name": "drop" }],
+  "markers": [{ "at": 5760, "name": "logo" }],
+  "recordings": [{ "id": "bell", "file": "packs/owner/bell/c5.wav" }],
+  "tracks": [
+    {
+      "id": "pad",
+      "instrument": {
+        "name": "synth",
+        "settings": {
+          "aTable": "saw",
+          "aUnison": 5,
+          "filter1Type": "lowPass24",
+          "filter1CutoffHz": { "keys": [{ "at": 0, "value": 400 }, { "at": 7680, "value": 6000 }] }
+        }
+      },
+      "notes": [
+        { "at": 0, "length": 3840, "pitch": 57, "velocity": 0.7 },
+        { "at": 0, "length": 3840, "pitch": 64, "velocity": 0.7 },
+        { "at": 3840, "length": 3840, "pitch": 53, "velocity": 0.7 },
+        { "at": 3840, "length": 3840, "pitch": 60, "velocity": 0.7 }
+      ],
+      "channel": {
+        "effects": [{ "name": "compressor", "sidechain": "kick" }, { "name": "chorus" }],
+        "gainDb": -9,
+        "sends": [{ "to": "hall", "gainDb": -6 }]
+      }
+    },
+    {
+      "id": "bells",
+      "instrument": { "name": "owner/bell" },
+      "notes": [
+        { "at": 960, "length": 480, "pitch": 72, "velocity": 0.8 },
+        { "at": 2400, "length": 480, "pitch": 76, "velocity": 0.6 },
+        { "at": 4800, "length": 480, "pitch": 79, "velocity": 0.9 }
+      ],
+      "channel": { "effects": [{ "name": "delay" }], "pan": 0.4 }
+    },
+    {
+      "id": "kick",
+      "instrument": { "name": "kick" },
+      "notes": [
+        { "at": 0, "length": 240, "pitch": 31, "velocity": 0.9 },
+        { "at": 960, "length": 240, "pitch": 31, "velocity": 0.9 },
+        { "at": 1920, "length": 240, "pitch": 31, "velocity": 0.9 },
+        { "at": 2880, "length": 240, "pitch": 31, "velocity": 0.9 },
+        { "at": 3840, "length": 240, "pitch": 31, "velocity": 0.9 },
+        { "at": 4800, "length": 240, "pitch": 31, "velocity": 0.9 },
+        { "at": 5760, "length": 240, "pitch": 31, "velocity": 0.9 },
+        { "at": 6720, "length": 240, "pitch": 31, "velocity": 0.9 }
+      ],
+      "channel": { "gainDb": -6 }
+    },
+    {
+      "id": "hat",
+      "instrument": { "name": "hat" },
+      "notes": [
+        { "at": 480, "length": 240, "pitch": 60, "velocity": 0.7 },
+        { "at": 1440, "length": 240, "pitch": 60, "velocity": 0.7 },
+        { "at": 2400, "length": 240, "pitch": 60, "velocity": 0.7 },
+        { "at": 3360, "length": 240, "pitch": 60, "velocity": 0.7 },
+        { "at": 4320, "length": 240, "pitch": 60, "velocity": 0.7 },
+        { "at": 5280, "length": 240, "pitch": 60, "velocity": 0.7 },
+        { "at": 6240, "length": 240, "pitch": 60, "velocity": 0.7 },
+        { "at": 7200, "length": 240, "pitch": 60, "velocity": 0.7 }
+      ],
+      "channel": {}
+    }
+  ],
+  "audioTracks": [
+    {
+      "id": "found",
+      "clips": [{ "at": 6720, "length": 960, "recording": "bell", "skipSeconds": 0.01 }]
+    }
+  ],
+  "buses": [
+    {
+      "id": "hall",
+      "channel": {
+        "effects": [{ "name": "reverb", "settings": { "mix": 1, "decaySeconds": 0.6 } }]
+      }
+    }
+  ],
+  "master": { "effects": [{ "name": "limiter", "settings": { "gainDb": 4 } }] }
+}

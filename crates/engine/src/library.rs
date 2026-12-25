@@ -21,11 +21,12 @@ pub type Recordings = BTreeMap<String, Recording>;
 
 type Make<T> = Box<dyn Fn(&mut Settings<'_>) -> Box<T> + Send + Sync>;
 
-/// The instruments and effects that scores can use, by name. A new library is empty.
-#[derive(Default)]
+/// The instruments and effects that scores can use, by name. A new library is empty, and a clone
+/// shares everything that is in it.
+#[derive(Clone, Default)]
 pub struct Library {
-    pub(crate) instruments: BTreeMap<String, Entry<dyn Instrument>>,
-    pub(crate) effects: BTreeMap<String, Entry<dyn Effect>>,
+    pub(crate) instruments: BTreeMap<String, Arc<Entry<dyn Instrument>>>,
+    pub(crate) effects: BTreeMap<String, Arc<Entry<dyn Effect>>>,
 }
 
 pub(crate) struct Entry<T: ?Sized> {
@@ -53,7 +54,7 @@ impl Library {
         let make: Make<dyn Instrument> = Box::new(move |settings| Box::new(make(settings)));
         let about = about.into();
         self.instruments
-            .insert(checked(name.into()), Entry { about, make });
+            .insert(checked(name.into()), Arc::new(Entry { about, make }));
     }
 
     /// Adds an effect, in the same way as an instrument.
@@ -70,7 +71,7 @@ impl Library {
         let make: Make<dyn Effect> = Box::new(move |settings| Box::new(make(settings)));
         let about = about.into();
         self.effects
-            .insert(checked(name.into()), Entry { about, make });
+            .insert(checked(name.into()), Arc::new(Entry { about, make }));
     }
 
     /// Describes every instrument, in the order of their names.
@@ -91,13 +92,13 @@ fn checked(name: String) -> String {
     name
 }
 
-fn describe<T: ?Sized>(entries: &BTreeMap<String, Entry<T>>) -> Vec<Description> {
+fn describe<T: ?Sized>(entries: &BTreeMap<String, Arc<Entry<T>>>) -> Vec<Description> {
     let (nothing, recordings) = (BTreeMap::new(), Recordings::new());
     let timeline = Timeline::default();
-    let entries = entries.iter().map(|(name, Entry { about, make })| {
+    let entries = entries.iter().map(|(name, entry)| {
         let mut settings = Settings::new(&nothing, false, "", &timeline, &recordings);
-        make(&mut settings);
-        settings.describe(name, about)
+        (entry.make)(&mut settings);
+        settings.describe(name, &entry.about)
     });
     entries.collect()
 }

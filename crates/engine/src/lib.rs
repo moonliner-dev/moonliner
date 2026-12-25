@@ -78,6 +78,7 @@ mod strip;
 pub use audio::{BLOCK, Block, Frame, SAMPLE_RATE, SILENCE, Time, samples};
 pub use control::Control;
 pub use description::{Description, Moves, SettingDescription, Values};
+pub use ending::Ending;
 pub use library::{Library, Recording, Recordings};
 pub use renderer::Renderer;
 pub use settings::Settings;

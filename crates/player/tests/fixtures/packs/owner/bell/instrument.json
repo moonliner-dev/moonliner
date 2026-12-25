@@ -1,0 +1,6 @@
+{
+  "name": "owner/bell",
+  "about": "Plays a small bell.",
+  "envelope": { "releaseSeconds": 0.1 },
+  "zones": [{ "file": "c5.wav", "rootPitch": 72 }]
+}

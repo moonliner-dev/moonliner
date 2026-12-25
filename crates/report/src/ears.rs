@@ -21,9 +21,9 @@ const MIDS: Range<f64> = 300.0..3000.0;
 ///
 /// It keeps the mix before and after the master, and only a few numbers about everything else. For
 /// each minute of a song this takes about 50 MB, and 75 MB if an effect listens to another sound.
-pub struct Ears<'a> {
-    score: &'a ValidScore,
-    library: &'a Library,
+pub struct Ears {
+    score: ValidScore,
+    library: Library,
     recordings: Recordings,
     ducking: Ducking,
     ear: Ear,
@@ -106,7 +106,7 @@ impl Piece {
     pub(crate) const FRAMES: usize = 8 * BLOCK;
 }
 
-impl<'a> Ears<'a> {
+impl Ears {
     /// Gets ready to listen to a score, which has to be rendered with the same library and
     /// recordings. Some of its effects are played a second time, to see what they do.
     ///
@@ -115,15 +115,15 @@ impl<'a> Ears<'a> {
     /// Returns everything in the score that doesn't fit the instruments, the effects and the
     /// recordings, as [`Renderer::new`] does.
     pub fn new(
-        score: &'a ValidScore,
-        library: &'a Library,
+        score: &ValidScore,
+        library: &Library,
         recordings: &Recordings,
     ) -> Result<Self, Problems> {
         let mixer = Mixer::new(score);
         let strips = mixer.strips().len();
         Ok(Self {
-            score,
-            library,
+            score: score.clone(),
+            library: library.clone(),
             recordings: recordings.clone(),
             ducking: Ducking::new(score, library, recordings, &mixer)?,
             ear: Ear::new(),
@@ -187,9 +187,9 @@ impl<'a> Ears<'a> {
         // The first one has its middle before the song.
         self.heard.moments.remove(0);
         let mix = &self.heard.before_master;
-        let pressed = master::pressed(self.score, self.library, &self.recordings, mix);
+        let pressed = master::pressed(&self.score, &self.library, &self.recordings, mix);
         let pressed = pressed.expect("the master was just played");
-        summary::write(self.score, &self.heard, &pressed)
+        summary::write(&self.score, &self.heard, &pressed)
     }
 
     fn go_on(&mut self) {

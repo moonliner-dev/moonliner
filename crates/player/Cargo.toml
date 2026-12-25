@@ -11,12 +11,15 @@ publish.workspace = true
 [dependencies]
 hound.workspace = true
 moonliner-engine.workspace = true
+moonliner-report.workspace = true
+moonliner-score.workspace = true
 moonliner-sounds.workspace = true
+serde.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
 libm.workspace = true
-moonliner-score.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

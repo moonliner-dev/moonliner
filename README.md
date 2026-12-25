@@ -87,7 +87,7 @@ Recordings are read from WAV files, whose paths start at the folder of the song.
 | [`crates/score`](crates/score)     | The score format: the only place it is defined       |
 | [`crates/engine`](crates/engine)   | The engine: turns a score into audio                 |
 | [`crates/sounds`](crates/sounds)   | The instruments and effects that come with Moonliner |
-| [`crates/player`](crates/player)   | The player: what is between files and the engine     |
+| [`crates/player`](crates/player)   | The player: plays a song from its files              |
 | [`crates/report`](crates/report)   | The report: what an agent reads instead of hearing   |
 | [`crates/meters`](crates/meters)   | Meters: measure sound, without knowing the song      |
 | [`packages/core`](packages/core)   | The functions that songs are written with            |

@@ -17,6 +17,7 @@ libm = "=0.2.16"
 moonliner-engine = { path = "crates/engine" }
 moonliner-meters = { path = "crates/meters" }
 moonliner-player = { path = "crates/player" }
+moonliner-report = { path = "crates/report" }
 moonliner-score = { path = "crates/score" }
 moonliner-sounds = { path = "crates/sounds" }
 regex-lite = "0.1"

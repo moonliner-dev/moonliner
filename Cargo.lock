@@ -84,8 +84,11 @@ dependencies = [
  "hound",
  "libm",
  "moonliner-engine",
+ "moonliner-report",
  "moonliner-score",
  "moonliner-sounds",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 
