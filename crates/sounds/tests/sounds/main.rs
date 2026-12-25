@@ -17,6 +17,7 @@ mod measure;
 mod phaser;
 mod reverb;
 mod same_audio;
+mod sampler;
 mod studio;
 mod sweep;
 mod synth;

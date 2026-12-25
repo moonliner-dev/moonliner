@@ -354,6 +354,31 @@ fn is_tuning(dial: &str) -> bool {
     dial.ends_with("Cents") || ["Semitones", "ASemitones", "BSemitones"].contains(&dial)
 }
 
+fn sampler_rows() -> Vec<Row> {
+    let settings = json!({
+        "recording": "noise", "stops": "withNote", "sustain": 0.6, "decaySeconds": 0.05,
+        "endSeconds": 0.5,
+    });
+    vec![row(
+        "sampler",
+        settings,
+        &[
+            ("rootPitch", 60.0, 65.0),
+            ("semitones", 0.0, 5.0),
+            ("startSeconds", 0.0, 0.1),
+            ("endSeconds", 0.05, 0.5),
+            ("glideSeconds", 0.0, 0.1),
+            ("attackSeconds", 0.0, 0.05),
+            ("holdSeconds", 0.0, 0.05),
+            ("decaySeconds", 0.01, 0.1),
+            ("sustain", 0.2, 0.8),
+            ("releaseSeconds", 0.01, 0.1),
+            ("curve", -1.0, 1.0),
+            ("velocityToLevel", 0.0, 1.0),
+        ],
+    )]
+}
+
 /// All knobs that can move, each with the name of its sound and its usual value.
 fn moving(sound: &Description) -> Vec<(String, String, f64)> {
     let settings = sound.settings.iter();
@@ -485,8 +510,15 @@ fn moves_every_knob_of_the_synth() {
     assert_moves_between_notes(synth_rows());
 }
 
+#[test]
+fn moves_every_knob_of_the_sampler() {
+    assert_moves_between_notes(sampler_rows());
+}
+
 /// Lets each knob of some instruments jump between two notes, once the first has faded.
 fn assert_moves_between_notes(rows: Vec<Row>) {
+    let recording: Vec<_> = noise().take(QUARTER).collect();
+    let recordings = Recordings::from([("noise".to_owned(), recording.into())]);
     let library = moonliner_sounds::library();
     let mut descriptions = library.describe_instruments();
     descriptions.retain(|instrument| rows.iter().any(|(name, ..)| *name == instrument.name));
@@ -502,7 +534,7 @@ fn assert_moves_between_notes(rows: Vec<Row>) {
             for soft in [1, 3] {
                 notes[soft]["velocity"] = json!(0.7);
             }
-            render_song(&library, &solo(name, settings, &notes), &Recordings::new())
+            render_song(&library, &solo(name, settings, &notes), &recordings)
         },
     );
 }

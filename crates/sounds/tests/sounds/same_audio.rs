@@ -1,9 +1,9 @@
 //! The same score has to give the same audio everywhere.
 
-use moonliner_engine::Frame;
+use moonliner_engine::{Frame, Recordings};
 use serde_json::json;
 
-use crate::studio::{note, play, play_through, slide, with};
+use crate::studio::{note, play, play_through, render_song, set, slide, solo, with};
 
 /// FNV-1a, a checksum that is short enough to write here.
 struct Checksum(u64);
@@ -28,7 +28,8 @@ fn gives_the_same_audio_on_every_computer() {
     let mut checksum = Checksum(0xcbf2_9ce4_8422_2325);
     add_effects(&mut checksum);
     add_synth(&mut checksum);
-    assert_eq!(checksum.0, 12_125_623_207_289_138_767);
+    add_sampler(&mut checksum);
+    assert_eq!(checksum.0, 14_216_580_694_250_212_229);
 }
 
 fn chirp() -> Vec<[f32; 2]> {
@@ -177,5 +178,38 @@ fn add_synth(checksum: &mut Checksum) {
         let sound = json!({ "aTable": table, "filter1Type": filter });
         let settings = with(&with(&moving, &sound), way);
         checksum.add(&play("synth", &settings, &notes));
+    }
+}
+
+fn add_sampler(checksum: &mut Checksum) {
+    let moving = json!({
+        "recording": "chirp",
+        "rootPitch": slide(60.0, 1920, 61.0),
+        "semitones": slide(-12.0, 1920, 24.0),
+        "startSeconds": 0.1,
+        "endSeconds": 0.9,
+        "direction": "backward",
+        "stops": "withNote",
+        "glideSeconds": slide(0.1, 1920, 0.3),
+        "attackSeconds": 0.05,
+        "decaySeconds": 0.1,
+        "sustain": slide(1.0, 1920, 0.5),
+        "releaseSeconds": 0.2,
+        "curve": slide(-1.0, 1920, 1.0),
+        "velocityToLevel": slide(0.0, 1920, 1.0),
+    });
+    let recordings = Recordings::from([("chirp".to_owned(), chirp().into())]);
+    let notes = [
+        note(0, 960, 60.0),
+        set(&note(700, 1220, 66.6), "velocity", 0.6),
+    ];
+    for mode in ["poly", "mono", "choke"] {
+        let settings = set(&moving, "mode", mode);
+        let song = solo("sampler", &settings, &notes);
+        checksum.add(&render_song(
+            &moonliner_sounds::library(),
+            &song,
+            &recordings,
+        ));
     }
 }
