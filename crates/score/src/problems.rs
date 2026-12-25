@@ -446,7 +446,7 @@ impl<'a> Checker<'a> {
         self.require(
             PATTERN.is_match(name),
             || format!("{path}.name"),
-            "must look like tone or owner/organ",
+            "must look like owner/organ",
         );
     }
 

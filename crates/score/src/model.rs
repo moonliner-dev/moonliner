@@ -27,7 +27,8 @@ pub(crate) const BEND: RangeInclusive<f64> = -48.0..=48.0;
 pub(crate) const PITCH: RangeInclusive<f64> = 0.0..=127.0;
 pub(crate) const VELOCITY: RangeInclusive<f64> = 0.0..=1.0;
 pub(crate) const ID: &str = "^[a-z0-9]+(-[a-z0-9]+)*$";
-pub(crate) const NAME: &str = "^([a-z0-9]+(-[a-z0-9]+)*/)?[a-z0-9]+(-[a-z0-9]+)*$";
+/// Without an owner, the library knows which names there are.
+pub(crate) const NAME: &str = "^([^/]*|[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*/[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*)$";
 
 /// The name of the last stop in the mixer, which no track or bus can use as its id.
 pub const MASTER: &str = "master";
@@ -226,7 +227,8 @@ pub struct Clip {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Instrument {
     /// The name of an instrument that comes with Moonliner, such as `tone`, or of one by
-    /// somebody else, such as `owner/organ`.
+    /// somebody else, such as `owner/organ`. The names of Moonliner are in camel case, as
+    /// everything else that a score is made of.
     #[schemars(regex(pattern = NAME))]
     pub name: String,
     /// The settings that differ from the usual ones. Each instrument has its own. The keys of a
@@ -240,8 +242,8 @@ pub struct Instrument {
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Effect {
-    /// The name of an effect that comes with Moonliner, or of one by somebody else, such as
-    /// `owner/crusher`.
+    /// The name of an effect that comes with Moonliner, such as `lowPass`, or of one by
+    /// somebody else, such as `owner/crusher`.
     #[schemars(regex(pattern = NAME))]
     pub name: String,
     /// The settings that differ from the usual ones. Each effect has its own. The keys of a curve

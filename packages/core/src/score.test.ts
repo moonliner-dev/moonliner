@@ -57,7 +57,7 @@ const song = {
       channel: {
         effects: [
           {
-            name: "low-pass",
+            name: "lowPass",
             settings: {
               cutoffHz: {
                 keys: [
