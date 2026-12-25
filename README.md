@@ -49,6 +49,8 @@ To hear it, save it as `song.json` and run:
 cargo run --example render -- song.json song.wav
 ```
 
+Recordings are read from WAV files at 48 kHz, whose paths start at the folder of the song.
+
 ## Where things are
 
 | Folder                             | What it holds                                        |
