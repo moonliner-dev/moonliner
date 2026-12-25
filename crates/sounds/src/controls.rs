@@ -5,4 +5,4 @@
 
 mod dial;
 
-pub(crate) use dial::{Dial, HIGHEST, LOWEST, SHARPEN};
+pub(crate) use dial::{Dial, GLIDE, HIGHEST, LOWEST, SHARPEN};

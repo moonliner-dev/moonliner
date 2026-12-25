@@ -1,5 +1,6 @@
 //! Maths that instruments and effects share.
 
+mod decibels;
 mod follower;
 mod lag;
 mod memo;
@@ -7,6 +8,7 @@ mod pitch;
 mod silence;
 mod state_variable;
 
+pub(crate) use decibels::gain;
 pub(crate) use follower::Follower;
 pub(crate) use lag::Lag;
 pub(crate) use memo::Memo;

@@ -42,6 +42,71 @@ export interface Sounds {
       q?: Knob;
     };
     /**
+     * Turns five parts of the sound up or down, from the bass to the air.
+     */
+    equalizer: {
+      /**
+       * Where the shelf starts. Everything below it is turned up or down. From 20 to 20000, usually 100.
+       */
+      lowShelfHz?: Knob;
+      /**
+       * Turns the bass up or down, for a fuller or a thinner sound. From -24 to 24, usually 0.
+       */
+      lowShelfGainDb?: Knob;
+      /**
+       * How suddenly the shelf starts. Above 0.707, the sound right next to it is turned the other way. From 0.1 to 20, usually 0.707.
+       */
+      lowShelfQ?: Knob;
+      /**
+       * The middle of the band. From 20 to 20000, usually 300.
+       */
+      lowMidHz?: Knob;
+      /**
+       * Turns the warmth up or down. Too much of it sounds muddy. From -24 to 24, usually 0.
+       */
+      lowMidGainDb?: Knob;
+      /**
+       * How narrow the band is. 1 is about an octave and a half, and 20 is little more than a single tone. From 0.1 to 20, usually 1.
+       */
+      lowMidQ?: Knob;
+      /**
+       * The middle of the band. From 20 to 20000, usually 1000.
+       */
+      midHz?: Knob;
+      /**
+       * Turns the body of voices and instruments up or down. Too much of it sounds like a telephone. From -24 to 24, usually 0.
+       */
+      midGainDb?: Knob;
+      /**
+       * How narrow the band is. 1 is about an octave and a half, and 20 is little more than a single tone. From 0.1 to 20, usually 1.
+       */
+      midQ?: Knob;
+      /**
+       * The middle of the band. From 20 to 20000, usually 3000.
+       */
+      highMidHz?: Knob;
+      /**
+       * Turns the bite and the clarity up or down. Too much of it sounds harsh. From -24 to 24, usually 0.
+       */
+      highMidGainDb?: Knob;
+      /**
+       * How narrow the band is. 1 is about an octave and a half, and 20 is little more than a single tone. From 0.1 to 20, usually 1.
+       */
+      highMidQ?: Knob;
+      /**
+       * Where the shelf starts. Everything above it is turned up or down. From 20 to 20000, usually 10000.
+       */
+      highShelfHz?: Knob;
+      /**
+       * Turns the air up or down, for a brighter or a duller sound. From -24 to 24, usually 0.
+       */
+      highShelfGainDb?: Knob;
+      /**
+       * How suddenly the shelf starts. Above 0.707, the sound right next to it is turned the other way. From 0.1 to 20, usually 0.707.
+       */
+      highShelfQ?: Knob;
+    };
+    /**
      * Takes away what is below a cutoff, which makes the sound thinner.
      */
     highPass: {

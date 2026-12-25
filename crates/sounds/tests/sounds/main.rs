@@ -5,6 +5,7 @@
     reason = "the same input gives exactly the same samples, so some are compared exactly"
 )]
 
+mod equalizer;
 mod filter;
 mod knobs;
 mod measure;
