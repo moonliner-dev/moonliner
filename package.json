@@ -13,6 +13,7 @@
     "generate": "bun scripts/generate.ts",
     "pack": "bun scripts/pack.ts",
     "release": "bun scripts/release.ts",
+    "try-install": "bun scripts/try-install.ts",
     "check": "bun run check:rust && bun run build:engine --check && bun run check:typescript && bun run check:repository",
     "check:rust": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked && RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps",
     "check:typescript": "biome ci && tsc --build && bun test",

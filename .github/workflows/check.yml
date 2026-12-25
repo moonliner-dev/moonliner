@@ -39,4 +39,6 @@ jobs:
       # The same file runs everywhere, but each processor turns it into its own code.
       - run: bun install --frozen-lockfile
       - run: bun run build:engine --check
+      - run: bunx tsc --build
       - run: bun test packages/engine
+      - run: bun run try-install

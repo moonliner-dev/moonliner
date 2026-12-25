@@ -20,6 +20,8 @@ Node runs a song that is written in TypeScript, but refuses TypeScript in `node_
   need only one of them, and for web pages.
 - **`tsc` turns each package into JavaScript and types**, file by file. Whoever builds a web page has a
   bundler already, so we don't need one.
+- **CI follows the README** with the packed packages: in empty projects on three systems, with npm, pnpm
+  and Bun.
 
 ## Consequences
 
