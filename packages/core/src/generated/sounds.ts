@@ -27,5 +27,66 @@ export interface Sounds {
   /**
    * The effects, by name.
    */
-  effects: {};
+  effects: {
+    /**
+     * Leaves only what is around a cutoff, as if the sound came out of a small radio.
+     */
+    bandPass: {
+      /**
+       * The middle of what is left of the sound. From 20 to 20000, usually 1000.
+       */
+      cutoffHz?: Knob;
+      /**
+       * How narrow the band is. 1 is about an octave and a half, and 20 is little more than a single tone. From 0.1 to 20, usually 1.
+       */
+      q?: Knob;
+    };
+    /**
+     * Takes away what is below a cutoff, which makes the sound thinner.
+     */
+    highPass: {
+      /**
+       * Where the lows start to disappear. 30 takes away only rumble, 150 makes room for a bass, and from 500 up the sound gets thin. From 20 to 20000, usually 30.
+       */
+      cutoffHz?: Knob;
+      /**
+       * How much quieter the sound gets with each octave beyond the cutoff. "24dB" cuts more clearly. Usually "12dB".
+       */
+      slope?: "12dB" | "24dB";
+      /**
+       * How much the cutoff itself stands out, where 1 is as loud as it came in. 0.707 is neutral, and from about 4 up the cutoff whistles. From 0.5 to 20, usually 0.707.
+       */
+      resonance?: Knob;
+    };
+    /**
+     * Takes away what is above a cutoff, which makes the sound darker.
+     */
+    lowPass: {
+      /**
+       * Where the highs start to disappear. A low cutoff sounds dark and far away, and one that rises slowly opens the sound up. From 20 to 20000, usually 1000.
+       */
+      cutoffHz?: Knob;
+      /**
+       * How much quieter the sound gets with each octave beyond the cutoff. "24dB" cuts more clearly. Usually "12dB".
+       */
+      slope?: "12dB" | "24dB";
+      /**
+       * How much the cutoff itself stands out, where 1 is as loud as it came in. 0.707 is neutral, and from about 4 up the cutoff whistles. From 0.5 to 20, usually 0.707.
+       */
+      resonance?: Knob;
+    };
+    /**
+     * Takes away only what is around a cutoff, such as a hum.
+     */
+    notch: {
+      /**
+       * The middle of the gap. If it moves, it sweeps through the sound like a phaser. From 20 to 20000, usually 1000.
+       */
+      cutoffHz?: Knob;
+      /**
+       * How narrow the band is. 1 is about an octave and a half, and 20 is little more than a single tone. From 0.1 to 20, usually 1.
+       */
+      q?: Knob;
+    };
+  };
 }

@@ -1,29 +1,17 @@
 //! The plain tone.
 
-use moonliner_engine::{Frame, Recordings, Renderer};
-use moonliner_score::ValidScore;
+use moonliner_engine::Frame;
 use serde_json::{Value, json};
+
+use crate::studio::render;
 
 /// Renders a note from 0.5 to 1 second, in a song of 2 seconds.
 fn play(pitch: f64, bend: f64, velocity: f64, settings: &Value) -> Vec<Frame> {
     let note = json!({
         "at": 960, "length": 960, "pitch": pitch, "bend": bend, "velocity": velocity
     });
-    let song = json!({
-        "version": 1,
-        "title": "Test",
-        "length": 3840,
-        "tempo": 120,
-        "meter": [{ "at": 0, "beats": 4, "unit": 4 }],
-        "tracks": [{
-            "id": "a",
-            "instrument": { "name": "tone", "settings": settings },
-            "notes": [note],
-        }],
-    });
-    let score = ValidScore::from_json(&song.to_string()).expect("the score is valid");
-    let renderer = Renderer::new(&score, &moonliner_sounds::library(), &Recordings::new());
-    renderer.expect("the tone exists").flatten().collect()
+    let instrument = json!({ "name": "tone", "settings": settings });
+    render(&json!([{ "id": "a", "instrument": instrument, "notes": [note] }]))
 }
 
 /// The loudest sample in the 5 ms before a time, which holds more than one wave.

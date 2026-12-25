@@ -1,0 +1,179 @@
+//! Every knob of every sound.
+
+use std::{cell::OnceCell, ops::Range};
+
+use moonliner_engine::{Description, Frame, Recordings, Values};
+use serde_json::{Value, json};
+
+use crate::{
+    measure::{difference, peak, sharpness},
+    studio::{QUARTER, jump, noise, note, play_through_in, render_song, set, sine_at, solo},
+};
+
+/// A sound, the settings that make its knobs matter, and two values for each knob.
+type Row = (&'static str, Value, Vec<Knob>);
+type Knob = (String, f64, f64);
+
+fn row(name: &'static str, settings: Value, knobs: &[(&str, f64, f64)]) -> Row {
+    let knobs = knobs.iter();
+    let knobs = knobs.map(|&(knob, from, to)| (knob.to_owned(), from, to));
+    (name, settings, knobs.collect())
+}
+
+fn tone_rows() -> Vec<Row> {
+    let cutoff = ("cutoffHz", 500.0, 3000.0);
+    let pass = [cutoff, ("resonance", 0.5, 4.0)];
+    let band = [cutoff, ("q", 0.5, 4.0)];
+    vec![
+        row("lowPass", json!({}), &pass),
+        row("highPass", json!({ "slope": "24dB" }), &pass),
+        row("bandPass", json!({}), &band),
+        row("notch", json!({}), &band),
+    ]
+}
+
+fn plain_row() -> Row {
+    row(
+        "tone",
+        json!({}),
+        &[
+            ("attackSeconds", 0.001, 0.05),
+            ("releaseSeconds", 0.01, 0.1),
+        ],
+    )
+}
+
+/// All knobs that can move, each with the name of its sound and its usual value.
+fn moving(sound: &Description) -> Vec<(String, String, f64)> {
+    let settings = sound.settings.iter();
+    let moving = settings.filter_map(|setting| match setting.values {
+        Values::Number {
+            can_move: true,
+            usual,
+            ..
+        } => Some((sound.name.clone(), setting.name.clone(), usual)),
+        _ => None,
+    });
+    moving.collect()
+}
+
+/// Plays a sound with a knob that stays at its first value, one that stays at its second, and one
+/// that jumps from the first to the second. The jumping one has to sound like the first in one part
+/// of the song, and like the second in another.
+fn assert_moves(
+    rows: Vec<Row>,
+    descriptions: &[Description],
+    jump_at: u32,
+    [before, after]: [Range<usize>; 2],
+    play: impl Fn(&str, &Value) -> Vec<Frame>,
+) {
+    let moving: Vec<_> = descriptions.iter().flat_map(moving).collect();
+    let mut forgotten = moving.clone();
+    for (name, settings, knobs) in rows {
+        // The settings sound the same with any knob that is at its usual value.
+        let plain = OnceCell::new();
+        for (knob, from, to) in knobs {
+            let is_this =
+                |(sound, other, _): &(String, String, f64)| sound == name && *other == knob;
+            forgotten.retain(|knob| !is_this(knob));
+            let usual = moving.iter().find(|knob| is_this(knob));
+            let is_plain =
+                settings.get(&knob).is_none() && usual.is_some_and(|(_, _, usual)| *usual == from);
+            let play = |value: Value| {
+                let mut audio = play(name, &set(&settings, &knob, value));
+                audio.resize(after.end, [0.0; 2]);
+                audio
+            };
+            let own = OnceCell::new();
+            let first = if is_plain { &plain } else { &own };
+            let first = first.get_or_init(|| play(json!(from)));
+            let last = play(json!(to));
+            let jumping = play(jump(from, jump_at, to));
+            for (still, other, part) in [(first, &last, &before), (&last, first, &after)] {
+                let wrong = difference(&jumping[part.clone()], &still[part.clone()]);
+                assert!(wrong < 1e-3, "{knob} of {name} is off by {wrong}");
+                let heard = difference(&other[part.clone()], &still[part.clone()]);
+                assert!(heard > 0.01, "{knob} of {name} only changes {heard}");
+            }
+        }
+    }
+    assert!(forgotten.is_empty(), "{forgotten:?} never move");
+}
+
+/// Plays a sound through an effect whose knob jumps after half a second, for long enough to settle.
+fn play_effect(name: &str, settings: &Value, input: Vec<[f32; 2]>) -> Vec<Frame> {
+    let effect = json!({ "name": name, "settings": settings });
+    play_through_in(&json!({ "length": 2400 }), &json!([effect]), input)
+}
+
+/// An effect that looks ahead can hear the jump a little early, and half a second later it has
+/// settled.
+#[test]
+fn moves_every_knob_of_every_effect() {
+    // Noise that is loud and quiet in turn, for 50 ms each, and not the same on both sides.
+    let level = |i: usize| {
+        if (i / 2400).is_multiple_of(2) {
+            0.5
+        } else {
+            0.05
+        }
+    };
+    let frames = noise().zip(noise().skip(1000)).take(2400 * 25).enumerate();
+    let input = frames.map(|(i, ([left, _], [right, _]))| [left * level(i), right * level(i)]);
+    let input: Vec<_> = input.collect();
+    assert_moves(
+        tone_rows(),
+        &moonliner_sounds::library().describe_effects(),
+        960,
+        [0..940 * 25, 1920 * 25..2400 * 25],
+        |name, settings| play_effect(name, settings, input.clone()),
+    );
+}
+
+/// The corners of a tone of 100 Hz are smaller than 0.0002 of its level, and a jump by half of the
+/// level has one of 0.5.
+#[test]
+fn never_clicks_when_a_knob_of_an_effect_jumps() {
+    let rows = tone_rows();
+    for (name, settings, knobs) in rows {
+        for (knob, from, to) in knobs {
+            for (from, to) in [(from, to), (to, from)] {
+                let settings = set(&settings, &knob, jump(from, 961, to));
+                let audio = play_effect(name, &settings, sine_at(100.0, 0.5));
+                let (before, after) = audio[..2400 * 25].split_at(961 * 25);
+                let still = |part: &[Frame]| (peak(part), sharpness(part));
+                let (before, settled) = (still(&before[QUARTER / 2..]), still(&after[QUARTER..]));
+                let click = sharpness(&after[..QUARTER]) - before.1.max(settled.1);
+                let click = click / before.0.max(settled.0).max(0.5);
+                assert!(click < 0.02, "{click} from {knob} of {name} at {to}");
+            }
+        }
+    }
+}
+
+#[test]
+fn moves_every_knob_of_the_tone() {
+    assert_moves_between_notes(vec![plain_row()]);
+}
+
+/// Lets each knob of some instruments jump between two notes, once the first has faded.
+fn assert_moves_between_notes(rows: Vec<Row>) {
+    let library = moonliner_sounds::library();
+    let mut descriptions = library.describe_instruments();
+    descriptions.retain(|instrument| rows.iter().any(|(name, ..)| *name == instrument.name));
+    assert_moves(
+        rows,
+        &descriptions,
+        400,
+        [0..400 * 25, 420 * 25..700 * 25],
+        |name, settings| {
+            // The second note slides in from the first, if there is a glide.
+            let mut notes = [(0, 60.0), (30, 65.0), (420, 60.0), (450, 65.0)]
+                .map(|(at, pitch)| note(at, 120, pitch));
+            for soft in [1, 3] {
+                notes[soft]["velocity"] = json!(0.7);
+            }
+            render_song(&library, &solo(name, settings, &notes), &Recordings::new())
+        },
+    );
+}
