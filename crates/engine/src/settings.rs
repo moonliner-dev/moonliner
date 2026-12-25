@@ -147,15 +147,15 @@ impl<'a> Settings<'a> {
             None => true,
         });
         if chosen.is_none() {
-            let names: Vec<_> = options.iter().map(|(option, _)| *option).collect();
-            match given {
-                Some(Setting::Text(text)) => self.problems.push(Problem::unknown(
-                    self.path_of(name),
-                    text,
-                    "options",
-                    &names,
-                )),
-                _ => self.wrong(name, &format!("must be one of these: {}", names.join(", "))),
+            let names = options.iter().map(|(option, _)| *option);
+            if let Some(Setting::Text(text)) = given {
+                let (path, names) = (self.path_of(name), names.collect::<Vec<_>>());
+                self.problems
+                    .push(Problem::unknown(path, text, "options", &names));
+            } else {
+                // The quotes tell the text "4" from the number.
+                let names: Vec<_> = names.map(|name| format!("\"{name}\"")).collect();
+                self.wrong(name, &format!("must be one of these: {}", names.join(", ")));
             }
         }
         chosen.unwrap_or(&options[0]).1

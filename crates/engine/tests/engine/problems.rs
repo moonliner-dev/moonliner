@@ -62,7 +62,9 @@ fn lists_everything_that_does_not_fit() {
         format!(
             "{a}[3].settings.moves: is \"up\", but must be one of the options: evenly, byRatio, withTempo"
         ),
-        format!("{a}[4].settings.moves: must be one of these: evenly, byRatio, withTempo"),
+        format!(
+            "{a}[4].settings.moves: must be one of these: \"evenly\", \"byRatio\", \"withTempo\""
+        ),
         format!(
             "{a}[5].settings.tims: is \"tims\", but must be one of the settings: \
              times, timesByRatio, timesInTicks, moves"
