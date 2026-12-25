@@ -1,0 +1,13 @@
+//! What the instruments and effects sound like, measured from the audio of a score.
+
+#![expect(
+    clippy::float_cmp,
+    reason = "the same input gives exactly the same samples, so some are compared exactly"
+)]
+
+mod filter;
+mod knobs;
+mod measure;
+mod same_audio;
+mod studio;
+mod tone;

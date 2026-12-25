@@ -1,0 +1,60 @@
+//! The same score has to give the same audio everywhere.
+
+use moonliner_engine::Frame;
+use serde_json::json;
+
+use crate::studio::play_through;
+
+/// FNV-1a, a checksum that is short enough to write here.
+struct Checksum(u64);
+
+impl Checksum {
+    fn add(&mut self, audio: &[Frame]) {
+        for byte in audio
+            .iter()
+            .flatten()
+            .flat_map(|sample| sample.to_bits().to_le_bytes())
+        {
+            self.0 = (self.0 ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+}
+
+/// Continuous integration runs this on Linux, macOS and Windows, and on both Intel and
+/// ARM processors. The number may only change together with a change to the sound that is
+/// intended and that another test covers.
+#[test]
+fn gives_the_same_audio_on_every_computer() {
+    let mut checksum = Checksum(0xcbf2_9ce4_8422_2325);
+    add_effects(&mut checksum);
+    assert_eq!(checksum.0, 1_737_549_998_207_783_076);
+}
+
+fn chirp() -> Vec<[f32; 2]> {
+    let times = (0..48_000_u16).map(|i| f64::from(i) / 48_000.0);
+    #[expect(clippy::cast_possible_truncation, reason = "recordings are 32-bit")]
+    let samples = times.map(|now| libm::sin(9e4 * now * now) as f32);
+    samples.map(|sample| [sample, -sample * 0.5]).collect()
+}
+
+fn add_effects(checksum: &mut Checksum) {
+    let from_to = |from: f64, to: f64| {
+        json!({ "keys": [
+            { "at": 0, "value": from, "ease": [0.4, 0, 0.6, 1] }, { "at": 3840, "value": to }
+        ] })
+    };
+    let effects = [
+        (
+            "lowPass",
+            json!({ "cutoffHz": from_to(300.0, 9000.0), "slope": "24dB" }),
+        ),
+        (
+            "highPass",
+            json!({ "cutoffHz": 50, "resonance": from_to(0.5, 3.0) }),
+        ),
+        ("bandPass", json!({ "cutoffHz": from_to(2000.0, 200.0) })),
+        ("notch", json!({ "q": from_to(4.0, 0.3) })),
+    ];
+    let chain = effects.map(|(name, settings)| json!({ "name": name, "settings": settings }));
+    checksum.add(&play_through(&json!(chain), chirp()));
+}

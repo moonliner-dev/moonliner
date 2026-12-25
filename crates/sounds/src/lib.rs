@@ -3,6 +3,9 @@
 //! They use nothing of the [engine](moonliner_engine) that isn't open to everybody, so they
 //! also show how to make your own.
 
+mod controls;
+mod dsp;
+mod effects;
 mod instruments;
 
 use moonliner_engine::Library;
@@ -17,5 +20,29 @@ pub fn library() -> Library {
         "Plays a plain sine wave, which has no overtones.",
         instruments::Tone::new,
     );
+    add_effects(&mut library);
     library
+}
+
+fn add_effects(library: &mut Library) {
+    library.add_effect(
+        "lowPass",
+        "Takes away what is above a cutoff, which makes the sound darker.",
+        effects::Filter::low_pass,
+    );
+    library.add_effect(
+        "highPass",
+        "Takes away what is below a cutoff, which makes the sound thinner.",
+        effects::Filter::high_pass,
+    );
+    library.add_effect(
+        "bandPass",
+        "Leaves only what is around a cutoff, as if the sound came out of a small radio.",
+        effects::Filter::band_pass,
+    );
+    library.add_effect(
+        "notch",
+        "Takes away only what is around a cutoff, such as a hum.",
+        effects::Filter::notch,
+    );
 }
