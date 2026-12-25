@@ -41,7 +41,7 @@
 //! }
 //!
 //! let mut library = Library::default();
-//! library.add_instrument("owner/square", |_| Square);
+//! library.add_instrument("owner/square", "Plays a square wave.", |_| Square);
 //!
 //! let score = ValidScore::from_json(
 //!     r#"{
@@ -67,6 +67,7 @@ mod audio;
 mod builder;
 mod clip;
 mod control;
+mod description;
 mod library;
 mod renderer;
 mod settings;
@@ -75,6 +76,7 @@ mod strip;
 
 pub use audio::{BLOCK, Block, Frame, SAMPLE_RATE, SILENCE, Time, samples};
 pub use control::Control;
+pub use description::{Description, SettingDescription, Values};
 pub use library::{Library, Recording, Recordings};
 pub use renderer::Renderer;
 pub use settings::Settings;

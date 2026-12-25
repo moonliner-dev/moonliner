@@ -8,9 +8,7 @@ use moonliner_engine::{
 
 /// A sine wave, which is the simplest sound there is. It has no overtones.
 pub(crate) struct Tone {
-    /// Seconds that a note takes to reach full level.
     attack: Control,
-    /// Seconds that a note takes to fade out after it is let go.
     release: Control,
 }
 
@@ -18,8 +16,18 @@ impl Tone {
     pub(crate) fn new(settings: &mut Settings<'_>) -> Self {
         // Anything shorter would click.
         Self {
-            attack: settings.number("attackSeconds", 0.005, 0.001..=10.0),
-            release: settings.number("releaseSeconds", 0.05, 0.001..=10.0),
+            attack: settings.number(
+                "attackSeconds",
+                "How long a note takes to reach its full level.",
+                0.005,
+                0.001..=10.0,
+            ),
+            release: settings.number(
+                "releaseSeconds",
+                "How long a note takes to fade out after it is let go.",
+                0.05,
+                0.001..=10.0,
+            ),
         }
     }
 }

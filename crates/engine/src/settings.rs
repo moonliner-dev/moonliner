@@ -4,17 +4,24 @@ use std::{collections::BTreeMap, ops::RangeInclusive};
 
 use moonliner_score::{Knob, Problem, Setting, Timeline};
 
-use crate::control::Control;
+use crate::{
+    control::Control,
+    description::{Description, SettingDescription, Values},
+};
 
 /// The settings that a score gives to an instrument or an effect.
 ///
-/// An instrument asks for each setting that it has, with the value it usually has and the
-/// values that make sense. If the score gives a value that doesn't, or a setting that
-/// nothing asks for, the score can't be rendered, and the error lists every such mistake.
-/// What is returned here is then the usual value.
+/// An instrument asks for each setting that it has, with a sentence about what it does, the
+/// value it usually has and the values that make sense. If the score gives a value that
+/// doesn't, or a setting that nothing asks for, the score can't be rendered, and the error
+/// lists every such mistake. What is returned here is then the usual value.
 ///
-/// Always ask for the same settings with the same ranges, whatever their values are. Names are
-/// written in camel case, with the unit at the end if there is one, such as `cutoffHz`.
+/// Always ask for the same settings with the same ranges, whatever their values are and whether
+/// or not there is a sidechain. Names are written in camel case, with the unit at the end if
+/// there is one, such as `cutoffHz`.
+///
+/// Asking for a setting twice, or with a usual value that isn't in its range, is a mistake in
+/// the instrument, and panics. Describing the library finds such mistakes.
 pub struct Settings<'a> {
     given: &'a BTreeMap<String, Setting>,
     timeline: &'a Timeline,
@@ -22,7 +29,8 @@ pub struct Settings<'a> {
     path: String,
     has_sidechain: bool,
     uses_sidechain: bool,
-    asked: Vec<&'static str>,
+    /// What was asked for.
+    asked: Vec<SettingDescription>,
     problems: Vec<Problem>,
 }
 
@@ -47,12 +55,16 @@ impl<'a> Settings<'a> {
     /// A number that can move during the song.
     pub fn number(
         &mut self,
-        name: &'static str,
+        name: &str,
+        about: &str,
         usual: f64,
         range: RangeInclusive<f64>,
     ) -> Control {
-        let knob = self.knob(name, usual, &range);
-        Control::number(&knob, 0, self.timeline)
+        Control::number(
+            &self.knob(name, about, usual, &range, true),
+            0,
+            self.timeline,
+        )
     }
 
     /// A number above 0 that moves by the same ratio in the same time. This suits a
@@ -61,27 +73,47 @@ impl<'a> Settings<'a> {
     /// # Panics
     ///
     /// Panics if the range has anything in it that isn't above 0.
-    pub fn ratio(&mut self, name: &'static str, usual: f64, range: RangeInclusive<f64>) -> Control {
+    pub fn ratio(
+        &mut self,
+        name: &str,
+        about: &str,
+        usual: f64,
+        range: RangeInclusive<f64>,
+    ) -> Control {
         assert!(
             *range.start() > 0.0,
             "{name} moves by ratio, so it can't be 0"
         );
-        let knob = self.knob(name, usual, &range);
-        Control::ratio(&knob, 0, self.timeline)
+        Control::ratio(
+            &self.knob(name, about, usual, &range, true),
+            0,
+            self.timeline,
+        )
     }
 
     /// A length in ticks that can move during the song. The value is in seconds, and follows
     /// the tempo. This suits an echo that repeats on the beat.
-    pub fn ticks(&mut self, name: &'static str, usual: f64, range: RangeInclusive<f64>) -> Control {
-        let knob = self.knob(name, usual, &range);
-        Control::ticks(&knob, self.timeline)
+    pub fn ticks(
+        &mut self,
+        name: &str,
+        about: &str,
+        usual: f64,
+        range: RangeInclusive<f64>,
+    ) -> Control {
+        Control::ticks(&self.knob(name, about, usual, &range, true), self.timeline)
     }
 
     /// A number that has to stay the same for the whole song. This is only for what can't
     /// change once the sound has started, such as the longest sound that has to fit in
     /// memory.
-    pub fn fixed(&mut self, name: &'static str, usual: f64, range: RangeInclusive<f64>) -> f64 {
-        match self.knob(name, usual, &range) {
+    pub fn fixed(
+        &mut self,
+        name: &str,
+        about: &str,
+        usual: f64,
+        range: RangeInclusive<f64>,
+    ) -> f64 {
+        match self.knob(name, about, usual, &range, false) {
             Knob::Fixed(value) => value,
             Knob::Moving(_) => {
                 self.wrong(name, "can't change during a song");
@@ -95,8 +127,12 @@ impl<'a> Settings<'a> {
     /// # Panics
     ///
     /// Panics if there are no options.
-    pub fn choice<T: Copy>(&mut self, name: &'static str, options: &[(&str, T)]) -> T {
-        self.asked.push(name);
+    pub fn choice<T: Copy>(&mut self, name: &str, about: &str, options: &[(&str, T)]) -> T {
+        let names = options
+            .iter()
+            .map(|(option, _)| (*option).to_owned())
+            .collect();
+        self.ask(name, about, Values::Choice { options: names });
         let given = self.given.get(name);
         let chosen = options.iter().find(|(option, _)| match given {
             Some(Setting::Text(text)) => text == option,
@@ -125,8 +161,32 @@ impl<'a> Settings<'a> {
         self.has_sidechain
     }
 
-    fn knob(&mut self, name: &'static str, usual: f64, range: &RangeInclusive<f64>) -> Knob {
-        self.asked.push(name);
+    fn ask(&mut self, name: &str, about: &str, values: Values) {
+        let is_new = self.asked.iter().all(|setting| setting.name != name);
+        assert!(is_new, "{name} is asked for twice");
+        self.asked.push(SettingDescription {
+            name: name.to_owned(),
+            about: about.to_owned(),
+            values,
+        });
+    }
+
+    fn knob(
+        &mut self,
+        name: &str,
+        about: &str,
+        usual: f64,
+        range: &RangeInclusive<f64>,
+        can_move: bool,
+    ) -> Knob {
+        assert!(range.contains(&usual), "{name} is usually out of its range");
+        let values = Values::Number {
+            usual,
+            lowest: *range.start(),
+            highest: *range.end(),
+            can_move,
+        };
+        self.ask(name, about, values);
         let knob = match self.given.get(name) {
             None => return usual.into(),
             Some(Setting::Number(knob)) => knob,
@@ -165,13 +225,28 @@ impl<'a> Settings<'a> {
         format!("{}.settings.{name}", self.path)
     }
 
+    /// Describes the instrument or effect, once it has read all it needs.
+    pub(crate) fn describe(self, name: &str, about: &str) -> Description {
+        Description {
+            name: name.to_owned(),
+            about: about.to_owned(),
+            settings: self.asked,
+            takes_sidechain: self.uses_sidechain,
+        }
+    }
+
     /// Everything that is wrong, once the instrument or effect has read all it needs.
     pub(crate) fn finish(mut self) -> Vec<Problem> {
+        let asked: Vec<_> = self
+            .asked
+            .iter()
+            .map(|setting| setting.name.as_str())
+            .collect();
         for name in self.given.keys() {
-            if !self.asked.contains(&name.as_str()) {
+            if !asked.contains(&name.as_str()) {
                 let path = self.path_of(name);
                 self.problems
-                    .push(Problem::unknown(path, name, "settings", &self.asked));
+                    .push(Problem::unknown(path, name, "settings", &asked));
             }
         }
         if self.has_sidechain && !self.uses_sidechain {

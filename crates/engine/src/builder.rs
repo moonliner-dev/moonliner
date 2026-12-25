@@ -141,7 +141,7 @@ impl<'a> Builder<'a> {
         let library = self.library;
         let score::Instrument { name, settings } = &track.instrument;
         let path = format!("{path}.instrument");
-        let Some(make) = library.instruments.get(name) else {
+        let Some(entry) = library.instruments.get(name) else {
             let known: Vec<_> = library.instruments.keys().map(String::as_str).collect();
             let path = format!("{path}.name");
             self.problems
@@ -149,7 +149,7 @@ impl<'a> Builder<'a> {
             return Vec::new();
         };
         let mut settings = Settings::new(settings, false, &path, &self.timeline);
-        let instrument = make(&mut settings);
+        let instrument = (entry.make)(&mut settings);
         self.problems.extend(settings.finish());
 
         let timeline = &self.timeline;
@@ -276,7 +276,7 @@ impl<'a> Builder<'a> {
     /// Makes an effect, and finds the strip that it listens to.
     fn effect(&mut self, effect: &score::Effect, path: &str) -> Option<Fitted> {
         let library = self.library;
-        let Some(make) = library.effects.get(&effect.name) else {
+        let Some(entry) = library.effects.get(&effect.name) else {
             let known: Vec<_> = library.effects.keys().map(String::as_str).collect();
             let path = format!("{path}.name");
             self.problems
@@ -288,7 +288,7 @@ impl<'a> Builder<'a> {
             sidechain.and_then(|id| self.strips.iter().position(|strip| strip.id == *id));
         let mut settings =
             Settings::new(&effect.settings, sidechain.is_some(), path, &self.timeline);
-        let effect = make(&mut settings);
+        let effect = (entry.make)(&mut settings);
         self.problems.extend(settings.finish());
         Some(Fitted { effect, sidechain })
     }
