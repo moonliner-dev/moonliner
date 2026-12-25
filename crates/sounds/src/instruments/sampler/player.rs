@@ -50,6 +50,11 @@ impl Player {
         self.resampler.read(frames, place, speed)
     }
 
+    /// Leaves out a frame that nobody hears.
+    pub(super) fn skip(&mut self, speed: f64) {
+        self.place += speed;
+    }
+
     fn frame(&self, at: usize) -> Frame {
         match &self.repeat {
             Some(repeat) => repeat.frame(&self.recording, at),

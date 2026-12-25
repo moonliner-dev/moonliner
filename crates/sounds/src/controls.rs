@@ -12,8 +12,9 @@ mod seed;
 mod sweep;
 mod velocity;
 
-pub(crate) use dial::{Dial, GLIDE, HIGHEST, LOWEST, Range, SHARPEN};
-pub(crate) use envelope::{Envelope, UsualEnvelope};
+pub(crate) use dial::{Dial, GLIDE, HIGHEST, LOWEST, Range, SHARPEN, TURN};
+pub(crate) use envelope::Envelope;
+pub use envelope::UsualEnvelope;
 pub(crate) use movement::Movement;
 pub(crate) use pace::Pace;
 pub(crate) use phrase::{Phrase, PhraseBlock, Phrasing};

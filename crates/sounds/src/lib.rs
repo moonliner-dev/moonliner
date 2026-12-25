@@ -39,6 +39,16 @@ mod instruments;
 
 use moonliner_engine::Library;
 
+pub use instruments::{Multisample, MultisampleError};
+
+/// What a [`Multisample`] is made of.
+pub mod multisample {
+    pub use crate::{
+        controls::UsualEnvelope,
+        instruments::{Loop, Stops, Trigger, Zone},
+    };
+}
+
 /// A library with everything that comes with Moonliner. Your own instruments and effects can
 /// be added to it.
 #[must_use]

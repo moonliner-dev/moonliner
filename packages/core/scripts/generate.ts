@@ -1,7 +1,8 @@
 /**
  * Writes the TypeScript types that follow from the Rust crates: the score format from
- * `crates/score`, and the settings of every instrument and effect from `crates/sounds`. With
- * `--check`, only reports whether the written types are up to date.
+ * `crates/score`, and from `crates/sounds` the settings of every instrument and effect, and the
+ * format of an instrument that is made of many recordings. With `--check`, only reports whether
+ * the written types are up to date.
  */
 
 import { $ } from "bun";
@@ -89,8 +90,10 @@ async function write(name: string, crate: string, schema: JSONSchema, imports = 
 const score = await $`cargo run --quiet --package moonliner-score --example schema`.text();
 await write("score", "score", JSON.parse(score, keepReference));
 
-const { instruments, effects } =
-  await $`cargo run --quiet --package moonliner-sounds --example describe`.json();
+const described = await $`cargo run --quiet --package moonliner-sounds --example describe`.text();
+const { instruments, effects, multisample } = JSON.parse(described, keepReference);
+await write("multisample", "sounds", multisample);
+
 const sounds: JSONSchema = {
   title: "Sounds",
   description:

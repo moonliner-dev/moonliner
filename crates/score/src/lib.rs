@@ -34,7 +34,7 @@ pub use model::{
     AudioTrack, Bus, Channel, Clip, Effect, Instrument, MASTER, Marker, Master, Meter, Note,
     Recording, Score, Section, Send, Tick, Track,
 };
-pub use problems::{Problem, Problems};
+pub use problems::{Problem, Problems, is_name};
 pub use routing::Source;
 pub use timeline::{Position, Timeline};
 pub use valid::{ScoreError, ValidScore};

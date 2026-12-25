@@ -442,9 +442,8 @@ impl<'a> Checker<'a> {
     }
 
     fn name(&mut self, name: &str, path: &str) {
-        static PATTERN: LazyLock<Regex> = LazyLock::new(|| compile(NAME));
         self.require(
-            PATTERN.is_match(name),
+            is_name(name),
             || format!("{path}.name"),
             "must look like owner/organ",
         );
@@ -509,6 +508,14 @@ impl<'a> Checker<'a> {
             );
         }
     }
+}
+
+/// Whether a score can use an instrument or an effect with this name. The form only matters if
+/// there is an owner in front, because a library says which names there are without one.
+#[must_use]
+pub fn is_name(name: &str) -> bool {
+    static PATTERN: LazyLock<Regex> = LazyLock::new(|| compile(NAME));
+    PATTERN.is_match(name)
 }
 
 fn compile(pattern: &str) -> Regex {
