@@ -505,6 +505,18 @@ fn metal_rows() -> Vec<Row> {
                 ("width", 0.0, 1.0),
             ],
         ),
+        row(
+            "cowbell",
+            json!({ "variation": 0.5, "decaySeconds": 0.2 }),
+            &[
+                ("tuneHz", 300.0, 700.0),
+                ("toneHz", 600.0, 2000.0),
+                ("strikeLevel", 0.0, 1.0),
+                ("decaySeconds", 0.05, 0.2),
+                drive,
+                variation,
+            ],
+        ),
     ]
 }
 

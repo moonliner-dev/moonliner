@@ -21,7 +21,7 @@ fn starts_on_time_and_never_gets_too_loud() {
         // Together they make a kit, in which the metal is far quieter than the skins.
         let expected = match drum {
             "hat" => 0.12..0.35,
-            "cymbal" => 0.3..0.5,
+            "cymbal" | "cowbell" => 0.3..0.5,
             _ => 0.6..1.0,
         };
         assert_within(peak_level, expected);
@@ -159,7 +159,7 @@ fn sounds_softer_and_duller_when_it_is_hit_softly() {
         // A skin loses its highs. Wires, metal and hands keep almost all of them.
         let expected = match drum {
             "kick" => -24.1..-22.0,
-            "rim" => -18.2..-16.0,
+            "rim" | "cowbell" => -18.2..-16.0,
             _ => -14.6..-13.0,
         };
         assert_within(duller, expected);

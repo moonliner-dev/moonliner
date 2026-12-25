@@ -52,6 +52,39 @@ export interface Sounds {
       seed?: number;
     };
     /**
+     * Plays cowbells, which can also play the melodies of phonk. Note 60 plays the bell as it is set, and other notes higher or lower.
+     */
+    cowbell: {
+      /**
+       * The pitch of the bell, which is the lower of its two tones. The usual one is an octave above the note, so that a melody is in tune. 540 is an 808, 400 a large bell, and 800 a small one. From 100 to 4000, usually 523.251.
+       */
+      tuneHz?: Knob;
+      /**
+       * What the bell sounds like. 600 is dull and hollow, 850 usual, and 2500 thin and sharp. From 200 to 8000, usually 850.
+       */
+      toneHz?: Knob;
+      /**
+       * How much the stick stands out at the start. Little of it lets the bell sing like a lead, and much of it is short and dry. From 0 to 1, usually 0.8.
+       */
+      strikeLevel?: Knob;
+      /**
+       * How long the bell rings. 0.2 is muted, 0.8 usual, and 2 rings through the bar. Each hit keeps the value that it starts with. From 0.02 to 6, usually 0.8.
+       */
+      decaySeconds?: Knob;
+      /**
+       * How hard the bell is driven. 6 makes it fuller, and from 18 up it is the distorted bell of phonk. From 0 to 48, usually 3.
+       */
+      driveDb?: Knob;
+      /**
+       * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.
+       */
+      variation?: Knob;
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0.
+       */
+      seed?: number;
+    };
+    /**
      * Plays crash and ride cymbals. Note 60 plays them as they are set, and other notes higher or lower.
      */
     cymbal: {

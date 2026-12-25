@@ -19,6 +19,9 @@ const AVERAGE: f64 = 2.147;
 pub(super) struct Metal([Square; 6]);
 
 impl Metal {
+    /// How much higher the second wave of a cowbell is than the first.
+    pub(super) const COWBELL: f64 = PITCHES[5] / PITCHES[4];
+
     pub(super) fn new(random: &mut Random) -> Self {
         Self(PITCHES.map(|_| Square::new(random)))
     }
