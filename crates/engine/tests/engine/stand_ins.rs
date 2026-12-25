@@ -3,8 +3,8 @@
 use std::f64::consts::TAU;
 
 use moonliner_engine::{
-    BLOCK, Block, Control, Effect, Frame, Instrument, Library, Note, SAMPLE_RATE, Settings, Time,
-    Voice, samples,
+    BLOCK, Block, Control, Effect, Frame, Instrument, Library, Note, Recording, SAMPLE_RATE,
+    Settings, Time, Voice, samples,
 };
 
 pub fn library() -> Library {
@@ -12,6 +12,7 @@ pub fn library() -> Library {
     library.add_instrument("test/wave", "Plays a sine wave.", |_| Wave);
     library.add_instrument("test/click", "Plays a single frame.", Click::new);
     library.add_instrument("test/hat", "Is stopped by the next note.", |_| Hat);
+    library.add_instrument("test/player", "Plays a recording.", Player::new);
     library.add_effect("test/volume", "Multiplies the sound.", Volume::new);
     library.add_effect("test/echo", "Repeats the sound once.", Echo::new);
     library.add_effect(
@@ -113,6 +114,38 @@ struct HatVoice;
 impl Voice for HatVoice {
     fn process(&mut self, _: Time, out: &mut [Frame]) {
         out.fill([1.0; 2]);
+    }
+}
+
+/// Plays a recording from its start on every note.
+struct Player(Recording);
+
+impl Player {
+    fn new(settings: &mut Settings<'_>) -> Self {
+        Self(settings.recording("recording", "What to play."))
+    }
+}
+
+impl Instrument for Player {
+    fn play(&self, notes: &[Note], index: usize) -> Box<dyn Voice> {
+        Box::new(PlayerVoice {
+            recording: self.0.clone(),
+            start: notes[index].start,
+        })
+    }
+}
+
+struct PlayerVoice {
+    recording: Recording,
+    start: Time,
+}
+
+impl Voice for PlayerVoice {
+    fn process(&mut self, start: Time, out: &mut [Frame]) {
+        let from = usize::try_from(start - self.start).expect("the note has started");
+        for (frame, recorded) in out.iter_mut().zip(self.recording.iter().skip(from)) {
+            *frame = recorded.map(f64::from);
+        }
     }
 }
 

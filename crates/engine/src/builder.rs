@@ -19,7 +19,8 @@ use crate::{
 pub(crate) struct Builder<'a> {
     score: &'a ValidScore,
     library: &'a Library,
-    recordings: &'a Recordings,
+    /// The recordings of the score. One that isn't loaded is silent.
+    recordings: Recordings,
     timeline: Timeline,
     strips: Vec<Strip>,
     /// When the last sound comes out of each strip, not counting its lag.
@@ -63,22 +64,32 @@ impl<'a> Builder<'a> {
     pub(crate) fn new(
         score: &'a ValidScore,
         library: &'a Library,
-        recordings: &'a Recordings,
+        recordings: &Recordings,
     ) -> Self {
+        let mut problems = Vec::new();
+        let recordings = score.recordings.iter().enumerate().map(|(i, recording)| {
+            let loaded = recordings.get(&recording.id).cloned();
+            if loaded.is_none() {
+                problems.push(Problem {
+                    path: format!("recordings[{i}]"),
+                    message: "isn't loaded".to_owned(),
+                });
+            }
+            (recording.id.clone(), loaded.unwrap_or_default())
+        });
         Self {
             score,
             library,
-            recordings,
+            recordings: recordings.collect(),
             timeline: Timeline::new(score),
             strips: Vec::new(),
             ends: Vec::new(),
             cables: HashMap::new(),
-            problems: Vec::new(),
+            problems,
         }
     }
 
     pub(crate) fn build(mut self) -> Result<Song, Problems> {
-        self.check_recordings();
         for source in self.score.mixing_order() {
             self.source(source);
         }
@@ -105,17 +116,6 @@ impl<'a> Builder<'a> {
             strips: self.strips,
             lead,
         })
-    }
-
-    fn check_recordings(&mut self) {
-        for (i, recording) in self.score.recordings.iter().enumerate() {
-            if !self.recordings.contains_key(&recording.id) {
-                self.problems.push(Problem {
-                    path: format!("recordings[{i}]"),
-                    message: "isn't loaded".to_owned(),
-                });
-            }
-        }
     }
 
     fn source(&mut self, source: Source) {
@@ -148,7 +148,7 @@ impl<'a> Builder<'a> {
                 .push(Problem::unknown(path, name, "instruments", &known));
             return Vec::new();
         };
-        let mut settings = Settings::new(settings, false, &path, &self.timeline);
+        let mut settings = Settings::new(settings, false, &path, &self.timeline, &self.recordings);
         let instrument = (entry.make)(&mut settings);
         self.problems.extend(settings.finish());
 
@@ -286,8 +286,13 @@ impl<'a> Builder<'a> {
         let sidechain = effect.sidechain.as_ref();
         let sidechain =
             sidechain.and_then(|id| self.strips.iter().position(|strip| strip.id == *id));
-        let mut settings =
-            Settings::new(&effect.settings, sidechain.is_some(), path, &self.timeline);
+        let mut settings = Settings::new(
+            &effect.settings,
+            sidechain.is_some(),
+            path,
+            &self.timeline,
+            &self.recordings,
+        );
         let effect = (entry.make)(&mut settings);
         self.problems.extend(settings.finish());
         Some(Fitted { effect, sidechain })

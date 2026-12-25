@@ -77,9 +77,10 @@ impl Library {
 }
 
 fn describe<T: ?Sized>(entries: &BTreeMap<String, Entry<T>>) -> Vec<Description> {
-    let (nothing, timeline) = (BTreeMap::new(), Timeline::default());
+    let (nothing, recordings) = (BTreeMap::new(), Recordings::new());
+    let timeline = Timeline::default();
     let entries = entries.iter().map(|(name, Entry { about, make })| {
-        let mut settings = Settings::new(&nothing, false, "", &timeline);
+        let mut settings = Settings::new(&nothing, false, "", &timeline, &recordings);
         make(&mut settings);
         settings.describe(name, about)
     });

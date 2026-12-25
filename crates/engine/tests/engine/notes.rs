@@ -1,9 +1,9 @@
 //! Notes, and how they move.
 
-use moonliner_engine::Frame;
+use moonliner_engine::{Frame, Recordings};
 use serde_json::{Value, json};
 
-use crate::studio::{QUARTER, assert_near, peak, render, song, sounding};
+use crate::studio::{QUARTER, assert_near, click, peak, render, render_with, song, sounding};
 
 /// Renders one note as a sine wave.
 fn play(note: &Value) -> Vec<Frame> {
@@ -106,4 +106,23 @@ fn keeps_playing_until_the_song_is_over() {
     let silence = render(&song(&json!({})));
     assert_eq!(silence.len(), 4 * QUARTER);
     assert_eq!(peak(&silence), 0.0);
+}
+
+#[test]
+fn plays_a_recording_as_an_instrument() {
+    let recording: Vec<[f32; 2]> = vec![[0.5, 0.25]; 100];
+    let recordings = Recordings::from([("hit".to_owned(), recording.into())]);
+    let mut track = click("a", &json!({}));
+    track["instrument"] = json!({
+        "name": "test/player", "settings": { "recording": "hit" }
+    });
+    let song = song(&json!({
+        "recordings": [{ "id": "hit", "file": "hit.wav" }], "tracks": [track]
+    }));
+    let audio = render_with(&song, &[], &recordings).0;
+    assert_eq!(
+        sounding(&audio),
+        (QUARTER..QUARTER + 100).collect::<Vec<_>>()
+    );
+    assert_eq!(audio[QUARTER], [0.5, 0.25]);
 }
