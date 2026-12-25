@@ -3,6 +3,8 @@
 use std::ops::Deref;
 
 use serde::Deserialize;
+use serde_json::Value;
+use serde_path_to_error::{Path, Segment};
 
 use crate::{Problems, Score, Source, VERSION, model::whole_number, routing::mixing_order};
 
@@ -17,7 +19,7 @@ pub struct ValidScore(Score);
 pub enum ScoreError {
     /// The text isn't JSON, or it doesn't have the shape of a score. Reading stops at the
     /// first such problem.
-    #[error("the score can't be read: {}{error}", place(.path.as_deref()))]
+    #[error("the score can't be read: {}{error}", before_colon(.path.as_deref()))]
     Json {
         /// Where the problem is, if it is in one field.
         path: Option<String>,
@@ -90,18 +92,43 @@ impl Deref for ValidScore {
 
 fn read<'a, T: Deserialize<'a>>(json: &'a str) -> Result<T, ScoreError> {
     let mut deserializer = serde_json::Deserializer::from_str(json);
-    let value =
-        serde_path_to_error::deserialize(&mut deserializer).map_err(|error| ScoreError::Json {
-            // The path is `.` or `?` if the problem isn't in any one field.
-            path: Some(error.path().to_string()).filter(|path| path != "." && path != "?"),
+    let value = serde_path_to_error::deserialize(&mut deserializer).map_err(|error| {
+        let score = serde_json::from_str(json).unwrap_or_default();
+        let path = place(error.path(), &score);
+        ScoreError::Json {
+            // The path is empty or `?` if the problem isn't in any one field.
+            path: Some(path).filter(|path| !path.is_empty() && path != "?"),
             error: error.into_inner(),
-        })?;
+        }
+    })?;
     deserializer
         .end()
         .map_err(|error| ScoreError::Json { path: None, error })?;
     Ok(value)
 }
 
-fn place(path: Option<&str>) -> String {
+/// A path in a score, with the id of each track, bus or recording that it goes through.
+fn place(path: &Path, score: &Value) -> String {
+    let mut place = String::new();
+    let mut value = Some(score);
+    for segment in path {
+        value = value.and_then(|value| match segment {
+            Segment::Seq { index } => value.get(index),
+            Segment::Map { key } => value.get(key),
+            _ => None,
+        });
+        if !(place.is_empty() || matches!(segment, Segment::Seq { .. })) {
+            place.push('.');
+        }
+        place += &segment.to_string();
+        let id = value.filter(|_| matches!(segment, Segment::Seq { .. }));
+        if let Some(id) = id.and_then(|value| value.get("id")?.as_str()) {
+            place = format!("{place} ({id})");
+        }
+    }
+    place
+}
+
+fn before_colon(path: Option<&str>) -> String {
     path.map(|path| format!("{path}: ")).unwrap_or_default()
 }
