@@ -5,6 +5,7 @@ use serde::Serialize;
 /// Describes an instrument or an effect of a [`Library`](crate::Library), for people and for
 /// tools such as editors.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 #[serde(rename_all = "camelCase")]
 pub struct Description {
     /// The name that a score uses.
@@ -19,6 +20,7 @@ pub struct Description {
 
 /// Describes a setting of an instrument or an effect.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 #[serde(rename_all = "camelCase")]
 pub struct SettingDescription {
     /// The name that a score uses.
@@ -31,6 +33,7 @@ pub struct SettingDescription {
 
 /// The values that a setting can have.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 #[serde(
     rename_all = "camelCase",
     rename_all_fields = "camelCase",
