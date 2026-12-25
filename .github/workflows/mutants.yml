@@ -24,11 +24,15 @@ jobs:
       - uses: taiki-e/install-action@682ce6c3c696a4cd5168a05f98e51aa02b877941 # v2.89.1
         with:
           tool: cargo-mutants@27.1.0
+      # The baseline below only runs the tests of the packages that changed.
+      - run: cargo test --locked
       - run: |
           git diff origin/main...HEAD > "$RUNNER_TEMP/branch.diff"
+          # 2 means that some changes were missed, and 3 that some took too long.
           cargo mutants --in-diff "$RUNNER_TEMP/branch.diff" --in-place --test-workspace true \
-            --shard "$SHARD/8" --no-shuffle || [ $? -le 3 ] # 2 and 3 mean that some were missed.
-          { echo '```'; cat mutants.out/missed.txt mutants.out/timeout.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          cat mutants.out/missed.txt mutants.out/timeout.txt
+            --shard "$SHARD/8" --no-shuffle || [[ $? == [23] ]]
+          [ -d mutants.out ] || exit 0 # The branch has nothing to change.
+          { echo '```'; cat mutants.out/missed.txt mutants.out/timeout.txt; echo '```'; } |
+            tee -a "$GITHUB_STEP_SUMMARY"
         env:
           SHARD: ${{ matrix.shard }}
