@@ -20,7 +20,7 @@ afterAll(() => rm(folder, { recursive: true }));
 
 /** Runs the command in that folder, as people do. */
 async function moonliner(...args: string[]) {
-  const command = Bun.spawn(["node", here("./main.ts"), ...args], {
+  const command = Bun.spawn(["node", here("../dist/main.js"), ...args], {
     cwd: folder,
     stdout: "pipe",
     stderr: "pipe",

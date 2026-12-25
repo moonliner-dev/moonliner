@@ -4,13 +4,27 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moonliner-dev/moonliner.git",
+    "directory": "packages/engine"
+  },
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": "./dist/index.js",
   "imports": {
     "#file": {
-      "node": "./src/file.node.ts",
-      "default": "./src/file.ts"
+      "node": "./dist/file.node.js",
+      "default": "./dist/file.js"
     }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "LICENSE-*"
+  ],
+  "engines": {
+    "node": ">=22.18"
   },
   "dependencies": {
     "@moonliner/core": "workspace:*"

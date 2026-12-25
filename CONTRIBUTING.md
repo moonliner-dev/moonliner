@@ -40,10 +40,14 @@ The format is defined in `crates/score` and nowhere else, and the settings of an
 or an effect are where its code is. After a change to either, run `bun run generate` to
 update the TypeScript types, and commit the result.
 
-`packages/engine` has the engine as WebAssembly. `bun run build` builds it, and so does
-`bun run check`. Without Rust's `wasm32-unknown-unknown` target, the check skips it and the tests
-that need it, and says so. CI runs them all. After a change to the functions in `crates/wasm`,
-commit the JavaScript that the build writes.
+## The packages for JavaScript
+
+`bun run build` writes what npm gets of each package into its `dist` folder. The packages use each
+other from there, so build again after a change, or run `bun run check`, which does it too.
+
+`packages/engine` has the engine as WebAssembly. Without Rust's `wasm32-unknown-unknown` target,
+the build skips it, and the check skips the tests that need it, and says so. CI runs them all.
+After a change to the functions in `crates/wasm`, commit the JavaScript that the build writes.
 
 ## Rules
 

@@ -19,7 +19,7 @@
     "packages/cli": {
       "name": "moonliner",
       "version": "0.0.0",
-      "bin": "./src/main.ts",
+      "bin": "./dist/main.js",
       "dependencies": {
         "@moonliner/core": "workspace:*",
         "@moonliner/engine": "workspace:*",

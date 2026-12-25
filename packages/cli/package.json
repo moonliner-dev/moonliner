@@ -4,8 +4,21 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moonliner-dev/moonliner.git",
+    "directory": "packages/cli"
+  },
   "type": "module",
-  "bin": "./src/main.ts",
+  "bin": "./dist/main.js",
+  "sideEffects": [
+    "./dist/main.js"
+  ],
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "LICENSE-*"
+  ],
   "engines": {
     "node": ">=22.18"
   },

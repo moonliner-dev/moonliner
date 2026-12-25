@@ -38,5 +38,5 @@ jobs:
       - run: cargo test --locked --release
       # The same file runs everywhere, but each processor turns it into its own code.
       - run: bun install --frozen-lockfile
-      - run: bun run build --check
+      - run: bun run build:engine --check
       - run: bun test packages/engine
