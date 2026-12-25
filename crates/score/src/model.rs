@@ -260,7 +260,8 @@ pub struct Effect {
 }
 
 /// The way of a sound through the mixer: first the effects, then volume and pan, and from
-/// there to other places.
+/// there to other places. Where a volume or a pan jumps, it fades just before that,
+/// within 2 milliseconds, so that it doesn't click.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
 pub struct Channel {

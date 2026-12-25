@@ -9,7 +9,7 @@ use moonliner_score::{
 use crate::{
     audio::{BLOCK_TIME, Delay, SILENCE, Time, samples},
     clip::Clip,
-    control::Control,
+    control::{Control, Faded},
     library::{Library, Recordings},
     settings::Settings,
     sound::{Effect, Note},
@@ -43,7 +43,7 @@ pub(crate) struct Song {
 /// Sound that goes from a strip to a later one.
 struct Cable {
     from: usize,
-    gain: Control,
+    gain: Faded,
 }
 
 /// An effect, and the strip that it listens to.
@@ -170,7 +170,7 @@ impl<'a> Builder<'a> {
         let cues = track.notes.iter().enumerate().map(|(i, note)| Cue {
             start: part.notes[i].start,
             end: part.instrument.end(&part.notes, i),
-            gain: Control::gain(&note.gain_db, note.at, timeline),
+            gain: Control::gain(&note.gain_db, note.at, timeline).into(),
             sound: Sound::Note(part.clone(), i),
         });
         cues.collect()
@@ -184,7 +184,7 @@ impl<'a> Builder<'a> {
             Some(Cue {
                 start: sound.start,
                 end: sound.end,
-                gain: Control::gain(&clip.gain_db, clip.at, &self.timeline),
+                gain: Control::gain(&clip.gain_db, clip.at, &self.timeline).into(),
                 sound: Sound::Clip(sound),
             })
         });
@@ -246,8 +246,8 @@ impl<'a> Builder<'a> {
             effects,
             fader: Fader {
                 lag: late,
-                gain: Control::gain(parts.gain_db, 0, &self.timeline),
-                pan: Control::number(parts.pan, 0, &self.timeline),
+                gain: Control::gain(parts.gain_db, 0, &self.timeline).into(),
+                pan: Control::number(parts.pan, 0, &self.timeline).into(),
             },
             before_fader: SILENCE,
             output: SILENCE,
@@ -308,7 +308,7 @@ impl<'a> Builder<'a> {
         for (to, gain_db) in iter::once((output, &Knob::default())).chain(sends) {
             self.cables.entry(to).or_default().push(Cable {
                 from,
-                gain: Control::gain(gain_db, 0, &self.timeline),
+                gain: Control::gain(gain_db, 0, &self.timeline).into(),
             });
         }
     }

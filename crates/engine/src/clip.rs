@@ -3,14 +3,10 @@
 use moonliner_score as score;
 
 use crate::{
-    audio::{Frame, Time, samples},
+    audio::{FADE, Frame, Time, samples},
     library::Recording,
     sound::Voice,
 };
-
-/// Seconds that a clip takes to fade in or out where it cuts into the recording, so that it
-/// doesn't click.
-const FADE: f64 = 0.002;
 
 pub(crate) struct Clip {
     recording: Recording,
