@@ -148,7 +148,7 @@ impl<'a> Builder<'a> {
                 .push(Problem::unknown(path, name, "instruments", &known));
             return Vec::new();
         };
-        let mut settings = Settings::new(settings, false, &path, &self.timeline);
+        let mut settings = Settings::new(settings, false, &path, &self.timeline, self.recordings);
         let instrument = (entry.make)(&mut settings);
         self.problems.extend(settings.finish());
 
@@ -286,8 +286,13 @@ impl<'a> Builder<'a> {
         let sidechain = effect.sidechain.as_ref();
         let sidechain =
             sidechain.and_then(|id| self.strips.iter().position(|strip| strip.id == *id));
-        let mut settings =
-            Settings::new(&effect.settings, sidechain.is_some(), path, &self.timeline);
+        let mut settings = Settings::new(
+            &effect.settings,
+            sidechain.is_some(),
+            path,
+            &self.timeline,
+            self.recordings,
+        );
         let effect = (entry.make)(&mut settings);
         self.problems.extend(settings.finish());
         Some(Fitted { effect, sidechain })

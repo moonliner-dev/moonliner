@@ -15,7 +15,8 @@ interface Description {
 
 type Values =
   | { kind: "number"; usual: number; lowest: number; highest: number; canMove: boolean }
-  | { kind: "choice"; options: string[] };
+  | { kind: "choice"; options: string[] }
+  | { kind: "recording" };
 
 /**
  * Moves each reference that has a description of its own into an `allOf`. The compiler would
@@ -29,6 +30,9 @@ function keepReference(_key: string, value: unknown) {
 }
 
 function settingSchema(about: string, values: Values): JSONSchema {
+  if (values.kind === "recording") {
+    return { description: `${about} The id of a recording in the score.`, type: "string" };
+  }
   if (values.kind === "choice") {
     const [usual] = values.options;
     return { description: `${about} Usually "${usual}".`, enum: values.options };
@@ -51,7 +55,15 @@ function settingsSchema(description: string, sounds: Description[]): JSONSchema 
       name,
       settingSchema(about, values),
     ]);
-    return [sound.name, { description: sound.about, properties: Object.fromEntries(properties) }];
+    const required = sound.settings.filter(({ values }) => values.kind === "recording");
+    return [
+      sound.name,
+      {
+        description: sound.about,
+        properties: Object.fromEntries(properties),
+        required: required.map(({ name }) => name),
+      },
+    ];
   });
   return {
     description,
