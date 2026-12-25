@@ -25,6 +25,7 @@ fn describes_an_instrument() {
                 "values": { "kind": "choice", "options": ["start", "end"] },
             }],
             "takesSidechain": false,
+            "needsSidechain": false,
         })
     );
 }
@@ -34,6 +35,7 @@ fn describes_what_an_effect_takes() {
     let effects = stand_ins::library().describe_effects();
     let listener = description(&effects, "test/add-sidechain");
     assert_eq!(listener["takesSidechain"], true);
+    assert_eq!(listener["needsSidechain"], true);
     let number = |effect, setting: usize| {
         description(&effects, effect)["settings"][setting]["values"].clone()
     };

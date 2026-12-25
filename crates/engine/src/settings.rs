@@ -31,6 +31,7 @@ pub struct Settings<'a> {
     path: String,
     has_sidechain: bool,
     uses_sidechain: bool,
+    needs_sidechain: bool,
     /// What was asked for.
     asked: Vec<SettingDescription>,
     problems: Vec<Problem>,
@@ -51,6 +52,7 @@ impl<'a> Settings<'a> {
             path: path.to_owned(),
             has_sidechain,
             uses_sidechain: false,
+            needs_sidechain: false,
             asked: Vec::new(),
             problems: Vec::new(),
         }
@@ -186,6 +188,13 @@ impl<'a> Settings<'a> {
         self.has_sidechain
     }
 
+    /// Says that the effect does nothing unless it listens to another sound, so a score has to give
+    /// it one.
+    pub fn needs_sidechain(&mut self) {
+        self.uses_sidechain = true;
+        self.needs_sidechain = true;
+    }
+
     fn ask(&mut self, name: &str, about: &str, values: Values) {
         let is_new = self.asked.iter().all(|setting| setting.name != name);
         assert!(is_new, "{name} is asked for twice");
@@ -257,6 +266,7 @@ impl<'a> Settings<'a> {
             about: about.to_owned(),
             settings: self.asked,
             takes_sidechain: self.uses_sidechain,
+            needs_sidechain: self.needs_sidechain,
         }
     }
 
@@ -278,6 +288,14 @@ impl<'a> Settings<'a> {
             self.problems.push(Problem {
                 path: format!("{}.sidechain", self.path),
                 message: "has no use here, because this effect only hears its own sound".to_owned(),
+            });
+        }
+        if self.needs_sidechain && !self.has_sidechain {
+            self.problems.push(Problem {
+                path: format!("{}.sidechain", self.path),
+                message: "must be the id of a track or bus, because this effect does nothing \
+                          without one"
+                    .to_owned(),
             });
         }
         self.problems

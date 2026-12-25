@@ -246,7 +246,7 @@ struct AddSidechain;
 
 impl AddSidechain {
     fn new(settings: &mut Settings<'_>) -> Self {
-        settings.sidechain();
+        settings.needs_sidechain();
         Self
     }
 }

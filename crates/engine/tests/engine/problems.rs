@@ -39,6 +39,7 @@ fn lists_everything_that_does_not_fit() {
                 { "name": "test/echo", "settings": { "seconds": 1e9 } },
                 { "name": "test/look-ahead", "settings": { "size": 1 } },
                 { "name": "reverb" },
+                { "name": "test/add-sidechain" },
             ] })),
         ],
         "master": { "effects": [{ "name": "limiter" }] },
@@ -74,6 +75,10 @@ fn lists_everything_that_does_not_fit() {
         format!("{b}[2].settings.seconds: is 1000000000, but must be from 0.01 to 100"),
         format!("{b}[3].settings.size: is \"size\", but there are no settings"),
         format!("{b}[4].name: is \"reverb\", {effects}"),
+        format!(
+            "{b}[5].sidechain: must be the id of a track or bus, because this effect does nothing \
+             without one"
+        ),
         format!("master.effects[0].name: is \"limiter\", {effects}"),
     ];
     assert_eq!(problems(&song), expected);

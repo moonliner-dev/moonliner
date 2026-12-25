@@ -16,6 +16,8 @@ pub struct Description {
     pub settings: Vec<SettingDescription>,
     /// Whether it can listen to another sound. Only an effect can.
     pub takes_sidechain: bool,
+    /// Whether it has to be given another sound to listen to.
+    pub needs_sidechain: bool,
 }
 
 /// Describes a setting of an instrument or an effect.
