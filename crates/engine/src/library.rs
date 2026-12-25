@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use moonliner_score::Timeline;
+use moonliner_score::{NAME_RULE, Timeline, is_name};
 
 use crate::{
     description::Description,
@@ -40,6 +40,10 @@ impl Library {
     ///
     /// Put your own name in front, such as `owner/organ`. An instrument that already has
     /// this name is replaced.
+    ///
+    /// # Panics
+    ///
+    /// Panics if no score could use the name.
     pub fn add_instrument<T: Instrument + 'static>(
         &mut self,
         name: impl Into<String>,
@@ -48,10 +52,15 @@ impl Library {
     ) {
         let make: Make<dyn Instrument> = Box::new(move |settings| Box::new(make(settings)));
         let about = about.into();
-        self.instruments.insert(name.into(), Entry { about, make });
+        self.instruments
+            .insert(checked(name.into()), Entry { about, make });
     }
 
     /// Adds an effect, in the same way as an instrument.
+    ///
+    /// # Panics
+    ///
+    /// Panics if no score could use the name.
     pub fn add_effect<T: Effect + 'static>(
         &mut self,
         name: impl Into<String>,
@@ -60,7 +69,8 @@ impl Library {
     ) {
         let make: Make<dyn Effect> = Box::new(move |settings| Box::new(make(settings)));
         let about = about.into();
-        self.effects.insert(name.into(), Entry { about, make });
+        self.effects
+            .insert(checked(name.into()), Entry { about, make });
     }
 
     /// Describes every instrument, in the order of their names.
@@ -74,6 +84,11 @@ impl Library {
     pub fn describe_effects(&self) -> Vec<Description> {
         describe(&self.effects)
     }
+}
+
+fn checked(name: String) -> String {
+    assert!(is_name(&name), "{name} {NAME_RULE}");
+    name
 }
 
 fn describe<T: ?Sized>(entries: &BTreeMap<String, Entry<T>>) -> Vec<Description> {

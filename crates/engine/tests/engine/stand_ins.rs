@@ -56,12 +56,12 @@ impl Voice for WaveVoice {
 }
 
 /// Plays each note as a single full frame, or as silence with a full frame at the end.
-struct Click {
+pub struct Click {
     at_end: bool,
 }
 
 impl Click {
-    fn new(settings: &mut Settings<'_>) -> Self {
+    pub fn new(settings: &mut Settings<'_>) -> Self {
         Self {
             at_end: settings.choice(
                 "at",
@@ -83,7 +83,7 @@ impl Instrument for Click {
     }
 }
 
-struct ClickVoice(Time);
+pub struct ClickVoice(Time);
 
 impl Voice for ClickVoice {
     fn process(&mut self, start: Time, out: &mut [Frame]) {

@@ -435,12 +435,7 @@ impl<'a> Checker<'a> {
     }
 
     fn name(&mut self, name: &str, path: &str) {
-        static PATTERN: LazyLock<Regex> = LazyLock::new(|| compile(NAME));
-        self.require(
-            PATTERN.is_match(name),
-            || format!("{path}.name"),
-            "must look like tone or owner/organ",
-        );
+        self.require(is_name(name), || format!("{path}.name"), NAME_RULE);
     }
 
     /// The instrument or effect decides which numbers it takes, so only the shape of the
@@ -502,6 +497,16 @@ impl<'a> Checker<'a> {
             );
         }
     }
+}
+
+/// What [`is_name`] asks for, in words that go on after the name.
+pub const NAME_RULE: &str = "must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them";
+
+/// Whether a score can use an instrument or an effect with this name.
+#[must_use]
+pub fn is_name(name: &str) -> bool {
+    static PATTERN: LazyLock<Regex> = LazyLock::new(|| compile(NAME));
+    PATTERN.is_match(name)
 }
 
 fn compile(pattern: &str) -> Regex {

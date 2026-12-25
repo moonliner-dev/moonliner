@@ -126,12 +126,12 @@ fn explains_wrong_names() {
         (
             "/tracks/0/instrument/name",
             json!("Tone"),
-            "tracks[0].instrument.name: must look like tone or owner/organ",
+            "tracks[0].instrument.name: must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them",
         ),
         (
             "/buses/0/channel/effects/0/name",
             json!(""),
-            "buses[0].channel.effects[0].name: must look like tone or owner/organ",
+            "buses[0].channel.effects[0].name: must look like tone or owner/organ, made of lowercase letters and digits with single hyphens only between them",
         ),
     ]);
 }
