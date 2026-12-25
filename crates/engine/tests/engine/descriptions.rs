@@ -39,9 +39,11 @@ fn describes_what_an_effect_takes() {
     };
     assert_eq!(
         number("test/volume", 1),
-        json!({ "kind": "number", "usual": 1.0, "lowest": 0.1, "highest": 10.0, "canMove": true })
+        json!({ "kind": "number", "usual": 1.0, "lowest": 0.1, "highest": 10.0, "moves": "byRatio" })
     );
-    assert_eq!(number("test/echo", 0)["canMove"], false);
+    assert_eq!(number("test/volume", 0)["moves"], "evenly");
+    assert_eq!(number("test/volume", 2)["moves"], "inTicks");
+    assert_eq!(number("test/echo", 0)["moves"], "never");
 }
 
 #[test]

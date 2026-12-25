@@ -14,9 +14,17 @@ interface Description {
 }
 
 type Values =
-  | { kind: "number"; usual: number; lowest: number; highest: number; canMove: boolean }
+  | { kind: "number"; usual: number; lowest: number; highest: number; moves: keyof typeof moving }
   | { kind: "choice"; options: string[] }
   | { kind: "recording" };
+
+/** What is said about the way in which a number moves, unless it is the usual way. */
+const moving = {
+  evenly: "",
+  byRatio: " Moves by ratio.",
+  inTicks: " Follows the tempo.",
+  never: " Can't move.",
+};
 
 /**
  * Moves each reference that has a description of its own into an `allOf`. The compiler would
@@ -37,10 +45,10 @@ function settingSchema(about: string, values: Values): JSONSchema {
     const [usual] = values.options;
     return { description: `${about} Usually "${usual}".`, enum: values.options };
   }
-  const { usual, lowest, highest, canMove } = values;
+  const { usual, lowest, highest, moves } = values;
   return {
-    description: `${about} From ${lowest} to ${highest}, usually ${usual}.`,
-    tsType: canMove ? "Knob" : "number",
+    description: `${about} From ${lowest} to ${highest}, usually ${usual}.${moving[moves]}`,
+    tsType: moves === "never" ? "number" : "Knob",
   };
 }
 

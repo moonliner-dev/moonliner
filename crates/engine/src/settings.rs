@@ -6,7 +6,7 @@ use moonliner_score::{Knob, Problem, Setting, Timeline};
 
 use crate::{
     control::Control,
-    description::{Description, SettingDescription, Values},
+    description::{Description, Moves, SettingDescription, Values},
     library::{Recording, Recordings},
 };
 
@@ -65,7 +65,7 @@ impl<'a> Settings<'a> {
         range: RangeInclusive<f64>,
     ) -> Control {
         Control::number(
-            &self.knob(name, about, usual, &range, true),
+            &self.knob(name, about, usual, &range, Moves::Evenly),
             0,
             self.timeline,
         )
@@ -89,7 +89,7 @@ impl<'a> Settings<'a> {
             "{name} moves by ratio, so it can't be 0"
         );
         Control::ratio(
-            &self.knob(name, about, usual, &range, true),
+            &self.knob(name, about, usual, &range, Moves::ByRatio),
             0,
             self.timeline,
         )
@@ -104,7 +104,10 @@ impl<'a> Settings<'a> {
         usual: f64,
         range: RangeInclusive<f64>,
     ) -> Control {
-        Control::ticks(&self.knob(name, about, usual, &range, true), self.timeline)
+        Control::ticks(
+            &self.knob(name, about, usual, &range, Moves::InTicks),
+            self.timeline,
+        )
     }
 
     /// A number that has to stay the same for the whole song. This is only for what can't
@@ -117,7 +120,7 @@ impl<'a> Settings<'a> {
         usual: f64,
         range: RangeInclusive<f64>,
     ) -> f64 {
-        match self.knob(name, about, usual, &range, false) {
+        match self.knob(name, about, usual, &range, Moves::Never) {
             Knob::Fixed(value) => value,
             Knob::Moving(_) => {
                 self.wrong(name, "can't change during a song");
@@ -199,14 +202,14 @@ impl<'a> Settings<'a> {
         about: &str,
         usual: f64,
         range: &RangeInclusive<f64>,
-        can_move: bool,
+        moves: Moves,
     ) -> Knob {
         assert!(range.contains(&usual), "{name} is usually out of its range");
         let values = Values::Number {
             usual,
             lowest: *range.start(),
             highest: *range.end(),
-            can_move,
+            moves,
         };
         self.ask(name, about, values);
         let knob = match self.given.get(name) {
