@@ -76,6 +76,23 @@ fn add_drums(library: &mut Library) {
          a usual kick, and slides with it.",
         instruments::Kick::new,
     );
+    library.add_instrument(
+        "snare",
+        "Plays snare drums. Note 60 plays the drum as it is set, and other notes higher or lower.",
+        instruments::Snare::new,
+    );
+    library.add_instrument(
+        "clap",
+        "Plays clapping hands, from one hard smack to a small crowd. Note 60 plays them as they \
+         are set, and other notes higher or lower.",
+        instruments::Clap::new,
+    );
+    library.add_instrument(
+        "rim",
+        "Plays a stick on the rim of a drum, and claves and wood blocks as well. Note 60 plays it \
+         as it is set, and other notes higher or lower.",
+        instruments::Rim::new,
+    );
 }
 
 fn add_effects(library: &mut Library) {

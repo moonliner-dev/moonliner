@@ -401,6 +401,7 @@ fn sampler_rows() -> Vec<Row> {
 
 fn struck_rows() -> Vec<Row> {
     let settings = json!({ "variation": 0.5, "decaySeconds": 0.2 });
+    let snare = json!({ "variation": 0.5, "snapDecaySeconds": 0.2 });
     let (drive, variation) = (("driveDb", 0.0, 20.0), ("variation", 0.0, 1.0));
     let click = [("clickLevel", 0.0, 1.0), ("clickHz", 1000.0, 8000.0)];
     vec![
@@ -416,6 +417,48 @@ fn struck_rows() -> Vec<Row> {
                 ("decayCurve", 0.0, 1.0),
                 ("glideSeconds", 0.0, 0.1),
                 ("highCutHz", 200.0, 20_000.0),
+                drive,
+                variation,
+            ],
+        ),
+        row("rim", settings.clone(), &click),
+        row(
+            "rim",
+            settings,
+            &[
+                ("tuneHz", 800.0, 2500.0),
+                ("shellHz", 250.0, 600.0),
+                ("shellLevel", 0.0, 1.0),
+                ("decaySeconds", 0.02, 0.2),
+                drive,
+                variation,
+            ],
+        ),
+        row(
+            "snare",
+            snare,
+            &[
+                ("tuneHz", 150.0, 300.0),
+                ("dropSemitones", 0.0, 24.0),
+                ("bodyLevel", 0.0, 1.0),
+                ("bodyDecaySeconds", 0.05, 0.2),
+                ("snapLevel", 0.0, 1.0),
+                ("snapDecaySeconds", 0.05, 0.2),
+                ("snapHz", 1500.0, 9000.0),
+                drive,
+                variation,
+            ],
+        ),
+        row(
+            "clap",
+            json!({ "variation": 0.5, "decaySeconds": 0.15 }),
+            &[
+                ("hands", 1.0, 5.0),
+                ("spreadSeconds", 0.005, 0.02),
+                ("decaySeconds", 0.05, 0.2),
+                ("toneHz", 800.0, 3000.0),
+                ("q", 0.5, 4.0),
+                ("width", 0.0, 1.0),
                 drive,
                 variation,
             ],

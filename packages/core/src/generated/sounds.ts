@@ -11,6 +11,47 @@ export interface Sounds {
    */
   instruments: {
     /**
+     * Plays clapping hands, from one hard smack to a small crowd. Note 60 plays them as they are set, and other notes higher or lower.
+     */
+    clap: {
+      /**
+       * How many hands clap one after the other, as a whole number. 1 is a single clap, 4 the one of drum machines, and 8 a small crowd. Each hit keeps the value that it starts with. From 1 to 12, usually 4.
+       */
+      hands?: Knob;
+      /**
+       * How long it is from one hand to the next. 0.005 is a tight smack, 0.011 usual, and from 0.02 up each hand is heard by itself. Each hit keeps the value that it starts with. From 0.002 to 0.06, usually 0.011.
+       */
+      spreadSeconds?: Knob;
+      /**
+       * How long the last hand rings. 0.1 is dry, 0.3 usual, and 1 sounds like a hall. Each hit keeps the value that it starts with. From 0.02 to 4, usually 0.3.
+       */
+      decaySeconds?: Knob;
+      /**
+       * What the hands sound like. 700 is hollow, 1200 usual, and 2500 a sharp snap. From 200 to 8000, usually 1200.
+       */
+      toneHz?: Knob;
+      /**
+       * How narrow the sound of the hands is. 0.5 is airy, and from 4 up it whistles like a tone. From 0.1 to 20, usually 1.2.
+       */
+      q?: Knob;
+      /**
+       * How far the hands are apart from left to right. At 0 they are all in the middle. From 0 to 1, usually 0.3.
+       */
+      width?: Knob;
+      /**
+       * How hard the clap is driven. 6 makes it dense, and from 18 up it crunches. From 0 to 48, usually 6.
+       */
+      driveDb?: Knob;
+      /**
+       * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.1.
+       */
+      variation?: Knob;
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0.
+       */
+      seed?: number;
+    };
+    /**
      * Plays bass drums and 808 basses. The drum ends on the pitch of the note, which is 31 for a usual kick, and slides with it.
      */
     kick: {
@@ -68,6 +109,47 @@ export interface Sounds {
       driveDb?: Knob;
       /**
        * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.
+       */
+      variation?: Knob;
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0.
+       */
+      seed?: number;
+    };
+    /**
+     * Plays a stick on the rim of a drum, and claves and wood blocks as well. Note 60 plays it as it is set, and other notes higher or lower.
+     */
+    rim: {
+      /**
+       * The pitch of the stick. 800 is a wood block, 1700 a rim shot, and 2500 claves. From 200 to 8000, usually 1700.
+       */
+      tuneHz?: Knob;
+      /**
+       * The pitch of the drum below the stick. 250 is a deep snare drum, and 450 a small one. From 80 to 2000, usually 450.
+       */
+      shellHz?: Knob;
+      /**
+       * How much of the drum is heard. At 0 only the stick is left, like claves or a wood block. From 0 to 1, usually 0.5.
+       */
+      shellLevel?: Knob;
+      /**
+       * How long it rings. 0.02 is a dry tick, and from 0.15 up the tones can be heard as notes. Each hit keeps the value that it starts with. From 0.005 to 1, usually 0.035.
+       */
+      decaySeconds?: Knob;
+      /**
+       * How loud the click is at the start. It helps the drum to be heard on small speakers and in a full mix. From 0 to 1, usually 0.75.
+       */
+      clickLevel?: Knob;
+      /**
+       * What the click sounds like. 1000 is a knock on wood, 3000 the snap of a stick, and 10000 only a tick. From 200 to 16000, usually 4000.
+       */
+      clickHz?: Knob;
+      /**
+       * How hard the rim is driven. More of it is louder, harder and more metallic. From 0 to 48, usually 6.
+       */
+      driveDb?: Knob;
+      /**
+       * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.1.
        */
       variation?: Knob;
       /**
@@ -171,6 +253,51 @@ export interface Sounds {
        * How much the cutoff itself stands out, where 1 is as loud as it came in. 0.707 is neutral, and from about 4 up the cutoff whistles. From 0.5 to 20, usually 0.707.
        */
       resonance?: Knob;
+    };
+    /**
+     * Plays snare drums. Note 60 plays the drum as it is set, and other notes higher or lower.
+     */
+    snare: {
+      /**
+       * The pitch of the drum itself. 140 is deep and fat, 190 usual, and 300 tight and high. From 60 to 1000, usually 190.
+       */
+      tuneHz?: Knob;
+      /**
+       * How far the pitch falls at the start. More of it punches harder, and from 24 up it sounds like a laser. Each hit keeps the value that it starts with. From 0 to 48, usually 7.
+       */
+      dropSemitones?: Knob;
+      /**
+       * How loud the drum itself is. Without it, only the hiss of the wires is left. From 0 to 1, usually 0.8.
+       */
+      bodyLevel?: Knob;
+      /**
+       * How long the drum itself rings. 0.1 is a dry knock, and 0.4 an open drum. Each hit keeps the value that it starts with. From 0.01 to 2, usually 0.18.
+       */
+      bodyDecaySeconds?: Knob;
+      /**
+       * How loud the wires are that rattle below the drum. Without them, it is a tom. From 0 to 1, usually 0.8.
+       */
+      snapLevel?: Knob;
+      /**
+       * How long the wires rattle. 0.1 is tight, 0.3 usual, and 0.6 a big snare for slow songs. Each hit keeps the value that it starts with. From 0.01 to 3, usually 0.3.
+       */
+      snapDecaySeconds?: Knob;
+      /**
+       * What the wires sound like. 2000 is dark and papery, 5000 crisp, and 9000 thin and sharp. From 500 to 14000, usually 4500.
+       */
+      snapHz?: Knob;
+      /**
+       * How hard the whole snare is driven. 6 glues the drum and the wires together, and from 18 up it crunches. From 0 to 48, usually 3.
+       */
+      driveDb?: Knob;
+      /**
+       * How different each hit is from the others in level, pitch and noise. At 0 they are all the same, as on a drum machine that plays recordings. More of it keeps fast notes from sounding like a machine gun. Each hit keeps the value that it starts with. From 0 to 1, usually 0.1.
+       */
+      variation?: Knob;
+      /**
+       * Any whole number. Another one gives the sound other chances, so that the same notes on two tracks don't sound exactly the same. From 0 to 9999, usually 0.
+       */
+      seed?: number;
     };
     /**
      * Plays basses, leads, pads and all other sounds of electronic music.
