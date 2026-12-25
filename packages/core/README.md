@@ -114,19 +114,41 @@ at `C4`, a kick at `G1`, and toms from `F2` to `D3`.
 
 ## Patterns
 
-| Write                                       | To get                                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------------------ |
-| `at(form.drop.start, line)`                 | The pattern at a time, whole, even if the section ends before                  |
-| `fill(form.drop, line)`                     | The pattern again and again. The end of the section cuts off what still sounds |
-| `join(a, b)`, `stack(a, b)`, `repeat(a, 4)` | One after the other, together, several times in a row                          |
-| `cut(line, bars(1))`                        | Only its start                                                                 |
+| Write                                                    | To get                                                                           |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `at(form.drop.start, line)`                              | The pattern at a time, whole, even if the section ends before                    |
+| `fill(form.drop, line)`                                  | The pattern again and again. The end of the section cuts off what still sounds   |
+| `join(a, b)`, `stack(a, b)`, `repeat(a, 4)`              | One after the other, together, several times in a row                            |
+| `cut(line, bars(1))`                                     | Only its start                                                                   |
+| `transpose(line, 12)`                                    | The pattern higher, in semitones                                                 |
+| `louder(line, -0.2)`                                     | The pattern louder or softer, by adding a number or a curve to the velocities    |
+| `gate(line, 0.5)`                                        | Shorter notes, here half as long. Slurs stay                                     |
+| `swing(line, 0.58, beats(1 / 4))`                        | Swing of sixteenths: 0.5 is straight. Jazz is `swing(line, 2 / 3, beats(1 / 2))` |
+| `strum(line, 30)`                                        | Chords from low to high, 30 ticks apart                                          |
+| `humanize(line, { seed: 1, ticks: 15, velocity: 0.06 })` | Small differences, the same ones for each seed                                   |
+| `change(line, { velocity: 0.5 })`                        | Anything else, for every note. It also takes a function, as below                |
 
 `at` and `fill` give a pattern its place in the song. From then on its times count from the start of the
 song, and it has an `end` and no `length`. It can still be changed, but not joined, repeated or placed again.
 
 A pattern is plain data, `{ length, notes: [{ at, length, pitch, velocity, bend, gainDb }] }`, so you can
-write your own functions. Its type is `Pattern`. `pitch("C4")` is
-the number of a pitch, 60.
+write your own functions. Its type is `Pattern`, as in
+`const octaves = (line: Pattern): Pattern => stack(line, transpose(line, 12))`. `pitch("C4")` is the number
+of a pitch, 60.
+
+## How do I …
+
+| To                                                                | Write                                                                                  |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| end something exactly with a section                              | `at(form.build.end - roll.length, roll)`                                               |
+| play something once, and cut it where the section ends            | `at(form.build.start, cut(line, form.build.length))`                                   |
+| fill a section up to its last bar                                 | `fill({ start: form.drop.start, end: form.drop.end - bars(1) }, line)`                 |
+| hold one note for a section, as a riser or a drone                | `at(form.build.start, steps("x", "C4", form.build.length))`                            |
+| play louder and louder                                            | `louder(fill(form.build, roll), curve([form.build.start, -0.5], [form.build.end, 0]))` |
+| swell inside each note                                            | `change(line, (note) => ({ gainDb: curve([0, -14], [note.length, 0]) }))`              |
+| slide where notes are slurred                                     | `synth({ mode: "mono", glideMode: "tied", glideSeconds: 0.08 })`                       |
+| make room for the kick                                            | `duck({ sidechain: "kick", depthDb: 6 })`                                              |
+| silence all, echoes and reverb too, as the `gainDb` of the master | `curve([0, 0, "hold"], [form.pause.start, -96, "hold"], [form.pause.end, 0])`          |
 
 ## Values that move
 
