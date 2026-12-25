@@ -7,6 +7,7 @@ use moonliner_score::{Knob, Problem, Setting, Timeline};
 use crate::{
     control::Control,
     description::{Description, SettingDescription, Values},
+    library::{Recording, Recordings},
 };
 
 /// The settings that a score gives to an instrument or an effect.
@@ -25,6 +26,7 @@ use crate::{
 pub struct Settings<'a> {
     given: &'a BTreeMap<String, Setting>,
     timeline: &'a Timeline,
+    recordings: &'a Recordings,
     /// Where the settings are in the score.
     path: String,
     has_sidechain: bool,
@@ -40,10 +42,12 @@ impl<'a> Settings<'a> {
         has_sidechain: bool,
         path: &str,
         timeline: &'a Timeline,
+        recordings: &'a Recordings,
     ) -> Self {
         Self {
             given,
             timeline,
+            recordings,
             path: path.to_owned(),
             has_sidechain,
             uses_sidechain: false,
@@ -152,6 +156,24 @@ impl<'a> Settings<'a> {
             }
         }
         chosen.unwrap_or(&options[0]).1
+    }
+
+    /// A recording of the score, which gives its id. It can't be left out. If it is
+    /// wrong, an empty one is returned.
+    pub fn recording(&mut self, name: &str, about: &str) -> Recording {
+        self.ask(name, about, Values::Recording);
+        let Some(Setting::Text(id)) = self.given.get(name) else {
+            self.wrong(name, "must be the id of a recording");
+            return Recording::default();
+        };
+        if let Some(recording) = self.recordings.get(id) {
+            return recording.clone();
+        }
+        let known: Vec<_> = self.recordings.keys().map(String::as_str).collect();
+        let path = self.path_of(name);
+        self.problems
+            .push(Problem::unknown(path, id, "recordings", &known));
+        Recording::default()
     }
 
     /// Says that the effect can listen to another sound, and returns whether the score gives

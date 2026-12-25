@@ -53,4 +53,6 @@ pub enum Values {
         /// The names. The first is the value if the score gives none.
         options: Vec<String>,
     },
+    /// The id of a recording in the score. There has to be one.
+    Recording,
 }

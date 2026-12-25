@@ -6,7 +6,11 @@ use serde_json::{Value, json};
 use crate::studio::{click, renderer, song, tone};
 
 fn problems(song: &Value) -> Vec<String> {
-    let problems = renderer(song, &Recordings::new())
+    problems_with(song, &Recordings::new())
+}
+
+fn problems_with(song: &Value, recordings: &Recordings) -> Vec<String> {
+    let problems = renderer(song, recordings)
         .err()
         .expect("the score doesn't fit")
         .0;
@@ -47,7 +51,7 @@ fn lists_everything_that_does_not_fit() {
     let expected = [
         "recordings[0]: isn't loaded".to_owned(),
         "tracks[0].instrument.name: is \"test/organ\", but must be one of the instruments: \
-         test/click, test/hat, test/wave"
+         test/click, test/hat, test/player, test/wave"
             .to_owned(),
         format!("{a}[0].settings.times: is 11, but must be from 0 to 10"),
         format!("{a}[1].settings.times.keys[1].value: is -1, but must be from 0 to 10"),
@@ -68,4 +72,38 @@ fn lists_everything_that_does_not_fit() {
         format!("master.effects[0].name: is \"limiter\", {effects}"),
     ];
     assert_eq!(problems(&song), expected);
+}
+
+#[test]
+fn explains_a_wrong_recording() {
+    let loaded = Recordings::from([
+        ("rain".to_owned(), [].into()),
+        ("hail".to_owned(), [].into()),
+    ]);
+    let problems_of = |settings: Value, recordings| {
+        let mut song = song(&json!({
+            "recordings": [{ "id": "rain", "file": "rain.wav" }],
+            "tracks": [tone("a", &json!({}))],
+        }));
+        song["tracks"][0]["instrument"] = json!({ "name": "test/player", "settings": settings });
+        problems_with(&song, recordings)
+    };
+    let place = "tracks[0].instrument.settings.recording";
+    for settings in [json!({}), json!({ "recording": 3 })] {
+        assert_eq!(
+            problems_of(settings, &loaded),
+            [format!("{place}: must be the id of a recording")]
+        );
+    }
+    assert_eq!(
+        problems_of(json!({ "recording": "hail" }), &loaded),
+        [format!(
+            "{place}: is \"hail\", but must be one of the recordings: rain"
+        )]
+    );
+    // The mistake is not in the setting if the file is missing.
+    assert_eq!(
+        problems_of(json!({ "recording": "rain" }), &Recordings::new()),
+        ["recordings[0]: isn't loaded"]
+    );
 }
