@@ -154,9 +154,17 @@ fn add_effects(library: &mut Library) {
     );
     library.add_effect(
         "compressor",
-        "Turns down what is loud, which evens a sound out. With a sidechain it reacts to another \
-         track instead, so that a kick can make room for itself in a bass.",
+        "Turns down what is loud, which evens a sound out. With a sidechain it reacts to how loud \
+         another track is instead. To make room for a kick, use `duck`.",
         effects::Compressor::new,
+    );
+    library.add_effect(
+        "duck",
+        "Turns the sound down by a set amount at each hit of its sidechain and lets it come back, \
+         so that a kick has room in a bass. The sidechain can be a whole drum kit: all drums and \
+         cymbals count as hits, and only hats and shakers don't. Let it listen to dry drums, \
+         because reverb or very heavy distortion adds hits or hides them.",
+        effects::Duck::new,
     );
     library.add_effect(
         "limiter",

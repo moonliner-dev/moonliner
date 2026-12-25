@@ -1355,7 +1355,7 @@ export interface Sounds {
       mix?: Knob;
     };
     /**
-     * Turns down what is loud, which evens a sound out. With a sidechain it reacts to another track instead, so that a kick can make room for itself in a bass.
+     * Turns down what is loud, which evens a sound out. With a sidechain it reacts to how loud another track is instead. To make room for a kick, use `duck`.
      */
     compressor: {
       /**
@@ -1444,6 +1444,31 @@ export interface Sounds {
        * How much of the result is distorted. Below 1 the clean sound is heard as well, which keeps the bass and the punch. From 0 to 1, usually 1.
        */
       mix?: Knob;
+    };
+    /**
+     * Turns the sound down by a set amount at each hit of its sidechain and lets it come back, so that a kick has room in a bass. The sidechain can be a whole drum kit: all drums and cymbals count as hits, and only hats and shakers don't. Let it listen to dry drums, because reverb or very heavy distortion adds hits or hides them.
+     */
+    duck: {
+      /**
+       * How far the sound goes down at each hit, however loud the hit is. 2 is felt more than heard, 6 makes room for a kick, and from about 12 up the sound pumps. From 0 to 60, usually 6.
+       */
+      depthDb?: Knob;
+      /**
+       * What sets how long the sound takes to come back: `releaseSeconds`, or `releaseTicks`, which follows the tempo. Usually "seconds".
+       */
+      timing?: "seconds" | "tempo";
+      /**
+       * How long after the start of a hit the sound is all the way back. If the next hit comes first, it goes down again from where it is. It only counts if `timing` is "seconds". From 0.02 to 5, usually 0.2.
+       */
+      releaseSeconds?: Knob;
+      /**
+       * The same in ticks, where 960 is a quarter note. With a kick on every beat, 480 is back halfway to the next, and 960 never rests. It only counts if `timing` is "tempo". From 60 to 7680, usually 480. Follows the tempo.
+       */
+      releaseTicks?: Knob;
+      /**
+       * How the sound comes back: in a straight line at 0, fast at first above 0, and fast at the end below 0, which leaves more room for a long kick. From -1 to 1, usually 0.
+       */
+      curve?: Knob;
     };
     /**
      * Turns five parts of the sound up or down, from the bass to the air.

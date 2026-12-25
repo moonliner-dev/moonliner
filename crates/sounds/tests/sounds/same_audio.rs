@@ -6,7 +6,8 @@ use serde_json::{Value, json};
 use crate::{
     drums::DRUMS,
     studio::{
-        SECOND, jump, note, play, play_start, play_through, render_song, set, slide, solo, with,
+        SECOND, jump, note, play, play_start, play_through, play_through_in, render_song, set,
+        silent_kick, slide, solo, with,
     },
 };
 
@@ -35,7 +36,7 @@ fn gives_the_same_audio_on_every_computer() {
     add_synth(&mut checksum);
     add_sampler(&mut checksum);
     add_drums(&mut checksum);
-    assert_eq!(checksum.0, 1_402_978_747_171_186_764);
+    assert_eq!(checksum.0, 8_462_536_129_278_034_490);
 }
 
 fn chirp() -> Vec<[f32; 2]> {
@@ -124,6 +125,13 @@ fn add_effects(checksum: &mut Checksum) {
     ];
     let chain = effects.map(|(name, settings)| json!({ "name": name, "settings": settings }));
     checksum.add(&play_through(&json!(chain), chirp()));
+
+    let song = json!({ "length": 3840, "tracks": [silent_kick()] });
+    let duck = json!({
+        "name": "duck", "sidechain": "kick",
+        "settings": { "depthDb": from_to(3.0, 24.0), "curve": from_to(-1.0, 1.0) },
+    });
+    checksum.add(&play_through_in(&song, &json!([duck]), chirp()));
 }
 
 fn add_synth(checksum: &mut Checksum) {

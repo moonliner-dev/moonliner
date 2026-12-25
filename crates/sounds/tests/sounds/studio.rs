@@ -113,6 +113,16 @@ pub fn play_through_in(song: &Value, effects: &Value, recording: Vec<[f32; 2]>) 
     render_song(&moonliner_sounds::library(), &song, &recordings)
 }
 
+/// A track with five kicks, each an eighth note after the one before, for a sidechain to hear. In
+/// the mix it is 96 dB quieter.
+pub fn silent_kick() -> Value {
+    let notes: Vec<_> = (0..5).map(|i| note(480 * i, 240, 31.0)).collect();
+    json!({
+        "id": "kick", "instrument": { "name": "kick" }, "notes": notes,
+        "channel": { "gainDb": -96 },
+    })
+}
+
 /// A recording of a sine wave at full level, which lasts as long as the song.
 pub fn sine(hertz: f64) -> Vec<[f32; 2]> {
     sine_at(hertz, 1.0)

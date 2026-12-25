@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use crate::{
     measure::{difference, peak, sharpness},
     studio::{
-        QUARTER, jump, noise, note, play_start, play_through_in, render_song, set, sine_at, solo,
-        with,
+        QUARTER, jump, noise, note, play_start, play_through_in, render_song, set, silent_kick,
+        sine_at, solo, with,
     },
 };
 
@@ -79,6 +79,20 @@ fn tone_rows() -> Vec<Row> {
                 ("ceilingDb", -12.0, -3.0),
                 ("releaseSeconds", 0.01, 0.1),
             ],
+        ),
+        row(
+            "duck",
+            json!({}),
+            &[
+                ("depthDb", 3.0, 12.0),
+                ("releaseSeconds", 0.05, 0.2),
+                ("curve", -1.0, 1.0),
+            ],
+        ),
+        row(
+            "duck",
+            json!({ "timing": "tempo" }),
+            &[("releaseTicks", 120.0, 480.0)],
         ),
     ]
 }
@@ -627,9 +641,15 @@ fn assert_moves(
 }
 
 /// Plays a sound through an effect whose knob jumps after half a second, for long enough to settle.
+/// The ducker hears a kick.
 fn play_effect(name: &str, settings: &Value, input: Vec<[f32; 2]>) -> Vec<Frame> {
-    let effect = json!({ "name": name, "settings": settings });
-    play_through_in(&json!({ "length": 2400 }), &json!([effect]), input)
+    let mut effect = json!({ "name": name, "settings": settings });
+    let mut song = json!({ "length": 2400 });
+    if name == "duck" {
+        effect["sidechain"] = json!("kick");
+        song["tracks"] = json!([silent_kick()]);
+    }
+    play_through_in(&song, &json!([effect]), input)
 }
 
 /// An effect that looks ahead can hear the jump a little early, and half a second later it has
