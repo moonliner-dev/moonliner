@@ -19,6 +19,7 @@ pub struct ValidScore(Score);
 
 /// Why a score can't be used.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum ScoreError {
     /// The text isn't JSON, or it doesn't have the shape of a score. Reading stops at the
     /// first such problem, unless it is a field that no score has.
