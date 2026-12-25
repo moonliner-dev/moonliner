@@ -113,9 +113,17 @@ impl Volume {
     fn new(settings: &mut Settings<'_>) -> Self {
         let evenly = settings.number("times", 1.0, 0.0..=10.0);
         let by_ratio = settings.ratio("timesByRatio", 1.0, 0.1..=10.0);
-        let is_even = settings.choice("moves", &[("evenly", true), ("byRatio", false)]);
+        let in_ticks = settings.ticks("timesInTicks", 960.0, 1.0..=9600.0);
+        let moves = settings.choice(
+            "moves",
+            &[
+                ("evenly", &evenly),
+                ("byRatio", &by_ratio),
+                ("withTempo", &in_ticks),
+            ],
+        );
         Self {
-            times: if is_even { evenly } else { by_ratio },
+            times: moves.clone(),
         }
     }
 }

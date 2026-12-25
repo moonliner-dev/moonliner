@@ -108,6 +108,15 @@ impl Timeline {
             })
     }
 
+    /// How long a tick lasts just before this one and just after it, in seconds. The two are
+    /// the same unless the tempo jumps here.
+    #[must_use]
+    pub fn seconds_per_tick(&self, tick: f64) -> [f64; 2] {
+        let before = self.tempo.partition_point(|span| span.at < tick);
+        let after = self.tempo.partition_point(|span| span.at <= tick);
+        [before, after].map(|next| self.tempo[next.max(1) - 1].seconds_per_tick(tick))
+    }
+
     /// The bar and beat of a tick.
     #[must_use]
     pub fn position(&self, tick: Tick) -> Position {
@@ -159,8 +168,7 @@ impl TempoSpan {
         let steps_before = if is_steady || from <= self.at {
             0.0
         } else {
-            let bpm = self.bpm + (from - self.at) * self.bpm_per_tick;
-            libm::floor(libm::log(bpm / self.bpm) / step)
+            libm::floor(libm::log(self.bpm_at(from) / self.bpm) / step)
         };
         let steps = iter::successors(Some(steps_before), |steps| Some(steps + 1.0));
         steps
@@ -175,9 +183,17 @@ impl TempoSpan {
             })
     }
 
+    fn bpm_at(&self, tick: f64) -> f64 {
+        self.bpm + (tick - self.at) * self.bpm_per_tick
+    }
+
+    fn seconds_per_tick(&self, tick: f64) -> f64 {
+        60.0 / (self.bpm_at(tick) * f64::from(TICKS_PER_QUARTER))
+    }
+
     fn seconds_at(&self, tick: f64) -> f64 {
         let ticks = tick - self.at;
-        let seconds_at_first_tempo = ticks * 60.0 / (self.bpm * f64::from(TICKS_PER_QUARTER));
+        let seconds_at_first_tempo = ticks * self.seconds_per_tick(self.at);
         // The time is the integral of one over the tempo, which is a logarithm.
         let change = ticks * self.bpm_per_tick / self.bpm;
         let stretch = if change == 0.0 {

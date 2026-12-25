@@ -91,6 +91,34 @@ fn moves_a_knob_with_the_beat() {
     }
 }
 
+/// A quarter note lasts one second at 60 beats per minute, and half as long at 120.
+#[test]
+fn follows_the_tempo_with_a_length_in_ticks() {
+    let tempo = json!({ "keys": [
+        { "at": 0, "value": 60, "ease": "hold" }, { "at": 960, "value": 120 },
+        { "at": 2880, "value": 120 }, { "at": 3840, "value": 240 },
+    ] });
+    let levels_with = |ticks: Value| {
+        let settings = json!({ "timesInTicks": ticks, "moves": "withTempo" });
+        levels(&tempo, &settings)
+    };
+    let still = levels_with(json!(960));
+    assert_near(still[47_999], 1.0);
+    assert_near(still[48_000], 0.5);
+    assert_near(still[96_000], 0.5);
+    // The integral of one over the tempo from 120 to 180 over half a beat.
+    let at_180 = 96_000 + 9_732;
+    assert_near(still[at_180], 1.0 / 3.0);
+
+    let moving = levels_with(json!({ "keys": [
+        { "at": 960, "value": 960 }, { "at": 2880, "value": 1920 },
+    ] }));
+    assert_near(moving[47_999], 1.0);
+    assert_near(moving[72_000], 0.75);
+    assert_near(moving[96_000], 1.0);
+    assert_near(moving[at_180], 2.0 / 3.0);
+}
+
 #[test]
 fn never_leaves_the_range_of_a_knob() {
     // Rounding would take this pan past the left speaker, and the square root of a negative

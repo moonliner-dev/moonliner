@@ -71,16 +71,29 @@ impl Control {
         if let [(_, height)] = corners[..] {
             return Self(Movement::Still(scale.value(height)));
         }
-        let mut line: Vec<(f64, f64)> = Vec::with_capacity(corners.len());
-        for (at, height) in corners {
-            let end = (f64::from(origin) + at, height);
-            // The line is straight in ticks, so it needs a corner wherever the tempo changes.
-            if let Some(&start) = line.last() {
-                let changes = timeline.tempo_changes(start.0, end.0);
-                line.extend(changes.map(|tick| (tick, between(start, end, tick))));
-            }
-            line.push(end);
-        }
+        let line = with_tempo_changes(corners, origin, timeline);
+        Self::along(line, timeline, scale)
+    }
+
+    /// How many seconds a number of ticks last at the tempo of each moment.
+    pub(crate) fn ticks(knob: &Knob, timeline: &Timeline) -> Self {
+        let line = with_tempo_changes(knob.corners(|ticks| ticks), 0, timeline);
+        let (first, last) = (line[0], line[line.len() - 1]);
+        // The tempo also changes while the knob stays where it is.
+        let before = timeline.tempo_changes(0.0, first.0);
+        let after = timeline.tempo_changes(last.0, f64::INFINITY);
+        let before = before.map(|at| (at, first.1));
+        let after = after.map(|at| (at, last.1));
+        let corners = before.chain(line).chain(after).flat_map(|(at, ticks)| {
+            timeline
+                .seconds_per_tick(at)
+                .map(|seconds| (at, ticks * seconds))
+        });
+        Self::along(corners.collect(), timeline, Scale::Linear)
+    }
+
+    /// Follows a line whose corners are given in ticks.
+    fn along(mut line: Vec<(f64, f64)>, timeline: &Timeline, scale: Scale) -> Self {
         // Notes start on whole samples as well. A knob that jumps together with a note then
         // does so on the same sample.
         for (at, _) in &mut line {
@@ -128,6 +141,25 @@ impl Scale {
             Self::Logarithmic => libm::exp(height),
         }
     }
+}
+
+/// Adds a corner wherever the tempo changes, because the line is straight in ticks. The keys
+/// count from `origin`.
+fn with_tempo_changes(
+    corners: Vec<(f64, f64)>,
+    origin: Tick,
+    timeline: &Timeline,
+) -> Vec<(f64, f64)> {
+    let mut line: Vec<(f64, f64)> = Vec::with_capacity(corners.len());
+    for (at, height) in corners {
+        let end = (f64::from(origin) + at, height);
+        if let Some(&start) = line.last() {
+            let changes = timeline.tempo_changes(start.0, end.0);
+            line.extend(changes.map(|tick| (tick, between(start, end, tick))));
+        }
+        line.push(end);
+    }
+    line
 }
 
 /// The height at a time on the straight line between two corners.
