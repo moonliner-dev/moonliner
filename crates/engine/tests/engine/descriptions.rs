@@ -44,6 +44,15 @@ fn describes_what_an_effect_takes() {
     assert_eq!(number("test/echo", 0)["canMove"], false);
 }
 
+#[test]
+fn describes_a_recording() {
+    let player = description(stand_ins::library().describe_instruments(), "test/player");
+    assert_eq!(
+        player["settings"][0]["values"],
+        json!({ "kind": "recording" })
+    );
+}
+
 /// Adds an effect that asks for the settings of `Volume` and for one more.
 fn describe_with(ask: fn(&mut Settings<'_>)) {
     let mut library = Library::default();
